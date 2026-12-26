@@ -149,3 +149,9 @@ Si la app ya estaba agregada a la pantalla de inicio, cerrala completamente y vo
 - No se modifican controles, físicas, hitboxes, colisiones, daño, vidas, resistencia, dificultad, distancias ni progresión.
 - Los modelos siguen siendo geometría procedural de Three.js. Esta versión es un paso de acabado visual; para alcanzar un estándar de producción móvil de primera línea, la siguiente fase debe incorporar modelos originales GLB riggeados y animaciones creadas en un pipeline 3D dedicado.
 - Caché renovada a `walkhero-v26`.
+
+
+## Corrección 1.17 — material de armadura del guardián
+- Se define el material `armorLight` dentro del constructor del Guardián del Primer Portal, donde se utilizaba para las plumas metálicas de su armadura.
+- Se evita el error de referencia `armorLight is not defined` al construir el jefe del nivel 1.
+- Se actualizan las referencias de recursos y la caché de la PWA a `walkhero-v27`.

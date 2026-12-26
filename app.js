@@ -189,7 +189,7 @@ function makeAcademyCreature(variant=0,guardian=false){
  const glow=c=>new THREE.MeshBasicMaterial({color:c});
  const gold=mat(0xe6c477),goldLight=mat(0xffe7a0),dark=mat(0x263047),white=mat(0xfff3dc);
  if(guardian){
-  const armor=mat(0x344a70),silver=mat(0x7898bd),face=mat(0xd9c9b2),energy=glow(0x85f7ff);
+  const armor=mat(0x344a70),silver=mat(0x7898bd),armorLight=mat(0xb5cde2),face=mat(0xd9c9b2),energy=glow(0x85f7ff);
   put(g,Y(.66,.82,1.65,28),armor,0,1.2,0,0,[1,1,.82]);
   put(g,Y(.72,.72,.16,28),gold,0,.47,.02);
   put(g,S(.5),face,0,2.35,.04,0,[1,.95,.82]);
