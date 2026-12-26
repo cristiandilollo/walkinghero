@@ -1,4 +1,7 @@
-# WalkHero 3D — versión 1.7
+# WalkHero 3D — versión 1.8
+
+## Nuevo en 1.8
+- Estética para chicos más grandes: luz nocturna, paisajes angulosos, héroe menos cabezón, enemigos más fieros e interfaz oscura.
 
 ## Nuevo en 1.7
 - Ogros, dragones y duendes rehechos, diablos (nivel 9), brujas (nivel 10), animación propia por mundo y menú de pausa.

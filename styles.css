@@ -14,3 +14,12 @@
 .controls{position:fixed;z-index:3;left:0;right:0;bottom:env(safe-area-inset-bottom);padding:0 14px;pointer-events:none}.play-row{align-items:flex-end;margin:0 0 14px}.stick-area,.rounds{pointer-events:auto}.stick-area{opacity:.8}
 .status{left:50%;transform:translateX(-50%);bottom:calc(180px + env(safe-area-inset-bottom));white-space:nowrap}}
 .menu-btn{right:59px}@media (max-width:700px),(max-height:500px){.menu-btn{right:8px;top:calc(110px + env(safe-area-inset-top))}.status{max-width:90%}}
+
+/* 1.8: interfaz de aventura, menos golosina */
+#scene canvas{filter:saturate(.92) contrast(1.1)}
+.scene-wrap::after{background:radial-gradient(ellipse at 50% 45%,transparent 40%,rgba(2,4,14,.55) 100%)}
+.hud div,.level,.mute,.status{background:#0a0d18e0;border:1px solid #b9974f66;border-radius:6px}
+.jump,.jump.spell{background:radial-gradient(circle at 35% 30%,#343b55,#0d1020);color:#f0d58a;border:2px solid #b9974f;box-shadow:0 4px 0 #000a;letter-spacing:1px}
+.jump.spell{color:#a9eeff;border-color:#4fa8c4}
+.stick{background:radial-gradient(circle at 35% 30%,#8a93ad,#333a52)}.stick-area{background:#0a0d18b0;border-color:#b9974f88}
+.card button{border-radius:6px;background:#171c30;color:#f0d58a;border:2px solid #b9974f}
