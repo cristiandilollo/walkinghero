@@ -1,9 +1,1 @@
-{
-  "name": "WalkHero 3D",
-  "short_name": "WalkHero",
-  "start_url": "./",
-  "display": "standalone",
-  "background_color": "#0b1220",
-  "theme_color": "#101827",
-  "description": "Una aventura 3D que acompaña tus recorridos reales."
-}
+{"name":"WalkHero 3D","short_name":"WalkHero","start_url":"./","display":"standalone","background_color":"#091321","theme_color":"#101827","description":"Explorá, caminá y juntá monedas en tu aventura 3D."}
