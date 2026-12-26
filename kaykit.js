@@ -6,7 +6,7 @@ export async function loadKayKit(THREE) {
   const loader = new GLTFLoader();
   const load = name => loader.loadAsync(new URL('./assets/heroes/' + name + '.glb', document.baseURI).href);
   const [general, movement, mage, ranger, barbarian, knight, rogueFull, hooded, ...skeletons] = await Promise.all(
-    ['Rig_Medium_General', 'Rig_Medium_MovementBasic', 'Mage', 'Ranger', 'Barbarian', 'Knight', 'Rogue', 'Rogue_Hooded', 'Skeleton_Minion', 'Skeleton_Warrior', 'Skeleton_Rogue', 'Skeleton_Mage'].map(load));
+    ['Rig_Medium_General', 'Rig_Medium_MovementBasic', 'Mage', 'Ranger', 'Barbarian', 'Knight', 'Rogue', 'Rogue_Hooded', 'Skeleton_Minion', 'Skeleton_Warrior', 'Skeleton_Rogue'].map(load));
   const clips = [...general.animations, ...movement.animations];
 
   function make(gltf, height, names) {
