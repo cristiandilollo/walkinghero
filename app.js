@@ -1495,11 +1495,64 @@ const themes=[
  {name:'El Umbral del Vacío',sky:['#03040d','#10152c','#39245f'],fog:0x17162f,ground:0x171a2b,path:0x48415f,a:0x1b2341,b:0x55447c,hill:0x090d20,fly:0xc49aff,light:1.25,obs:[5,7,6,3],pitch:.55,speed:3.2}];
 let level=Math.min(21,1+Math.floor(run/LEVEL_M)),theme,bannerTimer;
 let diff=1,pace=1,shotColor=0xff2bd6;function shooter(){return level===6||level===10||level===21;}function enemyType(){return Math.min(20,level-1);}function enemyHP(t){return t<10?[1,2,2,2,1,2,2,2,2,2][t]:t===20?3:2+Math.floor((t-10)/4);}function bossBaseScale(){return level===21?3.5:1.3;}
+
+// Superficies PBR por mundo: cada nivel tiene suelo y sendero con patrón y relieve propios.
+function makeWorldSurface(theme,index,isPath){
+ const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');
+ const base=new THREE.Color(isPath?theme.path:theme.ground);
+ const hex='#'+base.getHexString();x.fillStyle=hex;x.fillRect(0,0,512,512);
+ if(isPath){
+  const dark='#'+base.clone().multiplyScalar(.68).getHexString(),light='#'+base.clone().lerp(new THREE.Color(0xffffff),.24).getHexString();
+  if([2,5,10,15,18,19].includes(index)){ // losas y bloques de piedra
+   for(let y=0;y<512;y+=48)for(let xx=0;xx<512;xx+=86){const ox=(Math.floor(y/48)%2)*43;x.fillStyle=(xx+y)%3?hex:light;x.fillRect(xx-ox+3,y+3,80,42);x.strokeStyle=dark;x.lineWidth=3;x.strokeRect(xx-ox+3,y+3,80,42);}
+  }else if([3,8,20].includes(index)){ // basalto y grietas incandescentes
+   for(let k=0;k<150;k++){const xx=Math.random()*512,yy=Math.random()*512;x.strokeStyle=k%3?'rgba(10,5,8,.38)':'rgba(255,110,35,.72)';x.lineWidth=k%3?2:3;x.beginPath();x.moveTo(xx,yy);x.lineTo(xx+(Math.random()-.5)*35,yy+8+Math.random()*42);x.lineTo(xx+(Math.random()-.5)*55,yy+40+Math.random()*50);x.stroke();}
+  }else if([7,13,14].includes(index)){ // sendero cálido, arena o confeti
+   for(let k=0;k<900;k++){x.fillStyle=k%3?'rgba(255,238,190,.18)':'rgba(90,40,35,.16)';x.beginPath();x.arc(Math.random()*512,Math.random()*512,1+Math.random()*4,0,Math.PI*2);x.fill();}
+  }else{ // adoquines orgánicos, raíces o placas
+   for(let y=0;y<512;y+=64)for(let xx=0;xx<512;xx+=64){x.strokeStyle='rgba(20,25,28,.2)';x.lineWidth=2;x.strokeRect(xx+4,y+4,56,56);if(index===1||index===9||index===11){x.strokeStyle='rgba(10,35,28,.32)';x.beginPath();x.moveTo(xx+8,y+54);x.quadraticCurveTo(xx+28,y+10,xx+52,y+7);x.stroke();}}
+  }
+ }else{
+  for(let k=0;k<10500;k++){const v=Math.random(),xx=Math.random()*512,yy=Math.random()*512;x.fillStyle=v>.5?'rgba(255,255,255,.075)':'rgba(10,15,20,.09)';x.fillRect(xx,yy,.7+Math.random()*2,.7+Math.random()*2);}
+  if([1,9,16].includes(index)){for(let k=0;k<240;k++){x.strokeStyle='rgba(8,30,20,.24)';x.lineWidth=1+Math.random()*2;x.beginPath();const xx=Math.random()*512,yy=Math.random()*512;x.moveTo(xx,yy);x.quadraticCurveTo(xx+20,yy+15,xx+(Math.random()-.5)*65,yy+35);x.stroke();}}
+  if([2,3,8,14,18,19,20].includes(index)){for(let k=0;k<180;k++){x.fillStyle='rgba(255,255,255,.10)';x.beginPath();x.arc(Math.random()*512,Math.random()*512,1+Math.random()*5,0,Math.PI*2);x.fill();}}
+ }
+ const color=new THREE.CanvasTexture(c);color.colorSpace=THREE.SRGBColorSpace;color.wrapS=color.wrapT=THREE.RepeatWrapping;color.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),8);
+ const bumpCanvas=document.createElement('canvas');bumpCanvas.width=bumpCanvas.height=512;const b=bumpCanvas.getContext('2d');b.drawImage(c,0,0);const bump=new THREE.CanvasTexture(bumpCanvas);bump.wrapS=bump.wrapT=THREE.RepeatWrapping;bump.anisotropy=color.anisotropy;
+ const m=new THREE.MeshStandardMaterial({color:0xffffff,map:color,bumpMap:bump,bumpScale:isPath?.075:.045,roughness:isPath?.91:.98,metalness:[5,10,15,18,20].includes(index)?.08:.015});
+ color.repeat.set(isPath?1:2800,isPath?4200:2800);bump.repeat.copy(color.repeat);return m;
+}
+const worldSurfaces=themes.map((t,i)=>({ground:makeWorldSurface(t,i,false),path:makeWorldSurface(t,i,true)}));
+// Decoración lateral secundaria: rocas, cristales, tótems, árboles y estructuras propias de cada mundo.
+const worldDress=[];
+const dressColors=themes.map(t=>[
+ new THREE.MeshStandardMaterial({color:t.a,roughness:.88}),
+ new THREE.MeshStandardMaterial({color:t.b,roughness:.78}),
+ new THREE.MeshStandardMaterial({color:t.path,roughness:.72}),
+ new THREE.MeshStandardMaterial({color:t.fly,emissive:t.fly,emissiveIntensity:.18,roughness:.32})
+]);
+const dressGeos=[new THREE.DodecahedronGeometry(.55,1),new THREE.ConeGeometry(.42,1.35,7),new THREE.CylinderGeometry(.16,.3,1.5,8),new THREE.OctahedronGeometry(.35,1)];
+for(let i=0;i<8;i++)for(const side of [-1,1]){
+ const rootGroup=new THREE.Group(),variants=[];
+ for(let n=0;n<21;n++){
+  const v=new THREE.Group(),m=dressColors[n];
+  for(let k=0;k<5;k++){
+   const type=(n+k+i)%4,mesh=new THREE.Mesh(dressGeos[type],m[(k+type)%4]);
+   mesh.position.set((k-2)*.23,.3+(k%3)*.2,(k%2-.5)*.48);
+   mesh.scale.set(type===2?1.25:1, type===1?1.15:1, type===3?.72:1);
+   mesh.rotation.z=(k-2)*.13;mesh.castShadow=false;mesh.receiveShadow=true;v.add(mesh);
+  }
+  const base=new THREE.Mesh(new THREE.CylinderGeometry(.48,.62,.16,8),m[2]);base.position.y=.08;base.castShadow=false;v.add(base);
+  variants.push(v);rootGroup.add(v);
+ }
+ rootGroup.position.set(side*(4.15+(i%2)*.28),0,8-i*19);rootGroup.userData.worldDress=true;
+ scene.add(rootGroup);worldDress.push({root:rootGroup,variants});scenery.push(rootGroup);
+}
 function applyTheme(){diff=Math.min(5,1+.2*Math.floor((level-1)/5));pace=Math.sqrt(diff);if(!shooter())darkWizardHits=0;for(const q of hostileSpells)removeProjectile(q.m);hostileSpells.length=0;for(const q of spells)removeProjectile(q.m);spells.length=0;for(const q of finalProjectiles)scene.remove(q.m);finalProjectiles.length=0;for(const e of fx){if(e.o.parent)e.o.parent.remove(e.o);e.o.material?.dispose();}fx.length=0;bossIntroTimer=0;bossDying=false;bossDeathTimer=0;theme=themes[Math.min(level-1,20)];
  const previousBackground=scene.background;
  scene.background=canvasTex(64,512,g=>{const q=g.createLinearGradient(0,0,0,512);theme.sky.forEach((c,i)=>q.addColorStop(i*.4,c));q.addColorStop(1,theme.sky[2]);g.fillStyle=q;g.fillRect(0,0,64,512);g.fillStyle='rgba(6,8,24,.22)';g.fillRect(0,0,64,512);});
  if(previousBackground?.isTexture)previousBackground.dispose();
- scene.fog.color.set(theme.fog);scene.fog.near=level===1?28:17;scene.fog.far=level===1?118:72;grass.color.set(theme.ground);pathMat.color.set(theme.path);ground.material=level===1?marketSideMat:grass;path.material=level===1?marketCobble:pathMat;setMarketEnvironment(level===1);leafA.color.set(theme.a);leafB.color.set(theme.b);leafC.color.set(theme.b).lerp(new THREE.Color(theme.a),.45);leafLight.color.set(theme.b).lerp(new THREE.Color(0xffffff),.35);
+ scene.fog.color.set(theme.fog);scene.fog.near=level===1?28:17;scene.fog.far=level===1?118:72;grass.color.set(0xffffff);pathMat.color.set(0xffffff);ground.material=level===1?marketSideMat:worldSurfaces[level-1].ground;path.material=level===1?marketCobble:worldSurfaces[level-1].path;worldDress.forEach(({variants},i)=>variants.forEach((v,k)=>v.visible=level!==1&&k===level-1));setMarketEnvironment(level===1);leafA.color.set(theme.a);leafB.color.set(theme.b);leafC.color.set(theme.b).lerp(new THREE.Color(theme.a),.45);leafLight.color.set(theme.b).lerp(new THREE.Color(0xffffff),.35);
  props.forEach((g,i)=>{g.visible=!(level===1&&i===0);g.children.forEach((c,k)=>c.visible=k===Math.min(level-1,20));});sideWallSegments.forEach(g=>g.children.forEach((v,k)=>v.visible=k===level-1));path.scale.x=level===21?2.2:level===1?2.0:1;edgeMeshes.forEach((e,i)=>{e.position.x=(i?1:-1)*(level===21?6.68:level===1?6.35:3.07);e.visible=level!==1;});portal.visible=false;tuftMat.color.set(theme.b);hillMat.color.set(theme.hill);flyMat.color.set(theme.fly);hemi.intensity=level===1?1.32:theme.light*.78;sun.intensity=level===1?3.05:2.55;moteMat.color.setHex(theme.fly);moteMat.opacity=level===1?.18:.52+.16*Math.sin(level*.8);
  logs.forEach((g,i)=>{const t=theme.obs[i%theme.obs.length];g.userData.w=[1.3,.7,.95,.6,.95,1.1,1.2,1.0][t];obstacleVariants[i].forEach((v,k)=>v.visible=k===t);});
  const t=enemyType();build(t);if(level===1)tuneMarketPBR();shotColor=t===9?0x6dff2e:t===20?0xa77cff:0xff2bd6;hostileMat.color.setHex(shotColor);foes.forEach(f=>{f.children.forEach((c,k)=>c.visible=k===t);f.userData.hp=enemyHP(t);f.userData.shotAt=0;f.visible=true;f.userData.dead=false;});potion.visible=false;bossOn=bossDead=boss.visible=false;boss.rotation.set(0,0,0);boss.scale.setScalar(bossBaseScale());boss.children.forEach((c,k)=>c.visible=k===t);finalMinions.forEach(o=>o.m.visible=false);finalAttackAt=0;portal.visible=false;hearts();
