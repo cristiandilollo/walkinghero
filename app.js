@@ -1250,12 +1250,31 @@ async function loadMarketModel(key,file,x,y,z,targetHeight,kind){
   marketModels[key]=holder;marketModelMotion.push({holder,kind,baseY:y,phase:Math.random()*Math.PI*2});
  }catch(error){console.warn('No se pudo cargar modelo ambiental '+file,error);}
 }
-function loadMarketModels(){
- // Colocados dentro del encuadre de cámara y a los lados del camino.
- loadMarketModel('merchant','merchant_pro.glb',2.65,0,-8.0,1.7,'merchant');
- loadMarketModel('spellbook','spellbook_pro.glb',-2.5,.72,-10.5,.68,'spellbook');
- loadMarketModel('owl','owl_pro.glb',-2.65,.72,-15.5,.78,'owl');
- loadMarketModel('gargoyle','gargoyle_pro.glb',2.65,.92,-18.5,1.25,'gargoyle');
+// Los cuatro GLB pasan a ser enemigos reales del nivel 1.
+const marketEnemyFiles=['gargoyle_pro.glb','spellbook_pro.glb','owl_pro.glb','merchant_pro.glb'];
+async function loadMarketEnemies(){
+ try{
+  const {GLTFLoader}=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js');
+  const loader=new GLTFLoader();loader.setCrossOrigin('anonymous');
+  const templates=await Promise.all(marketEnemyFiles.map(file=>new Promise((resolve,reject)=>loader.load(new URL('./assets/heroes/'+file,document.baseURI).href,g=>resolve(g.scene),undefined,reject))));
+  const heights=[1.42,1.12,1.18,1.48];
+  templates.forEach((template,index)=>{
+   template.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material?.map)o.material.map.colorSpace=THREE.SRGBColorSpace;}});
+   const box=new THREE.Box3().setFromObject(template),size=box.getSize(new THREE.Vector3()),scale=size.y>0?heights[index]/size.y:1;
+   template.scale.setScalar(scale);template.updateMatrixWorld(true);
+   const fitted=new THREE.Box3().setFromObject(template),center=fitted.getCenter(new THREE.Vector3());
+   template.position.set(-center.x,-fitted.min.y,-center.z);template.updateMatrixWorld(true);
+  });
+  foes.forEach((foe,i)=>{
+   const index=i%templates.length,visual=templates[index].clone(true),slot=foe.children[0];
+   slot.clear();slot.add(visual);foe.userData.customGLB=true;foe.userData.enemyKind=['gargoyle','spellbook','owl','merchant'][index];
+   // Diferencia visual por arquetipo sin alterar daño, vidas ni frecuencia de aparición.
+   if(index===0)visual.rotation.z=-.035;
+   if(index===1)visual.rotation.z=.04;
+   if(index===2)visual.rotation.x=.035;
+  });
+  console.info('Enemigos GLB del mercado cargados:',marketEnemyFiles);
+ }catch(error){console.warn('No se pudieron cargar los enemigos GLB; se mantienen los enemigos originales.',error);}
 }
 function updateMarketModels(now,dt){
  for(const item of marketModelMotion){
@@ -1397,7 +1416,7 @@ function combat(now,dt){fight(now,dt);logs.forEach(l=>l.visible=!bossOn);
  for(const f of foes){f.visible=level!==21&&!f.userData.dead&&!bossOn&&!(shooter()&&f.userData.p%6);if(!f.visible)continue;const u=f.userData,dz=hero.position.z-f.position.z;
   u.clock=(u.clock||u.p)+dt*pace;const c=u.clock,kind=(u.p/2+level)%4;
   const off=kind===0?Math.sin(c*1.2)*1.1:kind===1?Math.asin(Math.sin(c*2))*1.05:kind===2?Math.sin(c*.8)*.7:Math.cos(c*1.8)*.9;
-  animateFoe(f.children[enemyType()].children[0],enemyType(),c+u.p);f.position.x=THREE.MathUtils.clamp(u.x+off,-2.5,2.5);f.position.y=kind===2&&level%10!==4?Math.max(0,Math.sin(c*3))*.65:Math.abs(Math.sin(c*6))*.08;if(kind===3)f.position.z+=Math.sin(c*1.8)*1.7*dt*pace;f.rotation.y=dz>0?0:Math.PI;
+  if(!u.customGLB)animateFoe(f.children[enemyType()].children[0],enemyType(),c+u.p);else{const enemyModel=f.children[enemyType()].children[0].children[0];if(enemyModel){if(u.enemyKind==='gargoyle')enemyModel.rotation.z=Math.sin(c*3)*.09;else if(u.enemyKind==='spellbook'){enemyModel.rotation.y+=dt*.8;enemyModel.position.y=.12+Math.sin(c*3)*.08;}else if(u.enemyKind==='owl')enemyModel.rotation.z=Math.sin(c*2.4)*.1;else enemyModel.rotation.y=Math.sin(c*1.3)*.12;}}f.position.x=THREE.MathUtils.clamp(u.x+off,-2.5,2.5);f.position.y=kind===2&&level%10!==4?Math.max(0,Math.sin(c*3))*.65:Math.abs(Math.sin(c*6))*.08;if(kind===3)f.position.z+=Math.sin(c*1.8)*1.7*dt*pace;f.rotation.y=dz>0?0:Math.PI;
   if(Math.abs(dz)<.6&&Math.abs(hero.position.x-f.position.x)<.75&&hero.position.y<1.15){
    if(vy<0&&hero.position.y>.35){kill(f);vy=6;}else if(now>safeUntil)hurt(now);}}
  hero.visible=now>safeUntil||Math.floor(now/100)%2===0;
@@ -1457,7 +1476,7 @@ requestAnimationFrame(animate);
  const loadText=$('loadText');if(loadText)loadText.textContent='Cargando protagonista 3D…';
  await loadArchmageModel();
  try{await loadFireMageModel();}catch(error){console.warn('Fire Mage no disponible; se conserva el personaje alternativo.',error);}
- loadMarketModels();
+ loadMarketEnemies();
  pickHero(Number(localStorage.whHero)===1?1:0,true);
  requestAnimationFrame(()=>requestAnimationFrame(()=>{const b=$('playButton');b.disabled=false;b.innerHTML='<span>ENTRAR AL PORTAL</span><b>➜</b>';$('loadText').textContent=archmageLoaded?'¡Personaje 3D profesional cargado!':'Portal listo · personaje alternativo';b.onclick=()=>{unlockAudio();startCampaignClock();pickHero(Number(localStorage.whHero)===1?1:0,false);portal.visible=false;$('start').hidden=true;document.body.classList.remove('start-mode');paused=false;safeUntil=performance.now()+2000;banner('Nivel '+level+' · '+theme.name);};}));
 })();
