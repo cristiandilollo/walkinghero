@@ -129,7 +129,7 @@ for(let i=0;i<8;i++){const g=new THREE.Group();for(let k=0;k<4;k++){const p=new 
 const hillMat=mat(0xd9824a),topMat=mat(0x6fc23f);for(let i=0;i<9;i++){const tall=5+(i*7%5)*1.7,r=1.6+(i%3),h=new THREE.Mesh(new THREE.ConeGeometry(r*2.2,tall*1.9,5),hillMat),top=new THREE.Mesh(new THREE.CylinderGeometry(r*1.08,r,.7,7),topMat);h.position.set(-36+i*9,tall/2-.5,-46-(i%2)*4);top.position.y=tall/2;h.rotation.y=i*1.7;distantHills.push(h,top);for(const d of [-1,1]){const peak=new THREE.Mesh(new THREE.ConeGeometry(r*1.2,tall*1.2,4),hillMat);peak.position.set(d*r*1.3,-tall*.25,.5);peak.rotation.y=i+d;h.add(peak);}sky.add(h);}
 // Ocho familias de obstáculos 3D. Se conservan posiciones y colisiones originales.
 const logs=[],obstacleVariants=[];
-const cap=mat(0x7a1f3d); // Material de cubiertas y tejados de la decoración.
+const roofCapMat=mat(0x7a1f3d); // Material global para cubiertas y tejados.
 const obstacleMats=[
  [mat(0x795033),mat(0x493326),mat(0x9a6a3d)],
  [mat(0x344d3b),mat(0x192b27),mat(0x78915a)],
@@ -853,7 +853,7 @@ for(let i=0;i<16;i++){const g=new THREE.Group(),v=Array.from({length:21},()=>{co
  // Mundo 6: obeliscos oscuros con runas violetas.
  put(v[5],new THREE.BoxGeometry(.7,2.6,.7),wizardStone,0,1.3,0);put(v[5],new THREE.ConeGeometry(.52,.7,4),dead,0,2.85,0);for(let k=0;k<3;k++)put(v[5],new THREE.OctahedronGeometry(.13),new THREE.MeshBasicMaterial({color:0xc18aff}),0,.8+k*.55,.42);
  // Mundo 7: hongos y pequeñas casas de duendes.
- put(v[6],new THREE.BoxGeometry(1.2,.95,.9),goblinWood,0,.48,0);put(v[6],new THREE.ConeGeometry(.9,.8,7),cap,0,1.3,0);put(v[6],new THREE.BoxGeometry(.25,.5,.08),dead,0,.3,.48);for(let x of [-.42,.42])put(v[6],new THREE.SphereGeometry(.12,10,8),gold,x,.65,.48);
+ put(v[6],new THREE.BoxGeometry(1.2,.95,.9),goblinWood,0,.48,0);put(v[6],new THREE.ConeGeometry(.9,.8,7),roofCapMat,0,1.3,0);put(v[6],new THREE.BoxGeometry(.25,.5,.08),dead,0,.3,.48);for(let x of [-.42,.42])put(v[6],new THREE.SphereGeometry(.12,10,8),gold,x,.65,.48);
  // Mundo 8: columnas de galletita, glaseado y caramelos.
  put(v[7],new THREE.CylinderGeometry(.36,.42,1.65,10),cookieMat,0,.82,0);put(v[7],new THREE.ConeGeometry(.62,.7,8),icing,0,1.95,0);for(let k=0;k<4;k++)put(v[7],new THREE.SphereGeometry(.1,10,8),new THREE.MeshBasicMaterial({color:k%2?0xff477e:0x4bc7a5}),Math.cos(k*1.57)*.38,1.1,Math.sin(k*1.57)*.38);
  put(v[8],new THREE.CylinderGeometry(.3,.45,1.8,7),basalt,0,.9,0);put(v[8],new THREE.ConeGeometry(.3,.8,8),lava,0,2.1,0);
@@ -862,7 +862,7 @@ for(let i=0;i<16;i++){const g=new THREE.Group(),v=Array.from({length:21},()=>{co
  put(v[10],new THREE.CylinderGeometry(.12,.22,2.8,10),gold,0,1.4,0);for(let k=0;k<4;k++)put(v[10],new THREE.TorusGeometry(.55+k*.13,.035,6,28),gold,0,.7+k*.48,0).rotation.x=k*.35;
  put(v[11],new THREE.BoxGeometry(1.2,2.4,.55),wizardStone,0,1.2,0);for(let k=0;k<4;k++)put(v[11],new THREE.BoxGeometry(.7,.06,.08),ice,0,.5+k*.48,.32);
  put(v[12],new THREE.ConeGeometry(1.1,.5,7),leafB,0,.25,0);put(v[12],new THREE.CylinderGeometry(.08,.12,2.1,8),bark,0,1.1,0);put(v[12],new THREE.SphereGeometry(.55,16,10),ice,0,2.2,0);
- put(v[13],new THREE.CylinderGeometry(.1,.18,2.1,8),wizardStone,0,1.05,0);put(v[13],new THREE.ConeGeometry(.9,.55,8),cap,0,2.25,0);for(let k=0;k<5;k++)put(v[13],new THREE.SphereGeometry(.16,10,8),gold,Math.cos(k*1.25)*.85,.8,Math.sin(k*1.25)*.5);
+ put(v[13],new THREE.CylinderGeometry(.1,.18,2.1,8),wizardStone,0,1.05,0);put(v[13],new THREE.ConeGeometry(.9,.55,8),roofCapMat,0,2.25,0);for(let k=0;k<5;k++)put(v[13],new THREE.SphereGeometry(.16,10,8),gold,Math.cos(k*1.25)*.85,.8,Math.sin(k*1.25)*.5);
  put(v[14],new THREE.ConeGeometry(1.2,2.4,6),cookieMat,0,1.2,0);for(let k=0;k<5;k++)put(v[14],new THREE.OctahedronGeometry(.16),gold,Math.cos(k*1.25)*.65,1.1+Math.sin(k*1.25)*.5,.15);
  put(v[15],new THREE.CylinderGeometry(.18,.35,2.4,12),barkShade,0,1.2,0);for(let k=0;k<3;k++)put(v[15],new THREE.TorusGeometry(.55+k*.18,.07,8,24),gold,0,.65+k*.65,0);
  put(v[16],new THREE.CylinderGeometry(.12,.4,1.6,10),ice,0,.8,0);for(let k=0;k<4;k++)put(v[16],new THREE.SphereGeometry(.28,12,8),water,Math.cos(k*1.57)*.65,1.2,Math.sin(k*1.57)*.65);
