@@ -46,3 +46,9 @@ Si la app ya estaba agregada a la pantalla de inicio, cerrala completamente y vo
 - Cada poción aumenta el daño mágico un 50% multiplicativo (x1.50, x2.25, x3.375, etc.) y cambia el color de los hechizos.
 - La mejora de hechizos queda guardada localmente y se muestra en el HUD. La poción de vida existente no cambia.
 - Se conserva el diseño, los controles, los mundos, los enemigos y las reglas de progresión existentes.
+
+## Actualización 1.3
+- La progresión de poder de nuevas pociones baja a +25% multiplicativo por jefe. El poder que ya estaba guardado en versiones anteriores se conserva; solo las siguientes mejoras avanzan más lentamente.
+- Las vidas se muestran como varitas mágicas.
+- Ritual de aparición del jefe con portal, runas, pulsos de luz y audio; secuencia de derrota con encogimiento, partículas y transición al siguiente nivel.
+- 4D: la PWA sigue siendo un juego 3D; se pueden simular efectos de dimensión/tiempo, pero no una cuarta dimensión espacial real ni efectos físicos externos.

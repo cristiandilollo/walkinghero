@@ -95,7 +95,7 @@ const potion=new THREE.Group();{const red=mat(0xff2d55),glass=mat(0xdffaff),cork
 const spells=[],spellGeo=new THREE.SphereGeometry(.17,24,16),spellMat=new THREE.MeshBasicMaterial({color:0x7ff9ff});
 const bossNames=['Súper Duende','Súper Ogro','Súper Monstruo de Hielo','Súper Dragón'];
 const boss=new THREE.Group();for(let t=0;t<4;t++){const b=makeFoe(t),crown=new THREE.Mesh(new THREE.CylinderGeometry(.24,.18,.18,6,1,true),new THREE.MeshBasicMaterial({color:0xffd21f,side:THREE.DoubleSide}));crown.position.set(0,t===2?1.48:1.5,0);b.add(crown);boss.add(b);}boss.scale.setScalar(1.3);boss.visible=false;scene.add(boss);
-let arenaZ=0,bossOn=false,bossDead=false,bossHp=0,bossT=0;
+let arenaZ=0,bossOn=false,bossDead=false,bossHp=0,bossT=0,bossIntroTimer=0,bossIntroElapsed=0,bossDying=false,bossDeathTimer=0,bossDeathPosition=new THREE.Vector3();
 const flyGeo=new THREE.SphereGeometry(.035,6,5),flyMat=new THREE.MeshBasicMaterial({color:0xfff6a0}),flies=new THREE.Group();scene.add(flies);
 for(let i=0;i<60;i++){const f=new THREE.Mesh(flyGeo,flyMat);f.position.set((Math.random()-.5)*11,.4+Math.random()*3,-Math.random()*22+3);f.userData.y=f.position.y;flies.add(f);}
 const wood=mat(0xd9a066),stone=mat(0x8c93a8),moss=mat(0x5fb04a);
@@ -134,7 +134,7 @@ for(let i=0;i<16;i++){const g=new THREE.Group(),v=[0,1,2,3].map(()=>{const q=new
  put(v[3],new THREE.ConeGeometry(.9,2.2,7),basalt,0,1.1,0);put(v[3],new THREE.ConeGeometry(.3,.55,7),lava,0,2,0);put(v[3],new THREE.CircleGeometry(1.3,28),lava,0,.015,0).rotation.x=-Math.PI/2;
  g.position.set((i%2?1:-1)*(4.3+i%3*.5),0,-i*9);scene.add(g);props.push(g);scenery.push(g);}
 const portal=new THREE.Group(),portalMat=new THREE.MeshBasicMaterial({color:0x8ff6ff,transparent:true,opacity:.65,side:THREE.DoubleSide});
-{const st=mat(0x6a6f8c),arch=new THREE.Mesh(new THREE.TorusGeometry(3.3,.35,14,48,Math.PI),st),disc=new THREE.Mesh(new THREE.CircleGeometry(3,48,0,Math.PI),portalMat);portal.add(arch,disc);for(const x of [-3.3,3.3]){const c=new THREE.Mesh(new THREE.BoxGeometry(.8,1,.8),st);c.position.set(x,.5,0);portal.add(c);}}portal.visible=false;scene.add(portal);
+{const st=mat(0x6a6f8c),arch=new THREE.Mesh(new THREE.TorusGeometry(3.3,.35,18,64,Math.PI),st),disc=new THREE.Mesh(new THREE.CircleGeometry(3,64,0,Math.PI),portalMat);portal.add(arch,disc);for(const x of [-3.3,3.3]){const c=new THREE.Mesh(new THREE.BoxGeometry(.8,1,.8),st);c.position.set(x,.5,0);portal.add(c);}const runeMat=new THREE.MeshBasicMaterial({color:0x9ffcff,transparent:true,opacity:.0,wireframe:true});const runeRing=new THREE.Mesh(new THREE.TorusGeometry(2.55,.035,8,64),runeMat);runeRing.position.y=1.65;portal.add(runeRing);const runeRing2=new THREE.Mesh(new THREE.TorusGeometry(2.05,.025,8,64),new THREE.MeshBasicMaterial({color:0xd7a6ff,transparent:true,opacity:.0}));runeRing2.position.y=1.65;runeRing2.rotation.x=Math.PI/2;portal.add(runeRing2);portal.userData.runes=[runeRing,runeRing2];}portal.visible=false;scene.add(portal);
 let paused=false,composer=null;
 function levelCard(done){paused=true;release();for(const k in keys)keys[k]=false;$('banner').hidden=true;$('cardDone').textContent='¡Nivel '+done+' superado!';$('cardNext').textContent='Nivel '+level+' · '+theme.name;$('card').hidden=false;}
 const sparks=[],sparkGeo=new THREE.OctahedronGeometry(.07),sparkMat=new THREE.MeshBasicMaterial({color:0xfff09a});
@@ -187,7 +187,9 @@ const shadow=new THREE.Mesh(new THREE.CircleGeometry(.52,32),new THREE.MeshBasic
 
 // Monedas sobre el sendero: al acercarse se recogen y otorgan XP.
 let coinCount=Number(localStorage.whCoins||0),xp=Number(localStorage.whXp||0),totalMeters=Number(localStorage.whMeters||0),sessionMeters=0;
-const savedSpellLevel=Number(localStorage.whSpellLevel||0);let spellPowerLevel=Number.isFinite(savedSpellLevel)?Math.max(0,Math.floor(savedSpellLevel)):0,spellDamage=Math.pow(1.5,spellPowerLevel);
+const savedSpellLevel=Number(localStorage.whSpellLevel||0);let spellPowerLevel=Number.isFinite(savedSpellLevel)?Math.max(0,Math.floor(savedSpellLevel)):0;
+// Compatibilidad: conserva el poder ya ganado en versiones anteriores; las próximas pociones suman +25% cada una.
+let spellDamage=Number(localStorage.whSpellDamage);if(!Number.isFinite(spellDamage)||spellDamage<=0)spellDamage=Math.pow(1.5,spellPowerLevel);localStorage.whSpellDamage=spellDamage;
 const spellPalette=[0x7ff9ff,0xb58aff,0xff65c8,0xffbd4a,0x83ff83,0xff6b62,0x72a9ff,0xf4f0ff];
 function spellColor(){return spellPalette[spellPowerLevel%spellPalette.length];}
 function updateSpellAppearance(){spellMat.color.setHex(spellColor());spellMat.needsUpdate=true;}
@@ -231,7 +233,7 @@ function moveStick(e){const r=area.getBoundingClientRect(),cx=r.left+r.width/2,c
 area.addEventListener('pointerdown',e=>{unlockAudio();pointer=e.pointerId;area.setPointerCapture(pointer);moveStick(e);});area.addEventListener('pointermove',e=>{if(pointer===e.pointerId)moveStick(e);});function release(){pointer=null;joy.x=0;joy.y=0;stick.style.transform='translate(0,0)';}area.addEventListener('pointerup',release);area.addEventListener('pointercancel',release);
 
 let lives=Number(localStorage.whLives||5),safeUntil=0,lastSpell=0;
-function hearts(){$('lives').textContent='❤️'.repeat(lives)+'🖤'.repeat(5-lives);localStorage.whLives=lives;}
+function hearts(){$('lives').innerHTML=Array.from({length:5},(_,i)=>`<span class="life-wand ${i<lives?'is-active':'is-empty'}" aria-hidden="true">🪄</span>`).join('');$('lives').setAttribute('aria-label',`${lives} de 5 varitas de vida`);localStorage.whLives=lives;}
 function kill(f){f.userData.dead=true;f.visible=false;burst(f.position.clone().setY(.8));xp+=25;localStorage.whXp=xp;refresh();tone(500,90,.25,.2,'sawtooth');}
 function cast(){unlockAudio();const now=performance.now();if(gpsMode||now-lastSpell<350)return;lastSpell=now;const m=new THREE.Mesh(spellGeo,spellMat),dir=Math.cos(hero.rotation.y)>0?1:-1;m.scale.setScalar(1+Math.min(spellPowerLevel*.07,.55));m.position.set(hero.position.x,hero.position.y+.7,hero.position.z+dir*.5);scene.add(m);glow(spellColor(),1.5,m);glow(0xffffff,.6,m);flash(m.position,spellColor(),2.2,.18,8);spells.push({m,dir,life:1});magic();}
 function magic(){[1047,1319,1568,2093,2637,3136].forEach((f,i)=>{tone(f,f*1.01,.45,.07,'sine',i*.04);tone(f*1.006,f*1.02,.3,.03,'triangle',i*.04+.02);});tone(400,1800,.35,.05,'triangle');}
@@ -239,21 +241,27 @@ $('spellButton').addEventListener('pointerdown',e=>{e.preventDefault();cast();})
 addEventListener('keydown',e=>{if(e.code==='KeyF'&&!e.repeat)cast();});
 function hurt(now){safeUntil=now+1800;lives--;thud(250,1);tone(300,80,.4,.25,'square');
  if(lives<=0){lives=5;run=(level-1)*LEVEL_M;localStorage.whRun3=run;localStorage.whPotion=0;applyTheme();refresh();banner('¡Sin vidas! Reintentá el nivel '+level);safeUntil=now+3000;}hearts();}
-function hitBoss(damage=1){bossHp-=damage;burst(boss.position.clone().setY(1.6));tone(220,70,.25,.25,'square');
+function hitBoss(damage=1){if(bossDying||bossIntroTimer>0)return;bossHp-=damage;burst(boss.position.clone().setY(1.6));tone(220,70,.25,.25,'square');
  if(bossHp>0){$('status').textContent=bossNames[(level-1)%4]+': faltan '+Math.ceil(bossHp)+' golpes';return;}
- bossHp=0;dropPowerPotion(boss.position.clone());boss.visible=bossOn=false;bossDead=true;for(let k=0;k<5;k++)burst(boss.position.clone().setY(.5+k*.4));xp+=100;localStorage.whXp=xp;progress(1);}
+ bossHp=0;bossDying=true;bossDeathTimer=0;bossDeathPosition.copy(boss.position);boss.scale.setScalar(1.3);boss.visible=true;
+ for(let k=0;k<9;k++)burst(boss.position.clone().add(new THREE.Vector3((Math.random()-.5)*1.5,.35+Math.random()*1.7,(Math.random()-.5)*1.5)));
+ flash(boss.position.clone().setY(1.5),0xffffff,4,.55,10);tone(440,110,.45,.24,'sawtooth');tone(880,110,.8,.16,'triangle',.18);$('status').textContent='¡El jefe ha sido derrotado!';banner('¡VICTORIA!');}
 
+function finishBossDeath(){bossDying=false;bossOn=false;bossDead=true;boss.visible=false;boss.scale.setScalar(1.3);boss.rotation.set(0,0,0);portal.visible=false;dropPowerPotion(hero.position.clone().add(new THREE.Vector3(0,0,-3.2)));xp+=100;localStorage.whXp=xp;progress(1);}
 function fight(now,dt){
- if(!bossOn){if(bossDead||run<level*LEVEL_M-1)return;bossOn=true;arenaZ=hero.position.z;portal.position.set(0,0,arenaZ-11);portal.visible=true;bossT=Math.PI/2;bossHp=3+Math.min(level-1,3);boss.visible=true;banner('¡'+bossNames[(level-1)%4]+'! '+bossHp+' golpes');[196,156,131].forEach((f,i)=>tone(f,f*.9,.4,.25,'sawtooth',i*.22));}
- bossT+=dt*1.2;boss.position.set(Math.sin(bossT*.7)*1.7,Math.abs(Math.sin(now*.005))*.12,arenaZ-5-4.6*Math.sin(bossT));
+ if(!bossOn){if(bossDead||run<level*LEVEL_M-1)return;bossOn=true;arenaZ=hero.position.z;portal.position.set(0,0,arenaZ-11);portal.visible=true;portal.scale.setScalar(.35);bossT=Math.PI/2;bossHp=3+Math.min(level-1,3);boss.visible=false;bossIntroTimer=2.8;bossIntroElapsed=0;bossDying=false;banner('Una presencia oscura se aproxima…');[110,146,196,262].forEach((f,i)=>tone(f,f*1.015,.65,.17,'sine',i*.24));flash(portal.position.clone().setY(1.5),0x9ffcff,3,.6,5);}
+ if(bossDying){bossDeathTimer+=dt;const t=Math.min(1,bossDeathTimer/1.45),ease=t*t*(3-2*t);boss.scale.setScalar(Math.max(.015,1.3*(1-ease)));boss.rotation.y+=dt*(5+t*8);boss.position.y+=dt*(.55+t*.6);portal.scale.setScalar(1+.12*Math.sin(now*.025));portalMat.opacity=.65*(1-t);if(Math.random()<.22)flash(boss.position.clone().add(new THREE.Vector3((Math.random()-.5)*1.6,Math.random()*2,(Math.random()-.5)*1.4)),spellColor(),1.2,.35,4);if(bossDeathTimer>=1.45){for(let k=0;k<14;k++)burst(bossDeathPosition.clone().add(new THREE.Vector3((Math.random()-.5)*2,Math.random()*2,(Math.random()-.5)*2)));flash(bossDeathPosition.clone().setY(1.4),0xffe7a6,5,.8,12);tone(784,1568,.65,.2,'triangle');finishBossDeath();}return;}
+ if(bossIntroTimer>0){bossIntroTimer=Math.max(0,bossIntroTimer-dt);bossIntroElapsed+=dt;const t=1-bossIntroTimer/2.8,pulse=.35+.65*Math.pow(Math.sin(t*Math.PI*2.2),2);portal.scale.setScalar(.45+t*.55+.06*Math.sin(now*.012));portal.rotation.y+=dt*(.45+t*1.4);portalMat.opacity=.12+.58*pulse;for(const [i,r] of (portal.userData.runes||[]).entries()){r.rotation.z+=dt*(i? -1.8:1.2);r.material.opacity=.25+.7*pulse;}if(Math.random()<.16)flash(portal.position.clone().add(new THREE.Vector3((Math.random()-.5)*4,Math.random()*3,0)),iColor(t),1.3,.4,4);if(bossIntroTimer<=0){boss.visible=true;boss.scale.setScalar(.05);banner('¡'+bossNames[(level-1)%4]+'! · '+bossHp+' golpes');[196,156,131].forEach((f,i)=>tone(f,f*.9,.5,.22,'sawtooth',i*.17));flash(portal.position.clone().setY(1.7),0xffffff,5,.7,12);}return;}
+ bossT+=dt*1.2;boss.position.set(Math.sin(bossT*.7)*1.7,Math.abs(Math.sin(now*.005))*.12,arenaZ-5-4.6*Math.sin(bossT));boss.scale.lerp(new THREE.Vector3(1.3,1.3,1.3),1-Math.exp(-dt*8));
  if(Math.abs(hero.position.z-boss.position.z)<.9&&Math.abs(hero.position.x-boss.position.x)<1.1&&hero.position.y<1.25){
   if(vy<0&&hero.position.y>.45){vy=7;safeUntil=now+700;hitBoss();}else if(now>safeUntil)hurt(now);}}
+function iColor(t){return t>.65?0xffd98a:0x9ffcff;}
 function combat(now,dt){fight(now,dt);logs.forEach(l=>l.visible=!bossOn);
  for(let i=spells.length-1;i>=0;i--){const q=spells[i];q.life-=dt;q.m.position.z+=q.dir*14*dt;
   for(let k=0;k<2;k++){const p=q.m.position.clone();p.x+=(Math.random()-.5)*.3;p.y+=(Math.random()-.5)*.3;p.z-=q.dir*k*.2;flash(p,k?0xffffff:spellColor(),.5,.22,-1);}
   const f=foes.find(f=>!f.userData.dead&&Math.abs(f.position.z-q.m.position.z)<.6&&Math.abs(f.position.x-q.m.position.x)<.75&&q.m.position.y<2.1);
   if(f){burst(q.m.position);flash(q.m.position,spellColor(),1.2,.3,12);f.userData.hp-=spellDamage;if(f.userData.hp<=0)kill(f);else $('status').textContent='Impacto mágico · '+Math.ceil(f.userData.hp)+' impactos restantes';q.life=0;}
-  else if(bossOn&&Math.abs(boss.position.z-q.m.position.z)<.9&&Math.abs(boss.position.x-q.m.position.x)<1.2){q.life=0;flash(q.m.position,spellColor(),1.8,.35,14);hitBoss(spellDamage);}
+  else if(bossOn&&!bossDying&&bossIntroTimer<=0&&Math.abs(boss.position.z-q.m.position.z)<.9&&Math.abs(boss.position.x-q.m.position.x)<1.2){q.life=0;flash(q.m.position,spellColor(),1.8,.35,14);hitBoss(spellDamage);}
   if(q.life<=0){scene.remove(q.m);spells.splice(i,1);}}
  for(const f of foes){f.visible=!f.userData.dead&&!bossOn;if(!f.visible)continue;const u=f.userData,dz=hero.position.z-f.position.z;
   f.position.x=THREE.MathUtils.clamp(u.x+Math.sin(now*.0012+u.p)*1.1,-2.5,2.5);f.position.y=Math.abs(Math.sin(now*.006+u.p))*.08;f.rotation.y=dz>0?0:Math.PI;
@@ -289,7 +297,7 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-prev
  for(let i=sparks.length-1;i>=0;i--){const p=sparks[i];p.life-=dt;p.v.y-=7*dt;p.m.position.addScaledVector(p.v,dt);if(p.life<=0){scene.remove(p.m);sparks.splice(i,1);}}
  for(const c of coins){if(!c.userData.taken){c.rotation.y+=dt*1.8;c.position.y=c.userData.h+Math.sin(now*.002+c.position.z)*.09;if(Math.hypot(hero.position.x-c.position.x,hero.position.z-c.position.z)<.82&&Math.abs(hero.position.y+.6-c.position.y)<.85){burst(c.position);c.userData.taken=true;c.visible=false;coinCount++;xp+=15;localStorage.whCoins=coinCount;localStorage.whXp=xp;refresh();playCoinSound();$('status').textContent='¡Moneda recogida! +15 XP';}}}
  for(let i=powerPotionDrops.length-1;i>=0;i--){const p=powerPotionDrops[i];p.rotation.y+=dt*1.8;if(p.userData.drop){p.position.y=Math.max(.43,p.position.y-dt*3.4);if(p.position.y<=.43)p.userData.drop=false;}else p.position.y=.43+Math.sin(now*.003+i)*.11;
-  if(Math.hypot(hero.position.x-p.position.x,hero.position.z-p.position.z)<1.05&&hero.position.y<1.35){burst(p.position.clone().setY(1));scene.remove(p);powerPotionDrops.splice(i,1);spellPowerLevel++;spellDamage=Math.pow(1.5,spellPowerLevel);localStorage.whSpellLevel=spellPowerLevel;updateSpellAppearance();refresh();playCoinSound();tone(659,1318,.42,.18,'triangle',.08);$('status').textContent='¡Poción de poder! Hechizos x'+spellDamage.toFixed(2);banner('¡PODER AUMENTADO! x'+spellDamage.toFixed(2));}}
+  if(Math.hypot(hero.position.x-p.position.x,hero.position.z-p.position.z)<1.05&&hero.position.y<1.35){burst(p.position.clone().setY(1));scene.remove(p);powerPotionDrops.splice(i,1);spellPowerLevel++;spellDamage*=1.25;localStorage.whSpellLevel=spellPowerLevel;localStorage.whSpellDamage=spellDamage;updateSpellAppearance();refresh();playCoinSound();tone(659,1318,.42,.18,'triangle',.08);$('status').textContent='¡Poción de poder! Hechizos x'+spellDamage.toFixed(2);banner('¡PODER AUMENTADO! x'+spellDamage.toFixed(2));}}
  combat(now,dt);
  if(now-lastSpell<300){arms[0].obj.rotation.x=-1;arms[0].low.rotation.x=.3;}
  for(let i=fx.length-1;i>=0;i--){const e=fx[i];e.life-=dt;e.o.material.opacity=Math.max(0,e.life/e.max);e.o.scale.addScalar(e.grow*dt);if(e.life<=0){scene.remove(e.o);e.o.material.dispose();fx.splice(i,1);}}
