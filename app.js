@@ -1548,12 +1548,101 @@ for(let i=0;i<8;i++)for(const side of [-1,1]){
  rootGroup.position.set(side*(4.15+(i%2)*.28),0,8-i*19);rootGroup.userData.worldDress=true;
  scene.add(rootGroup);worldDress.push({root:rootGroup,variants});scenery.push(rootGroup);
 }
+
+/* Distritos arquitectónicos completos para los mundos 2–21.
+   Conservan el ancho de la avenida del Mercado y cambian la silueta por temática. */
+const themedDistricts=[];
+const districtGeo={
+ wall:new THREE.BoxGeometry(72,8.8,5.8),base:new THREE.BoxGeometry(73,.72,6.05),
+ cornice:new THREE.BoxGeometry(73,.28,6.5),beam:new THREE.BoxGeometry(1,1,1),
+ window:new THREE.BoxGeometry(1.5,2,.12),door:new THREE.BoxGeometry(2.2,3,.18),
+ arch:new THREE.TorusGeometry(1.15,.16,8,20,Math.PI),
+ column:new THREE.CylinderGeometry(.22,.3,1,10),
+ cone:new THREE.ConeGeometry(1,2,7),crystal:new THREE.OctahedronGeometry(1,0),
+ sphere:new THREE.SphereGeometry(1,12,8),gear:new THREE.TorusGeometry(.72,.12,6,20)
+};
+function buildThemedDistrict(worldIndex){
+ const t=themes[worldIndex],root=new THREE.Group(),pal=[
+  new THREE.MeshStandardMaterial({color:t.ground,roughness:.94}),
+  new THREE.MeshStandardMaterial({color:t.a,roughness:.84}),
+  new THREE.MeshStandardMaterial({color:t.b,roughness:.78}),
+  new THREE.MeshStandardMaterial({color:t.path,roughness:.82}),
+  new THREE.MeshStandardMaterial({color:t.fly,emissive:t.fly,emissiveIntensity:.2,roughness:.34}),
+  new THREE.MeshStandardMaterial({color:0x171923,roughness:.92})
+ ];
+ const add=(parent,geo,mat,x,y,z,sx=1,sy=1,sz=1,rz=0)=>{
+  const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.rotation.z=rz;m.castShadow=false;m.receiveShadow=true;parent.add(m);return m;
+ };
+ for(let seg=0;seg<5;seg++)for(const side of [-1,1]){
+  const h=8.4+(worldIndex%4)*.45,g=new THREE.Group();
+  g.position.set(side*8.55,0,-seg*60);g.rotation.y=side<0?Math.PI/2:-Math.PI/2;root.add(g);
+  add(g,districtGeo.wall,pal[0],0,h/2,0);
+  add(g,districtGeo.base,pal[3],0,.36,.12);
+  add(g,districtGeo.cornice,pal[2],0,h+.08,.1);
+  // Paños, pilastras, vanos y marcos: la misma densidad arquitectónica del Mercado.
+  for(let x=-34;x<=34;x+=8.5){
+   add(g,districtGeo.beam,pal[2],x,h/2,2.98,.22,h*.53,.24);
+   add(g,districtGeo.beam,pal[3],x,1.12,3.08,1.1,.12,.2);
+   add(g,districtGeo.beam,pal[2],x,h-.55,3.04,1.35,.16,.2);
+  }
+  for(let x=-28;x<=28;x+=9.3){
+   const wy=5.35;
+   add(g,districtGeo.window,pal[5],x,wy,3.02,1,1,1);
+   add(g,districtGeo.beam,pal[2],x-.86,wy,3.12,.12,2.25,.16);
+   add(g,districtGeo.beam,pal[2],x+.86,wy,3.12,.12,2.25,.16);
+   add(g,districtGeo.beam,pal[2],x,wy-1.08,3.12,1.85,.12,.16);
+   add(g,districtGeo.beam,pal[2],x,wy+1.08,3.12,1.85,.12,.16);
+   add(g,districtGeo.beam,pal[4],x,wy,3.2,.08,1.65,.08);
+  }
+  for(const x of [-18,0,18]){
+   add(g,districtGeo.door,pal[5],x,1.62,3.04,1,1,1);
+   add(g,districtGeo.beam,pal[1],x-1.18,1.62,3.18,.12,3.2,.18);
+   add(g,districtGeo.beam,pal[1],x+1.18,1.62,3.18,.12,3.2,.18);
+   add(g,districtGeo.beam,pal[2],x,3.22,3.18,2.5,.14,.2);
+  }
+  // Silueta propia por mundo: arcos, torres, raíces, cristales, engranajes y corales.
+  const type=worldIndex;
+  for(let x=-31;x<=31;x+=15.5){
+   const z=3.45,offset=(Math.floor((x+31)/15.5)%2)*.35;
+   if([0,4,9,12,16,19].includes(type)){
+    add(g,districtGeo.cone,pal[1],x,h+1.0+offset,z,.85,1.25,.85);
+    add(g,districtGeo.sphere,pal[4],x,h+1.75+offset,z,.2,.2,.2);
+   }else if([2,8,14,18,20].includes(type)){
+    add(g,districtGeo.crystal,pal[4],x,h+1.0+offset,z,.75,1.65,.75);
+    add(g,districtGeo.crystal,pal[1],x+1.1,h+.45,z,.38,.9,.38);
+   }else if([10,15].includes(type)){
+    const gear=add(g,districtGeo.gear,pal[4],x,h*.66,z,.9,.9,.28);
+    gear.rotation.y=Math.PI/2;
+    add(g,districtGeo.column,pal[2],x,h+1.1,z,.16,2.2,.16);
+   }else if([1,3,5,6,11,17].includes(type)){
+    add(g,districtGeo.column,pal[1],x,h*.65,z,.8,1.55,.8);
+    add(g,districtGeo.cone,pal[2],x,h+1.1,z,.65,.9,.65);
+   }else{
+    add(g,districtGeo.arch,pal[4],x,h*.67,z,.95,1.05,.28);
+    add(g,districtGeo.sphere,pal[1],x,h+1.15,z,.48,.6,.42);
+   }
+  }
+  // Contrafuertes y zócalos repetidos que dan escala y profundidad a la avenida.
+  for(let x=-35;x<=35;x+=3.5){
+   add(g,districtGeo.beam,pal[2],x,.16,3.16,3.35,.28,.25);
+   if(Math.round(x)%2===0)add(g,districtGeo.beam,pal[1],x,2.0,3.2,.08,2.5,.12);
+  }
+ }
+ // Arco monumental al fondo de cada mundo, centrado sobre el mismo eje de la calle.
+ const gate=new THREE.Group();gate.position.set(0,0,-302);root.add(gate);
+ for(const x of [-5.2,5.2])add(gate,districtGeo.column,pal[2],x,3.1,0,1,6.2,1);
+ add(gate,districtGeo.beam,pal[2],0,6.2,0,11,.8,1.1);
+ add(gate,districtGeo.arch,pal[4],0,5.7,-.08,4.8,4.8,.35);
+ scene.add(root);root.visible=false;themedDistricts.push(root);
+}
+for(let wi=1;wi<21;wi++)buildThemedDistrict(wi);
+
 function applyTheme(){diff=Math.min(5,1+.2*Math.floor((level-1)/5));pace=Math.sqrt(diff);if(!shooter())darkWizardHits=0;for(const q of hostileSpells)removeProjectile(q.m);hostileSpells.length=0;for(const q of spells)removeProjectile(q.m);spells.length=0;for(const q of finalProjectiles)scene.remove(q.m);finalProjectiles.length=0;for(const e of fx){if(e.o.parent)e.o.parent.remove(e.o);e.o.material?.dispose();}fx.length=0;bossIntroTimer=0;bossDying=false;bossDeathTimer=0;theme=themes[Math.min(level-1,20)];
  const previousBackground=scene.background;
  scene.background=canvasTex(64,512,g=>{const q=g.createLinearGradient(0,0,0,512);theme.sky.forEach((c,i)=>q.addColorStop(i*.4,c));q.addColorStop(1,theme.sky[2]);g.fillStyle=q;g.fillRect(0,0,64,512);g.fillStyle='rgba(6,8,24,.22)';g.fillRect(0,0,64,512);});
  if(previousBackground?.isTexture)previousBackground.dispose();
- scene.fog.color.set(theme.fog);scene.fog.near=level===1?28:17;scene.fog.far=level===1?118:72;grass.color.set(0xffffff);pathMat.color.set(0xffffff);ground.material=level===1?marketSideMat:worldSurfaces[level-1].ground;path.material=level===1?marketCobble:worldSurfaces[level-1].path;worldDress.forEach(({variants},i)=>variants.forEach((v,k)=>v.visible=level!==1&&k===level-1));setMarketEnvironment(level===1);leafA.color.set(theme.a);leafB.color.set(theme.b);leafC.color.set(theme.b).lerp(new THREE.Color(theme.a),.45);leafLight.color.set(theme.b).lerp(new THREE.Color(0xffffff),.35);
- props.forEach((g,i)=>{g.visible=!(level===1&&i===0);g.children.forEach((c,k)=>c.visible=k===Math.min(level-1,20));});sideWallSegments.forEach(g=>g.children.forEach((v,k)=>v.visible=level!==1&&k===level-1));path.scale.x=level===21?2.2:level===1?2.0:1;edgeMeshes.forEach((e,i)=>{e.position.x=(i?1:-1)*(level===21?6.68:level===1?6.35:3.07);e.visible=level!==1;});portal.visible=false;tuftMat.color.set(theme.b);hillMat.color.set(theme.hill);flyMat.color.set(theme.fly);hemi.intensity=level===1?1.32:theme.light*.78;sun.intensity=level===1?3.05:2.55;moteMat.color.setHex(theme.fly);moteMat.opacity=level===1?.18:.52+.16*Math.sin(level*.8);
+ scene.fog.color.set(theme.fog);scene.fog.near=level===1?28:17;scene.fog.far=level===1?118:72;grass.color.set(0xffffff);pathMat.color.set(0xffffff);ground.material=level===1?marketSideMat:worldSurfaces[level-1].ground;path.material=level===1?marketCobble:worldSurfaces[level-1].path;worldDress.forEach(({variants},i)=>variants.forEach((v,k)=>v.visible=level!==1&&k===level-1));themedDistricts.forEach((d,i)=>d.visible=level===i+2);setMarketEnvironment(level===1);leafA.color.set(theme.a);leafB.color.set(theme.b);leafC.color.set(theme.b).lerp(new THREE.Color(theme.a),.45);leafLight.color.set(theme.b).lerp(new THREE.Color(0xffffff),.35);
+ props.forEach((g,i)=>{g.visible=!(level===1&&i===0);g.children.forEach((c,k)=>c.visible=k===Math.min(level-1,20));});sideWallSegments.forEach(g=>g.children.forEach((v,k)=>v.visible=level!==1&&k===level-1));path.scale.x=level===21?2.2:2.0;edgeMeshes.forEach((e,i)=>{e.position.x=(i?1:-1)*(level===21?6.68:6.35);e.visible=level!==1;});portal.visible=false;tuftMat.color.set(theme.b);hillMat.color.set(theme.hill);flyMat.color.set(theme.fly);hemi.intensity=level===1?1.32:theme.light*.78;sun.intensity=level===1?3.05:2.55;moteMat.color.setHex(theme.fly);moteMat.opacity=level===1?.18:.52+.16*Math.sin(level*.8);
  logs.forEach((g,i)=>{const t=theme.obs[i%theme.obs.length];g.userData.w=[1.3,.7,.95,.6,.95,1.1,1.2,1.0][t];obstacleVariants[i].forEach((v,k)=>v.visible=k===t);});
  const t=enemyType();build(t);if(level===1)tuneMarketPBR();shotColor=t===9?0x6dff2e:t===20?0xa77cff:0xff2bd6;hostileMat.color.setHex(shotColor);foes.forEach(f=>{f.children.forEach((c,k)=>c.visible=k===t);f.userData.hp=enemyHP(t);f.userData.shotAt=0;f.visible=true;f.userData.dead=false;});potion.visible=false;bossOn=bossDead=boss.visible=false;boss.rotation.set(0,0,0);boss.scale.setScalar(bossBaseScale());boss.children.forEach((c,k)=>c.visible=k===t);finalMinions.forEach(o=>o.m.visible=false);finalAttackAt=0;portal.visible=false;hearts();
  marketModelMotion.forEach(({holder})=>{holder.visible=level===1;});
