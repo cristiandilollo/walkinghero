@@ -1,4 +1,7 @@
-# WalkHero 3D — versión 0.9
+# WalkHero 3D — versión 1.0
+
+## Nuevo en 1.0
+- Resplandor, más detalle en personajes, jefe más chico, decorado por mundo, portal y pantalla entre niveles.
 
 ## Nuevo en 0.9
 - Niveles de 300 m, jefe en la meta, mejores gráficos y efectos, más obstáculos y menos pociones.
