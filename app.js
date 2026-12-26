@@ -1,4 +1,4 @@
-// WalkHero 3D v1.20 — diagnóstico y carga robusta del protagonista GLB.
+// WalkHero 3D v1.21 — diagnóstico y carga robusta del protagonista GLB.
 // Carga resiliente de Three.js: si un CDN no responde, prueba proveedores alternativos.
 async function loadThree(){
  const sources=[
@@ -130,9 +130,13 @@ const hillMat=mat(0xd9824a),topMat=mat(0x6fc23f);for(let i=0;i<9;i++){const tall
 const cap=mat(0x7a1f3d),stem=mat(0xb9ab8c),thorn=mat(0x4b2a5e),dot=new THREE.MeshBasicMaterial({color:0xbffcff});
 const logs=[];for(let i=0;i<9;i++){const g=new THREE.Group(),log=new THREE.Group(),mush=new THREE.Group(),briar=new THREE.Group();g.add(log,mush,briar);
  const put=(p,geo,m,x,y,z,rz=0,rx=0)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.rotation.set(rx,0,rz);o.castShadow=true;p.add(o);return o;};
- put(log,new THREE.CylinderGeometry(.22,.22,2.3,14),bark,0,.2,0,Math.PI/2);for(const x of [-.6,.1,.7])put(log,new THREE.SphereGeometry(.09,10,8),dot,x,.42,0);
- for(const [x,h] of [[-.35,.4],[.05,.52],[.4,.3]]){put(mush,new THREE.CylinderGeometry(.07,.1,h,10),stem,x,h/2,0);put(mush,new THREE.SphereGeometry(.24,16,10,0,7,0,1.6),cap,x,h-.03,0);put(mush,new THREE.SphereGeometry(.045,8,6),dot,x,h+.19,.09);}
- for(let k=0;k<11;k++)put(briar,new THREE.ConeGeometry(.09,.55,7),thorn,-.75+k*.15,.22,(k%3-1)*.08,Math.sin(k*2)*.7,Math.cos(k*3)*.5);
+ // Tronco con corteza estriada, anillos de madera y ramas quebradas.
+ const trunk=put(log,new THREE.CylinderGeometry(.25,.29,2.35,18,3),bark,0,.24,0,Math.PI/2);
+ for(const x of [-1.17,1.17]){put(log,new THREE.CylinderGeometry(.255,.255,.035,20),barkShade,x,.24,0,Math.PI/2);put(log,new THREE.CylinderGeometry(.15,.15,.04,20),stem,x+Math.sign(x)*.012,.24,0,Math.PI/2);}
+ for(let k=0;k<9;k++){const ridge=put(log,new THREE.CylinderGeometry(.012,.022,2.08,5),barkShade,0,.24,0,Math.PI/2);ridge.position.z=Math.cos(k*Math.PI*2/9)*.235;ridge.position.y=.24+Math.sin(k*Math.PI*2/9)*.235;}
+ for(const x of [-.6,.1,.7]){put(log,new THREE.SphereGeometry(.075,12,9),barkShade,x,.49,.12);put(log,new THREE.SphereGeometry(.025,8,6),dot,x,.51,.18);}
+ for(const [x,h] of [[-.35,.4],[.05,.52],[.4,.3]]){put(mush,new THREE.CylinderGeometry(.07,.1,h,12),stem,x,h/2,0);put(mush,new THREE.SphereGeometry(.24,18,12,0,Math.PI*2,0,1.6),cap,x,h-.03,0);for(let k=0;k<5;k++)put(mush,new THREE.SphereGeometry(.025,7,5),dot,x+Math.cos(k*1.25)*.15,h+.08+Math.sin(k*1.25)*.06,.12);}
+ for(let k=0;k<11;k++){const x=-.75+k*.15;put(briar,new THREE.ConeGeometry(.075,.52,7),thorn,x,.25,(k%3-1)*.08,Math.sin(k*2)*.7,Math.cos(k*3)*.5);if(k%2===0){const leaf=put(briar,new THREE.IcosahedronGeometry(.11,0),leafA,x,.16,(k%3-1)*.13);leaf.scale.set(1.5,.45,.7);}}
  outline(g,.035);g.position.set((i%3-1)*1.7,0,-9-i*16);scene.add(g);logs.push(g);scenery.push(g);}
 const foeColors=[[0x8a5a2b,0x6fbf3a],[0x6b8f3a,0x4a3020],[0x8fe4ff,0xffffff],[0xd62f1f,0xffa51f],[0x3e9c68,0xd9f5a0],[0x34204f,0xa76cff],[0x5b9b35,0x9be34a],[0xb96b35,0xffd48a],[0xe0322b,0x5a0f16],[0x9ccf5a,0x2a1544]];
 const white2=mat(0xffffff),black=new THREE.MeshBasicMaterial({color:0x14101c});
@@ -902,6 +906,14 @@ function buildMarketFacade(side,index,zCenter){
  // Elementos de cubierta: aleros y tejas con relieve visual.
  const eaves=[];for(let x=-34;x<=34;x+=5.7)eaves.push({x,y:h+.31,z:3.2,sx:1,sy:1,sz:1});
  addMarketInstances(g,new THREE.BoxGeometry(3.35,.07,.12),brassMat,eaves,false);
+ // Zócalo de sillería, juntas profundas y pilastras: rompe la pared plana sin recargarla.
+ const joints=[];for(let x=-35;x<=35;x+=1.7)joints.push({x,y:.82,z:3.015,sx:.025,sy:.78,sz:.035});
+ for(let y=1.55;y<Math.min(h-1,3.3);y+=.78)for(let x=-34.2;x<=34.2;x+=3.4)joints.push({x:x+((Math.round(y*10)%2)?1.7:0),y,z:3.012,sx:1.65,sy:.022,sz:.032});
+ addMarketInstances(g,new THREE.BoxGeometry(1,1,1),darkWoodMat,joints,false);
+ const quoins=[];for(const x of [-35,35])for(let y=.65;y<h-.5;y+=1.35)quoins.push({x,y,z:3.08,sx:.48,sy:1.08,sz:.22});
+ addMarketInstances(g,new THREE.BoxGeometry(1,1,1),stoneTrimMat,quoins,true);
+ const plinth=[];for(let x=-35;x<=35;x+=3.5)plinth.push({x,y:.16,z:3.12,sx:3.35,sy:.28,sz:.25});
+ addMarketInstances(g,new THREE.BoxGeometry(1,1,1),stoneTrimMat,plinth,true);
 }
 for(let i=0;i<5;i++)for(const side of [-1,1])buildMarketFacade(side,i,-i*60);
 // Aceras, bordillos, puestos, barriles y faroles a ras de calle.
