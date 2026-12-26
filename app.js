@@ -1240,7 +1240,7 @@ async function loadMarketModel(key,file,x,y,z,targetHeight,kind){
   const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
   const scale=size.y>0?targetHeight/size.y:1;model.scale.setScalar(scale);
   model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
-  const holder=new THREE.Group();holder.add(model);holder.position.set(x,y,z);holder.rotation.y=Math.PI;holder.visible=false;scene.add(holder);
+  const holder=new THREE.Group();holder.add(model);holder.position.set(x,y,z);holder.rotation.y=Math.PI;holder.visible=level===1;scene.add(holder);
   marketModels[key]=holder;marketModelMotion.push({holder,kind,baseY:y,phase:Math.random()*Math.PI*2});
  }catch(error){console.warn('No se pudo cargar modelo ambiental '+file,error);}
 }
