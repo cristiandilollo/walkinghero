@@ -1,3 +1,4 @@
+import {createGraphics,gradeShader} from './graphics.js?v=48';
 // WalkHero 3D v1.22 — diagnóstico y carga robusta del protagonista GLB.
 // Carga resiliente de Three.js: si un CDN no responde, prueba proveedores alternativos.
 async function loadThree(){
@@ -29,16 +30,17 @@ const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bd9eb);scene.f
 const camera=new THREE.PerspectiveCamera(48,root.clientWidth/root.clientHeight,.1,120);
 camera.position.set(0,4.2,8.8);
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
-renderer.setPixelRatio(Math.min(devicePixelRatio,window.innerWidth<700?1.5:1.85));renderer.setSize(root.clientWidth,root.clientHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,window.innerWidth<700?2:1.85));renderer.setSize(root.clientWidth,root.clientHeight);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=true;
 renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.98;root.appendChild(renderer.domElement);
 
 const hemi=new THREE.HemisphereLight(0xe8f8ff,0x52724c,2.1);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xfff2d6,2.3);sun.position.set(-7,12,7);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.radius=3;Object.assign(sun.shadow.camera,{left:-12,right:12,top:14,bottom:-14,far:65});sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.0004;sun.shadow.normalBias=.02;scene.add(sun,sun.target);
+const gfx=createGraphics(THREE,renderer,scene);gfx.setTheme(['#0b5ed7','#4fc3ff','#fff2c2']);
 function canvasTex(w,h,draw){const c=document.createElement('canvas');const q=w===256?2:1;c.width=w*q;c.height=h*q;const x=c.getContext('2d');x.scale(q,q);draw(x);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=renderer.capabilities.getMaxAnisotropy();return t;}
 function speckle(base,dots,rx,ry){const t=canvasTex(256,256,g=>{g.fillStyle=base;g.fillRect(0,0,256,256);for(let i=0;i<1400;i++){g.fillStyle=dots[i%dots.length];g.beginPath();g.arc(Math.random()*256,Math.random()*256,.7+Math.random()*2,0,7);g.fill();}});t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);return t;}
 scene.background=canvasTex(64,512,g=>{const s=g.createLinearGradient(0,0,0,512);s.addColorStop(0,'#0b5ed7');s.addColorStop(.45,'#4fc3ff');s.addColorStop(1,'#fff2c2');g.fillStyle=s;g.fillRect(0,0,64,512);});scene.fog.color.set(0xbfe4ff);
-const ramp=new THREE.DataTexture(new Uint8Array([55,100,185,255]),4,1,THREE.RedFormat);ramp.needsUpdate=true;
+const ramp=new THREE.DataTexture(new Uint8Array([60,72,96,135,180,215,240,255]),8,1,THREE.RedFormat);ramp.minFilter=ramp.magFilter=THREE.LinearFilter;ramp.needsUpdate=true;
 function rim(sh){if(!this.map)sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>','outgoingLight+=diffuseColor.rgb*smoothstep(.55,.85,1.-saturate(dot(normal,normalize(vViewPosition))))*.7;\n#include <opaque_fragment>');}
 const mat=color=>{const m=new THREE.MeshToonMaterial({color,gradientMap:ramp});m.onBeforeCompile=rim;return m;};
 // Textura textil sutil: añade microdetalle sin convertir la estética toon en realismo.
@@ -53,7 +55,7 @@ const premiumClothTex=canvasTex(128,128,g=>{
 premiumClothTex.wrapS=premiumClothTex.wrapT=THREE.RepeatWrapping;
 const premiumMetal=(color,metalness=.68,roughness=.31)=>new THREE.MeshStandardMaterial({color,metalness,roughness});
 const ink=new THREE.MeshBasicMaterial({color:0x14101c,side:THREE.BackSide});
-function outline(root,t=.028){t*=.6;const list=[];root.traverse(o=>{if(o.isMesh&&!o.userData.noInk)list.push(o);});for(const m of list){m.geometry.computeBoundingBox();const v=m.geometry.boundingBox.getSize(new THREE.Vector3()).multiply(m.scale).multiplyScalar(.5),o=new THREE.Mesh(m.geometry,ink);o.scale.set(1+t/Math.max(v.x,.02),1+t/Math.max(v.y,.02),1+t/Math.max(v.z,.02));o.userData.noInk=true;m.add(o);}}
+function outline(root,t=.028){t*=.4;const list=[];root.traverse(o=>{if(o.isMesh&&!o.userData.noInk)list.push(o);});for(const m of list){m.geometry.computeBoundingBox();const v=m.geometry.boundingBox.getSize(new THREE.Vector3()).multiply(m.scale).multiplyScalar(.5),o=new THREE.Mesh(m.geometry,ink);o.scale.set(1+t/Math.max(v.x,.02),1+t/Math.max(v.y,.02),1+t/Math.max(v.z,.02));o.userData.noInk=true;m.add(o);}}
 // Conversión selectiva de materiales toon a PBR para el piloto realista del mundo 1.
 const pbrMaterialCache=new WeakMap();
 function convertGroupToPBR(group,removeOutlines=true){
@@ -1642,7 +1644,7 @@ function applyTheme(){diff=Math.min(5,1+.2*Math.floor((level-1)/5));pace=Math.sq
  scene.background=canvasTex(64,512,g=>{const q=g.createLinearGradient(0,0,0,512);theme.sky.forEach((c,i)=>q.addColorStop(i*.4,c));q.addColorStop(1,theme.sky[2]);g.fillStyle=q;g.fillRect(0,0,64,512);g.fillStyle='rgba(6,8,24,.22)';g.fillRect(0,0,64,512);});
  if(previousBackground?.isTexture)previousBackground.dispose();
  scene.fog.color.set(theme.fog);scene.fog.near=28;scene.fog.far=118;grass.color.set(0xffffff);pathMat.color.set(0xffffff);ground.material=level===1?marketSideMat:worldSurfaces[level-1].ground;path.material=level===1?marketCobble:worldSurfaces[level-1].path;worldDress.forEach(({variants},i)=>variants.forEach((v,k)=>v.visible=level!==1&&k===level-1));themedDistricts.forEach((d,i)=>d.visible=level===i+2);setMarketEnvironment(level===1);leafA.color.set(theme.a);leafB.color.set(theme.b);leafC.color.set(theme.b).lerp(new THREE.Color(theme.a),.45);leafLight.color.set(theme.b).lerp(new THREE.Color(0xffffff),.35);
- props.forEach((g,i)=>{g.visible=!(level===1&&i===0);g.children.forEach((c,k)=>c.visible=k===Math.min(level-1,20));});sideWallSegments.forEach(g=>g.visible=false);path.scale.x=level===21?2.2:2.0;edgeMeshes.forEach((e,i)=>{e.position.x=(i?1:-1)*(level===21?6.68:6.35);e.visible=level!==1;});portal.visible=false;tuftMat.color.set(theme.b);hillMat.color.set(theme.hill);flyMat.color.set(theme.fly);hemi.intensity=level===1?1.32:theme.light*.78;sun.intensity=level===1?3.05:2.55;moteMat.color.setHex(theme.fly);moteMat.opacity=level===1?.18:.52+.16*Math.sin(level*.8);
+ props.forEach((g,i)=>{g.visible=!(level===1&&i===0);g.children.forEach((c,k)=>c.visible=k===Math.min(level-1,20));});sideWallSegments.forEach(g=>g.visible=false);path.scale.x=level===21?2.2:2.0;edgeMeshes.forEach((e,i)=>{e.position.x=(i?1:-1)*(level===21?6.68:6.35);e.visible=level!==1;});portal.visible=false;tuftMat.color.set(theme.b);hillMat.color.set(theme.hill);flyMat.color.set(theme.fly);hemi.intensity=level===1?1.32:theme.light*.78;sun.intensity=level===1?3.05:2.55;gfx.setTheme(theme.sky,theme.fly);hemi.intensity*=.7;moteMat.color.setHex(theme.fly);moteMat.opacity=level===1?.18:.52+.16*Math.sin(level*.8);
  logs.forEach((g,i)=>{const t=theme.obs[i%theme.obs.length];g.userData.w=[1.3,.7,.95,.6,.95,1.1,1.2,1.0][t];obstacleVariants[i].forEach((v,k)=>v.visible=k===t);});
  const t=enemyType();build(t);if(level===1)tuneMarketPBR();shotColor=t===9?0x6dff2e:t===20?0xa77cff:0xff2bd6;hostileMat.color.setHex(shotColor);foes.forEach(f=>{f.children.forEach((c,k)=>c.visible=k===t);f.userData.hp=enemyHP(t);f.userData.shotAt=0;f.visible=true;f.userData.dead=false;});potion.visible=false;bossOn=bossDead=boss.visible=false;boss.rotation.set(0,0,0);boss.scale.setScalar(bossBaseScale());boss.children.forEach((c,k)=>c.visible=k===t);finalMinions.forEach(o=>o.m.visible=false);finalAttackAt=0;portal.visible=false;hearts();
  marketModelMotion.forEach(({holder})=>{holder.visible=level===1;});
@@ -1788,7 +1790,7 @@ new ResizeObserver(()=>{camera.aspect=root.clientWidth/root.clientHeight;camera.
 
 // Resplandor (bloom). Si el navegador no lo admite, el juego se ve sin él.
 (async()=>{try{const base='https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/';
-const [{EffectComposer},{RenderPass},{UnrealBloomPass},{OutputPass}]=await Promise.all(['EffectComposer','RenderPass','UnrealBloomPass','OutputPass'].map(n=>import(base+n+'.js')));
-const w=root.clientWidth,h=root.clientHeight,pr=Math.min(renderer.getPixelRatio(),1.5);
-const c=new EffectComposer(renderer,new THREE.WebGLRenderTarget(Math.floor(w*pr),Math.floor(h*pr),{samples:0,type:THREE.HalfFloatType}));
-c.addPass(new RenderPass(scene,camera));c.addPass(new UnrealBloomPass(new THREE.Vector2(Math.floor(w*.65),Math.floor(h*.65)),.22,.3,.92));c.addPass(new OutputPass());c.setSize(w,h);composer=c;}catch(e){console.warn('Sin bloom',e);}})();
+const [{EffectComposer},{RenderPass},{UnrealBloomPass},{OutputPass},{ShaderPass}]=await Promise.all(['EffectComposer','RenderPass','UnrealBloomPass','OutputPass','ShaderPass'].map(n=>import(base+n+'.js')));
+const w=root.clientWidth,h=root.clientHeight,pr=renderer.getPixelRatio();
+const c=new EffectComposer(renderer,new THREE.WebGLRenderTarget(Math.floor(w*pr),Math.floor(h*pr),{samples:4,type:THREE.HalfFloatType}));
+c.addPass(new RenderPass(scene,camera));c.addPass(new UnrealBloomPass(new THREE.Vector2(Math.floor(w*.65),Math.floor(h*.65)),.38,.45,.86));c.addPass(new OutputPass());c.addPass(new ShaderPass(gradeShader));c.setSize(w,h);composer=c;}catch(e){console.warn('Sin bloom',e);}})();
