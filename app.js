@@ -1,4 +1,4 @@
-// WalkHero 3D v1.16 — pase de calidad visual premium para protagonistas y criaturas de la Academia.
+// WalkHero 3D v1.18 — piloto PBR semirrealista del Mercado de la Ciudadela.
 // Carga resiliente de Three.js: si un CDN no responde, prueba proveedores alternativos.
 async function loadThree(){
  const sources=[
@@ -29,7 +29,7 @@ const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bd9eb);scene.f
 const camera=new THREE.PerspectiveCamera(48,root.clientWidth/root.clientHeight,.1,120);
 camera.position.set(0,4.2,8.8);
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.85));renderer.setSize(root.clientWidth,root.clientHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,window.innerWidth<700?1.5:1.85));renderer.setSize(root.clientWidth,root.clientHeight);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=true;
 renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.98;root.appendChild(renderer.domElement);
 
@@ -54,6 +54,35 @@ premiumClothTex.wrapS=premiumClothTex.wrapT=THREE.RepeatWrapping;
 const premiumMetal=(color,metalness=.68,roughness=.31)=>new THREE.MeshStandardMaterial({color,metalness,roughness});
 const ink=new THREE.MeshBasicMaterial({color:0x14101c,side:THREE.BackSide});
 function outline(root,t=.028){t*=.6;const list=[];root.traverse(o=>{if(o.isMesh&&!o.userData.noInk)list.push(o);});for(const m of list){m.geometry.computeBoundingBox();const v=m.geometry.boundingBox.getSize(new THREE.Vector3()).multiply(m.scale).multiplyScalar(.5),o=new THREE.Mesh(m.geometry,ink);o.scale.set(1+t/Math.max(v.x,.02),1+t/Math.max(v.y,.02),1+t/Math.max(v.z,.02));o.userData.noInk=true;m.add(o);}}
+// Conversión selectiva de materiales toon a PBR para el piloto realista del mundo 1.
+const pbrMaterialCache=new WeakMap();
+function convertGroupToPBR(group,removeOutlines=true){
+ if(!group)return;const remove=[];
+ group.traverse(o=>{
+  if(!o.isMesh)return;
+  if(removeOutlines&&o.material===ink){remove.push(o);return;}
+  const old=o.material;
+  if(!old||!old.isMeshToonMaterial)return;
+  let next=pbrMaterialCache.get(old);
+  if(!next){
+   next=new THREE.MeshStandardMaterial({
+    color:old.color?old.color.clone():0xffffff,
+    map:old.map||null,bumpMap:old.bumpMap||null,bumpScale:old.bumpScale||0,
+    normalMap:old.normalMap||null,roughnessMap:old.roughnessMap||null,
+    metalnessMap:old.metalnessMap||null,aoMap:old.aoMap||null,
+    emissive:old.emissive?old.emissive.clone():new THREE.Color(0x000000),
+    emissiveMap:old.emissiveMap||null,emissiveIntensity:old.emissiveIntensity||0,
+    roughness:old.userData?.pbrRoughness??.78,metalness:old.userData?.pbrMetalness??.06,
+    transparent:old.transparent,opacity:old.opacity,side:old.side,
+    alphaTest:old.alphaTest,depthWrite:old.depthWrite,vertexColors:old.vertexColors
+   });
+   pbrMaterialCache.set(old,next);
+  }
+  o.material=next;o.castShadow=true;o.receiveShadow=true;
+ });
+ for(const o of remove)if(o.parent)o.parent.remove(o);
+}
+
 const grass=mat(0x579765),pathMat=mat(0xc9ad7e),bark=mat(0x9a5a2e),barkShade=mat(0x68402b),leafA=mat(0x17903f),leafB=mat(0x35b84a),leafC=mat(0x5bca5a),leafLight=mat(0x8de36c),rockMat=mat(0x8d93b8),gold=mat(0xffd21f);
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(20000,20000),grass);ground.rotation.x=-Math.PI/2;ground.position.set(0,-.08,-9500);ground.receiveShadow=true;scene.add(ground);
 const path=new THREE.Mesh(new THREE.PlaneGeometry(6,20000),pathMat);path.rotation.x=-Math.PI/2;path.position.set(0,-.035,-9500);scene.add(path);
@@ -78,7 +107,7 @@ function terrainTexture(kind){
 }
 grass.map=terrainTexture('grass');grass.map.repeat.set(4000,4000);grass.bumpMap=terrainTexture('relief');grass.bumpMap.repeat.set(4000,4000);grass.bumpScale=.035;grass.needsUpdate=true;
 pathMat.map=terrainTexture('path');pathMat.map.repeat.set(1,4900);pathMat.bumpMap=terrainTexture('relief');pathMat.bumpMap.repeat.set(1,4900);pathMat.bumpScale=.055;pathMat.needsUpdate=true;
-const scenery=[];
+const scenery=[],forestTrees=[],forestRocks=[],forestFlowers=[],distantHills=[];
 function addTree(x,z,s=1){
  const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(s);
  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.13,.21,1.45,14,3),bark);trunk.position.y=.72;trunk.castShadow=true;g.add(trunk);
@@ -88,16 +117,16 @@ function addTree(x,z,s=1){
  for(let j=0;j<(pine?4:5);j++){const crown=new THREE.Mesh(pine?new THREE.ConeGeometry(.9-j*.18,1.3,7):new THREE.IcosahedronGeometry(j<3?.72-j*.08:.45,0),j%2?leafA:leafB);crown.position.set(pine?0:[-.2,0,.2,-.6,.6][j],pine?1.45+j*.53:[1.55,1.9,2.25,1.45,1.6][j],0);crown.castShadow=true;g.add(crown);}
  outline(g,.04);
  for(let k=0;k<0;k++){const cluster=new THREE.Mesh(new THREE.IcosahedronGeometry(.25+Math.random()*.1,1),k%2?leafC:leafLight);cluster.position.set((Math.random()-.5)*1.15,1.55+Math.random()*1.15,(Math.random()-.5)*.75);cluster.scale.set(1.1,.8,.95);cluster.castShadow=true;g.add(cluster);}
- scene.add(g);scenery.push(g);
+ scene.add(g);scenery.push(g);forestTrees.push(g);
 }
 for(let i=0;i<48;i++){const z=8-i*2.8;addTree((i%2?1:-1)*(4.2+Math.random()*4),z,.75+Math.random()*.55);}
-for(let i=0;i<20;i++){const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.22+Math.random()*.2,1),rockMat);rock.position.set((Math.random()>.5?1:-1)*(3.4+Math.random()*2),.12,-i*5-2);rock.rotation.set(Math.random(),Math.random(),Math.random());rock.castShadow=true;outline(rock);scene.add(rock);scenery.push(rock);}
+for(let i=0;i<20;i++){const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.22+Math.random()*.2,1),rockMat);rock.position.set((Math.random()>.5?1:-1)*(3.4+Math.random()*2),.12,-i*5-2);rock.rotation.set(Math.random(),Math.random(),Math.random());rock.castShadow=true;outline(rock);scene.add(rock);scenery.push(rock);forestRocks.push(rock);}
 
 const petal=[0xffffff,0xff7aa8,0xffe066,0xb48cff].map(c=>mat(c,.6)),petalGeo=new THREE.IcosahedronGeometry(.07,0);
-for(let i=0;i<50;i++){const g=new THREE.Group();for(let k=0;k<4;k++){const f=new THREE.Mesh(petalGeo,petal[i%4]);f.position.set(Math.random()*.6,.08,Math.random()*.6);g.add(f);}g.visible=false;g.position.set((i%2?1:-1)*(3.3+Math.random()*3),0,8-i*2.9);scene.add(g);scenery.push(g);}
+for(let i=0;i<50;i++){const g=new THREE.Group();for(let k=0;k<4;k++){const f=new THREE.Mesh(petalGeo,petal[i%4]);f.position.set(Math.random()*.6,.08,Math.random()*.6);g.add(f);}g.visible=false;g.position.set((i%2?1:-1)*(3.3+Math.random()*3),0,8-i*2.9);scene.add(g);scenery.push(g);forestFlowers.push(g);}
 const cloudMat=new THREE.MeshBasicMaterial({color:0xffffff,fog:false,transparent:true,opacity:.16}),sky=new THREE.Group();scene.add(sky);
 for(let i=0;i<8;i++){const g=new THREE.Group();for(let k=0;k<4;k++){const p=new THREE.Mesh(new THREE.SphereGeometry(1.1-k*.12,24,16),cloudMat);p.position.set(k*1.15,(k%2)*.35,0);p.scale.y=.22;g.add(p);}g.position.set(-28+i*8,8+(i%3)*2,-50-(i%2)*6);sky.add(g);}
-const hillMat=mat(0xd9824a),topMat=mat(0x6fc23f);for(let i=0;i<9;i++){const tall=5+(i*7%5)*1.7,r=1.6+(i%3),h=new THREE.Mesh(new THREE.ConeGeometry(r*2.2,tall*1.9,5),hillMat),top=new THREE.Mesh(new THREE.CylinderGeometry(r*1.08,r,.7,7),topMat);h.position.set(-36+i*9,tall/2-.5,-46-(i%2)*4);top.position.y=tall/2;h.rotation.y=i*1.7;for(const d of [-1,1]){const peak=new THREE.Mesh(new THREE.ConeGeometry(r*1.2,tall*1.2,4),hillMat);peak.position.set(d*r*1.3,-tall*.25,.5);peak.rotation.y=i+d;h.add(peak);}sky.add(h);}
+const hillMat=mat(0xd9824a),topMat=mat(0x6fc23f);for(let i=0;i<9;i++){const tall=5+(i*7%5)*1.7,r=1.6+(i%3),h=new THREE.Mesh(new THREE.ConeGeometry(r*2.2,tall*1.9,5),hillMat),top=new THREE.Mesh(new THREE.CylinderGeometry(r*1.08,r,.7,7),topMat);h.position.set(-36+i*9,tall/2-.5,-46-(i%2)*4);top.position.y=tall/2;h.rotation.y=i*1.7;distantHills.push(h,top);for(const d of [-1,1]){const peak=new THREE.Mesh(new THREE.ConeGeometry(r*1.2,tall*1.2,4),hillMat);peak.position.set(d*r*1.3,-tall*.25,.5);peak.rotation.y=i+d;h.add(peak);}sky.add(h);}
 const cap=mat(0x7a1f3d),stem=mat(0xb9ab8c),thorn=mat(0x4b2a5e),dot=new THREE.MeshBasicMaterial({color:0xbffcff});
 const logs=[];for(let i=0;i<9;i++){const g=new THREE.Group(),log=new THREE.Group(),mush=new THREE.Group(),briar=new THREE.Group();g.add(log,mush,briar);
  const put=(p,geo,m,x,y,z,rz=0,rx=0)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.rotation.set(rx,0,rz);o.castShadow=true;p.add(o);return o;};
@@ -722,7 +751,7 @@ tufts.frustumCulled=false;scene.add(tufts);
 const props=[],dead=mat(0x241530),water=new THREE.MeshBasicMaterial({color:0x5cff9a,transparent:true,opacity:.55}),ice=mat(0x9fe8ff),lava=new THREE.MeshBasicMaterial({color:0xff6a10}),basalt=mat(0x35181c),elfStone=mat(0x7bd6a2),wizardStone=mat(0x39245c),goblinWood=mat(0x8b5a2b),cookieMat=mat(0xb8753d),icing=mat(0xfff0d1);
 for(let i=0;i<16;i++){const g=new THREE.Group(),v=Array.from({length:21},()=>{const q=new THREE.Group();g.add(q);return q;});
  const put=(p,geo,m,x,y,z,rz=0)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.rotation.z=rz;p.add(o);return o;};
- // Mundo 1: torres de la Academia del Primer Portal, runas y cristales flotantes.
+ // Mundo 1 anterior: estructuras arcanas (se ocultan durante el piloto del Mercado de la Ciudadela).
  for(const d of [-1,1]){put(v[0],new THREE.CylinderGeometry(.2,.34,2.8,8),wizardStone,d*.72,1.4,0);put(v[0],new THREE.CylinderGeometry(.3,.22,.18,8),gold,d*.72,2.65,0);put(v[0],new THREE.ConeGeometry(.42,.72,6),elfStone,d*.72,3.38,0);put(v[0],new THREE.TorusGeometry(.42,.045,7,24),gold,d*.72,2.18,0);}
  put(v[0],new THREE.TorusGeometry(1.03,.09,10,40),elfStone,0,2.25,0);put(v[0],new THREE.OctahedronGeometry(.38,1),new THREE.MeshBasicMaterial({color:0x9cf5ff}),0,2.25,.12);for(let k=0;k<5;k++)put(v[0],new THREE.OctahedronGeometry(.14),new THREE.MeshBasicMaterial({color:k%2?0xffd77c:0x8feaff}),Math.cos(k*1.256)*1.2,1.45+Math.sin(k*1.256)*.75,.2);
  put(v[1],new THREE.CylinderGeometry(.06,.24,2.8,7),dead,0,1.4,0);for(const d of [-1,1])put(v[1],new THREE.CylinderGeometry(.03,.09,1.3,6),dead,d*.45,1.9+d*.3,0,-d*.9);put(v[1],new THREE.CircleGeometry(.9,28),water,0,.02,0).rotation.x=-Math.PI/2;
@@ -751,6 +780,195 @@ for(let i=0;i<16;i++){const g=new THREE.Group(),v=Array.from({length:21},()=>{co
  put(v[19],new THREE.CylinderGeometry(.2,.55,2.8,7),wizardStone,0,1.4,0);for(let k=0;k<5;k++)put(v[19],new THREE.OctahedronGeometry(.22),ice,Math.cos(k*1.25)*.8,1.6+Math.sin(k*1.25)*.7,0);
  const voidGlow=new THREE.MeshBasicMaterial({color:0x9a76ff});put(v[20],new THREE.CylinderGeometry(.12,.48,3.2,8),dead,0,1.6,0);put(v[20],new THREE.TorusGeometry(1.0,.055,8,32),voidGlow,0,2.8,0);for(let k=0;k<6;k++)put(v[20],new THREE.OctahedronGeometry(.18),voidGlow,Math.cos(k*1.05)*1.1,1.6+Math.sin(k*1.05)*.9,0);
  g.position.set((i%2?1:-1)*(4.3+i%3*.5),0,-i*9);scene.add(g);props.push(g);scenery.push(g);}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// PILOTO VISUAL NIVEL 1: ciudad medieval de mercado con materiales PBR.
+// Se activa sólo en el primer mundo; los otros veinte conservan sus escenarios.
+// ─────────────────────────────────────────────────────────────────────────────
+function makeMarketTileMaps(){
+ const colorCanvas=document.createElement('canvas');colorCanvas.width=colorCanvas.height=512;
+ const cx=colorCanvas.getContext('2d');cx.fillStyle='#343a3e';cx.fillRect(0,0,512,512);
+ const bumpCanvas=document.createElement('canvas');bumpCanvas.width=bumpCanvas.height=512;
+ const bx=bumpCanvas.getContext('2d');bx.fillStyle='#555';bx.fillRect(0,0,512,512);
+ const cols=9,rows=9,tw=512/cols,th=512/rows;
+ for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
+  const ox=(y%2)*tw*.5,px=x*tw-ox,py=y*th,j=4;
+  const pts=[[px+j,py+j],[px+tw-j,py+Math.random()*3+j],[px+tw-Math.random()*4-j,py+th-j],[px+j,py+th-Math.random()*4-j]];
+  const shades=['#596064','#62696b','#707678','#4d555a','#777c7d'];
+  cx.beginPath();pts.forEach((p,i)=>i?cx.lineTo(p[0],p[1]):cx.moveTo(p[0],p[1]));cx.closePath();
+  cx.fillStyle=shades[(x*3+y*5)%shades.length];cx.fill();cx.strokeStyle='#252a2e';cx.lineWidth=4;cx.stroke();
+  cx.beginPath();cx.moveTo(px+j+3,py+j+4);cx.lineTo(px+tw-j-5,py+j+4);cx.strokeStyle='rgba(220,224,219,.18)';cx.lineWidth=2;cx.stroke();
+  bx.beginPath();pts.forEach((p,i)=>i?bx.lineTo(p[0],p[1]):bx.moveTo(p[0],p[1]));bx.closePath();const bv=125+((x*17+y*23)%70);bx.fillStyle=`rgb(${bv},${bv},${bv})`;bx.fill();bx.strokeStyle='#333';bx.lineWidth=5;bx.stroke();
+ }
+ for(let i=0;i<2600;i++){const x=Math.random()*512,y=Math.random()*512,v=70+Math.random()*90;cx.fillStyle=`rgba(${v},${v},${v},.12)`;cx.fillRect(x,y,1.5,1.5);}
+ const color=new THREE.CanvasTexture(colorCanvas),bump=new THREE.CanvasTexture(bumpCanvas);
+ color.colorSpace=THREE.SRGBColorSpace;color.wrapS=color.wrapT=bump.wrapS=bump.wrapT=THREE.RepeatWrapping;
+ color.anisotropy=bump.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),8);
+ return {color,bump};
+}
+function makePlasterTexture(){return canvasTex(256,256,g=>{
+ const grd=g.createLinearGradient(0,0,256,256);grd.addColorStop(0,'#d4c6a8');grd.addColorStop(.5,'#c2b394');grd.addColorStop(1,'#a99779');g.fillStyle=grd;g.fillRect(0,0,256,256);
+ for(let i=0;i<3600;i++){const x=Math.random()*256,y=Math.random()*256,r=.5+Math.random()*2.4;g.fillStyle=i%2?'rgba(70,58,43,.045)':'rgba(255,246,221,.09)';g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill();}
+ for(let i=0;i<24;i++){const x=Math.random()*256,y=Math.random()*256;g.strokeStyle='rgba(83,66,49,.10)';g.lineWidth=.7;g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.random()*18-9,y+Math.random()*8);g.stroke();}
+});}
+function makeWoodTexture(){return canvasTex(256,256,g=>{
+ const grd=g.createLinearGradient(0,0,256,0);grd.addColorStop(0,'#4b3022');grd.addColorStop(.5,'#825638');grd.addColorStop(1,'#563a28');g.fillStyle=grd;g.fillRect(0,0,256,256);
+ for(let y=8;y<256;y+=24){g.fillStyle='rgba(28,17,12,.34)';g.fillRect(0,y,256,3);g.fillStyle='rgba(223,174,111,.17)';g.fillRect(0,y+4,256,1);}
+ for(let i=0;i<440;i++){const y=Math.random()*256,x=Math.random()*256;g.strokeStyle=i%2?'rgba(27,16,10,.20)':'rgba(236,190,130,.13)';g.lineWidth=.6;g.beginPath();g.moveTo(x,y);g.lineTo(x+8+Math.random()*48,y+(Math.random()-.5)*2);g.stroke();}
+});}
+function makeAwningTexture(){return canvasTex(256,128,g=>{
+ g.fillStyle='#eee1c8';g.fillRect(0,0,256,128);for(let x=0;x<256;x+=32){g.fillStyle=(x/32)%2?'#9e3e31':'#e7d2a8';g.fillRect(x,0,32,128);}
+ const shade=g.createLinearGradient(0,0,0,128);shade.addColorStop(0,'rgba(255,255,255,.18)');shade.addColorStop(1,'rgba(35,20,12,.22)');g.fillStyle=shade;g.fillRect(0,0,256,128);
+});}
+const marketMap=makeMarketTileMaps(),marketPlasterTex=makePlasterTexture(),marketWoodTex=makeWoodTexture(),marketAwningTex=makeAwningTexture();
+const marketCobble=new THREE.MeshStandardMaterial({color:0xffffff,map:marketMap.color,bumpMap:marketMap.bump,bumpScale:.09,roughness:.93,metalness:.015});
+marketMap.color.repeat.set(3.5,3000);marketMap.bump.repeat.copy(marketMap.color.repeat);
+const marketSideColor=marketMap.color.clone(),marketSideBump=marketMap.bump.clone();marketSideColor.repeat.set(2400,2400);marketSideBump.repeat.set(2400,2400);marketSideColor.needsUpdate=true;marketSideBump.needsUpdate=true;const marketSideMat=new THREE.MeshStandardMaterial({color:0xffffff,map:marketSideColor,bumpMap:marketSideBump,bumpScale:.055,roughness:.97});
+marketMap.color.needsUpdate=true;marketMap.bump.needsUpdate=true;
+const plasterMat=new THREE.MeshStandardMaterial({color:0xffffff,map:marketPlasterTex,roughness:.94});
+marketPlasterTex.wrapS=marketPlasterTex.wrapT=THREE.RepeatWrapping;marketPlasterTex.repeat.set(3,1.5);
+const plasterLight=new THREE.MeshStandardMaterial({color:0xd8c9a9,map:marketPlasterTex,roughness:.9});
+const timberMat=new THREE.MeshStandardMaterial({color:0xffffff,map:marketWoodTex,roughness:.82});
+marketWoodTex.wrapS=marketWoodTex.wrapT=THREE.RepeatWrapping;marketWoodTex.repeat.set(2,2);
+const darkWoodMat=new THREE.MeshStandardMaterial({color:0x493021,roughness:.88});
+const roofMat=new THREE.MeshStandardMaterial({color:0x4a4140,roughness:.91});
+const stoneTrimMat=new THREE.MeshStandardMaterial({color:0x77756e,roughness:.92});
+const windowMat=new THREE.MeshStandardMaterial({color:0x263a49,roughness:.28,metalness:.18});
+const glassMat=new THREE.MeshStandardMaterial({color:0x8da5ad,roughness:.18,metalness:.24});
+const ironMat=new THREE.MeshStandardMaterial({color:0x34393d,metalness:.72,roughness:.32});
+const awningMat=new THREE.MeshStandardMaterial({color:0xffffff,map:marketAwningTex,roughness:.86,side:THREE.DoubleSide});
+const brassMat=new THREE.MeshStandardMaterial({color:0xc3934d,metalness:.78,roughness:.28});
+const lampGlowMat=new THREE.MeshStandardMaterial({color:0x9b774a,emissive:0xffb85a,emissiveIntensity:.62,roughness:.36});
+const produceMats=[0xb84a35,0x8a9e42,0xd59a39,0x6f8e9a].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.48}));
+const marketDistrict=new THREE.Group();marketDistrict.visible=false;scene.add(marketDistrict);
+const marketNPCs=[];const marketLights=[];
+const _dummy=new THREE.Object3D();
+function addMarketBox(parent,geo,material,x,y,z,rotationY=0,cast=true){const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.rotation.y=rotationY;m.castShadow=cast;m.receiveShadow=true;parent.add(m);return m;}
+function addMarketInstances(parent,geo,material,items,cast=false){if(!items.length)return null;const im=new THREE.InstancedMesh(geo,material,items.length);items.forEach((it,i)=>{_dummy.position.set(it.x,it.y,it.z);_dummy.rotation.set(it.rx||0,it.ry||0,it.rz||0);_dummy.scale.set(it.sx??1,it.sy??1,it.sz??1);_dummy.updateMatrix();im.setMatrixAt(i,_dummy.matrix);});im.instanceMatrix.needsUpdate=true;im.castShadow=cast;im.receiveShadow=true;parent.add(im);return im;}
+function buildMarketFacade(side,index,zCenter){
+ const h=[8.2,9.4,7.6,10.2,8.7][index%5],width=72,wall=index%3===1?plasterLight:plasterMat;
+ const g=new THREE.Group();g.position.set(side*8.55,0,zCenter);g.rotation.y=side<0?Math.PI/2:-Math.PI/2;marketDistrict.add(g);
+ addMarketBox(g,new THREE.BoxGeometry(width,h,5.8),wall,0,h/2,0,0,true);
+ addMarketBox(g,new THREE.BoxGeometry(width+.5,.75,6.05),stoneTrimMat,0,.38,0,0,true);
+ addMarketBox(g,new THREE.BoxGeometry(width+.5,.22,6.05),timberMat,0,h-.28,0,0,true);
+ addMarketBox(g,new THREE.BoxGeometry(width+1,.32,6.8),roofMat,0,h+.12,0,0,true);
+ // Estructura de madera entramada, agrupada en instancias para ahorrar draw calls.
+ const posts=[];for(let x=-34;x<=34;x+=8.5)posts.push({x,y:h*.50,z:2.96,sx:.19,sy:h*.52,sz:.18});
+ addMarketInstances(g,new THREE.BoxGeometry(1,1,1),timberMat,posts,true);
+ const upperGlass=[],upperFrames=[],lowerGlass=[],lowerFrames=[],shutters=[];
+ for(let x=-30;x<=30;x+=10){
+  const wy=Math.min(h-2.2,5.3+(index%2)*.3);
+  upperGlass.push({x,y:wy,z:2.99,sx:1.35,sy:1.6,sz:.08});
+  upperFrames.push({x:x-0.78,y:wy,z:3.02,sx:.12,sy:1.82,sz:.12},{x:x+.78,y:wy,z:3.02,sx:.12,sy:1.82,sz:.12},{x,y:wy-.91,z:3.02,sx:1.68,sy:.12,sz:.12},{x,y:wy+.91,z:3.02,sx:1.68,sy:.12,sz:.12});
+  shutters.push({x:x-1.03,y:wy,z:3.0,sx:.34,sy:1.78,sz:.16},{x:x+1.03,y:wy,z:3.0,sx:.34,sy:1.78,sz:.16});
+  // Baranda corrida y balaustres delante de los vanos del piso superior.
+ }
+ addMarketInstances(g,new THREE.BoxGeometry(1,1,1),windowMat,upperGlass,false);
+ addMarketInstances(g,new THREE.BoxGeometry(1,1,1),stoneTrimMat,upperFrames,false);
+ addMarketInstances(g,new THREE.BoxGeometry(1,1,1),timberMat,shutters,false);
+ const balconyRails=[];for(let x=-30;x<=30;x+=10){balconyRails.push({x,y:4.18,z:3.35,sx:2.5,sy:.12,sz:.15},{x,y:3.78,z:3.35,sx:2.5,sy:.1,sz:.14});for(let k=-2;k<=2;k++)balconyRails.push({x:x+k*.45,y:3.98,z:3.35,sx:.055,sy:.34,sz:.1});}
+ addMarketInstances(g,new THREE.BoxGeometry(1,1,1),ironMat,balconyRails,false);
+ // Vidrieras, puertas y toldos de los comercios de la planta baja.
+ const doorCenters=[-18,0,18].map(x=>({x,y:1.65,z:3.02}));
+ addMarketInstances(g,new THREE.BoxGeometry(3.1,2.15,.16),darkWoodMat,doorCenters,false);
+ addMarketInstances(g,new THREE.BoxGeometry(2.72,1.76,.08),glassMat,doorCenters.map(p=>({...p,z:3.12,y:1.66})),false);
+ addMarketInstances(g,new THREE.BoxGeometry(3.25,.14,.22),timberMat,doorCenters.map(p=>({...p,y:.52,z:3.05})),false);
+ const doorEdges=[];for(const x of [-18,0,18])doorEdges.push({x:x-1.62,y:1.65,z:3.12,sx:1,sy:1,sz:1},{x:x+1.62,y:1.65,z:3.12,sx:1,sy:1,sz:1});
+ addMarketInstances(g,new THREE.BoxGeometry(.12,2.2,.16),brassMat,doorEdges,false);
+ addMarketBox(g,new THREE.BoxGeometry(4.4,.18,1.75),awningMat,index%2?-1.5:1.5,3.22,3.78,-.08,false);
+ addMarketBox(g,new THREE.BoxGeometry(4.4,.28,.14),awningMat,index%2?-1.5:1.5,3.08,4.62,0,false);
+ const stripeItems=[];for(let k=0;k<7;k++)stripeItems.push({x:(index%2?-1.5:1.5)-2.05+k*.68,y:3.08,z:4.71});
+ addMarketInstances(g,new THREE.BoxGeometry(.03,.27,.16),brassMat,stripeItems,false);
+ // Cartel comercial con marco dorado y letras geométricas (sin fuentes externas).
+ const signX=index%2?-1.5:1.5;
+ addMarketBox(g,new THREE.BoxGeometry(2.1,.82,.12),darkWoodMat,signX,4.0,3.12,0,false);
+ addMarketBox(g,new THREE.BoxGeometry(1.9,.62,.035),stoneTrimMat,signX,4.0,3.2,0,false);
+ addMarketBox(g,new THREE.BoxGeometry(1.45,.08,.05),brassMat,signX,4.08,3.23,0,false);
+ // Faroles metálicos repetidos con emisores cálidos, sin sombras dinámicas por móvil.
+ const lamps=[],lampBodies=[];for(const x of [-22,-7,8,22]){
+  lamps.push({x,y:3.0,z:3.26,sx:.09,sy:1.1,sz:.09},{x,y:3.55,z:3.26,sx:.5,sy:.12,sz:.22});
+  lampBodies.push({x,y:3.1,z:3.35});
+ }
+ addMarketInstances(g,new THREE.BoxGeometry(1,1,1),ironMat,lamps,false);
+ addMarketInstances(g,new THREE.BoxGeometry(.52,.62,.38),lampGlowMat,lampBodies,false);
+ // Marcos laterales de piedra y pequeñas molduras de fachada.
+ const trims=[];for(let x=-35;x<=35;x+=8.75)trims.push({x,y:.95,z:3.03,sx:.16,sy:1.9,sz:.22},{x,y:h-.62,z:3.03,sx:.16,sy:1.05,sz:.22});
+ addMarketInstances(g,new THREE.BoxGeometry(1,1,1),stoneTrimMat,trims,false);
+ // Balcón de hierro, barandales y ménsulas sobre el comercio.
+ addMarketBox(g,new THREE.BoxGeometry(5.2,.18,.9),timberMat,signX,4.55,3.42,0,true);
+ addMarketBox(g,new THREE.BoxGeometry(5.2,.1,.12),ironMat,signX,4.96,3.8,0,false);
+ const balconyBars=[];for(let k=0;k<13;k++)balconyBars.push({x:signX-2.45+k*.408,y:4.77,z:3.8});
+ addMarketInstances(g,new THREE.BoxGeometry(.045,.38,.08),ironMat,balconyBars,false);
+ // Elementos de cubierta: aleros y tejas con relieve visual.
+ const eaves=[];for(let x=-34;x<=34;x+=5.7)eaves.push({x,y:h+.31,z:3.2,sx:1,sy:1,sz:1});
+ addMarketInstances(g,new THREE.BoxGeometry(3.35,.07,.12),brassMat,eaves,false);
+}
+for(let i=0;i<5;i++)for(const side of [-1,1])buildMarketFacade(side,i,-i*60);
+// Aceras, bordillos, puestos, barriles y faroles a ras de calle.
+for(const side of [-1,1]){
+ addMarketBox(marketDistrict,new THREE.BoxGeometry(.72,.22,322),stoneTrimMat,side*5.72,.05,-138,0,false);
+ addMarketBox(marketDistrict,new THREE.BoxGeometry(.18,.28,322),darkWoodMat,side*6.18,.08,-138,0,false);
+ for(let i=0;i<2;i++){
+  const z=-18-i*130,x=side*5.1,stall=new THREE.Group();stall.position.set(x,0,z);stall.rotation.y=side<0?Math.PI/2:-Math.PI/2;marketDistrict.add(stall);
+  addMarketBox(stall,new THREE.BoxGeometry(2.2,.88,1.25),timberMat,0,.62,0,0,true);
+  addMarketBox(stall,new THREE.BoxGeometry(2.4,.14,1.4),darkWoodMat,0,1.1,0,0,false);
+  addMarketBox(stall,new THREE.BoxGeometry(2.65,.14,1.55),awningMat,0,2.05,0,-.04,false);
+  addMarketInstances(stall,new THREE.CylinderGeometry(.045,.055,2,10),timberMat,[-1,1].map(d=>({x:d*1.05,y:1.45,z:-.05})),false);
+  for(let mi=0;mi<produceMats.length;mi++){
+   const fruit=[];for(let k=0;k<10;k++)if(k%produceMats.length===mi)fruit.push({x:-.9+(k%5)*.43,y:1.27,z:-.42+Math.floor(k/5)*.45,sx:1,sy:.78,sz:1});
+   addMarketInstances(stall,new THREE.SphereGeometry(.13,14,10),produceMats[mi],fruit,false);
+  }
+  const barrelPos=[-.85,.85].map(x=>({x,y:.35,z:.95}));
+  addMarketInstances(stall,new THREE.CylinderGeometry(.22,.25,.62,16),darkWoodMat,barrelPos,false);
+  addMarketInstances(stall,new THREE.TorusGeometry(.22,.025,7,24),ironMat,barrelPos.map(p=>({...p,y:.35,rx:Math.PI/2})),false);
+ }
+}
+// Ciudadanos de mercado: siluetas humanas de escala natural para dar vida a la calle.
+function makeMarketCitizen(seed){
+ const g=new THREE.Group(),coatColors=[0x536d78,0x8b4938,0x5f6a45,0x66506f,0x9a7549],coatC=coatColors[seed%coatColors.length];
+ const cloth=new THREE.MeshStandardMaterial({color:coatC,roughness:.88}),skinPBR=new THREE.MeshStandardMaterial({color:seed%2?0xb98162:0xd4a17d,roughness:.9}),leatherPBR=new THREE.MeshStandardMaterial({color:0x3f3028,roughness:.83}),hairPBR=new THREE.MeshStandardMaterial({color:seed%2?0x34271f:0x766044,roughness:.92});
+ const add=(geo,matr,x,y,z,sx=1,sy=1,sz=1)=>{const m=new THREE.Mesh(geo,matr);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;m.receiveShadow=true;g.add(m);return m;};
+ add(new THREE.CylinderGeometry(.16,.27,.95,18,2),cloth,0,1.08,0,1,.95,.72);
+ add(new THREE.SphereGeometry(.205,24,18),skinPBR,0,1.78,.02,1,.99,.9);
+ add(new THREE.SphereGeometry(.21,20,14),hairPBR,0,1.91,-.015,1,.45,.95);
+ add(new THREE.CylinderGeometry(.075,.085,.13,12),skinPBR,0,1.62,.12);
+ for(const d of [-1,1]){
+  add(new THREE.CylinderGeometry(.09,.075,.5,14),cloth,d*.3,1.18,0,1,1,1);
+  add(new THREE.SphereGeometry(.075,14,10),skinPBR,d*.3,.88,.05);
+  add(new THREE.CylinderGeometry(.09,.075,.48,14),leatherPBR,d*.115,.35,0,1,1,1);
+  add(new THREE.BoxGeometry(.2,.15,.34),leatherPBR,d*.115,.1,.08,1,1,1);
+ }
+ add(new THREE.TorusGeometry(.19,.025,7,24),brassMat,0,.72,.03,1,.32,.55);
+ if(seed%3===0){add(new THREE.CylinderGeometry(.23,.25,.075,20),darkWoodMat,0,2.0,0);add(new THREE.CylinderGeometry(.14,.16,.38,16),darkWoodMat,0,2.2,0);}
+ g.userData.sway=seed*.7;return g;
+}
+for(let i=0;i<6;i++){
+ const side=i%2?1:-1,npc=makeMarketCitizen(i);npc.position.set(side*5.32,0,-11-Math.floor(i/2)*86);npc.rotation.y=side<0?Math.PI/2:-Math.PI/2;marketDistrict.add(npc);marketNPCs.push(npc);
+}
+// Gran arco de entrada al distrito, visible en la profundidad de la avenida.
+const gate=new THREE.Group();gate.position.set(0,0,-302);marketDistrict.add(gate);
+addMarketBox(gate,new THREE.BoxGeometry(1.25,6.2,1.5),stoneTrimMat,-5.35,3.1,0,0,true);
+addMarketBox(gate,new THREE.BoxGeometry(1.25,6.2,1.5),stoneTrimMat,5.35,3.1,0,0,true);
+addMarketBox(gate,new THREE.BoxGeometry(12.2,1.0,1.7),stoneTrimMat,0,6.15,0,0,true);
+addMarketBox(gate,new THREE.BoxGeometry(10.8,.18,1.85),brassMat,0,6.7,0,0,false);
+for(let x=-4.8;x<=4.8;x+=1.2)addMarketBox(gate,new THREE.BoxGeometry(.12,.75,.12),ironMat,x,7.05,0,0,false);
+const archGlow=new THREE.Mesh(new THREE.TorusGeometry(4.7,.12,12,64,Math.PI),new THREE.MeshStandardMaterial({color:0x74c9d6,emissive:0x286d82,emissiveIntensity:1.1,metalness:.3,roughness:.3}));archGlow.position.set(0,4.8,-.1);gate.add(archGlow);
+// Las luces puntuales están limitadas a cuatro para mantener el coste de GPU bajo.
+for(const p of [[-4.7,3.4,-24],[4.7,3.4,-75],[-4.7,3.4,-155],[4.7,3.4,-235]]){const l=new THREE.PointLight(0xffc17c,.65,10,2);l.position.set(...p);marketDistrict.add(l);marketLights.push(l);}
+function setMarketEnvironment(active){
+ marketDistrict.visible=active;
+ forestTrees.forEach(o=>o.visible=!active);forestRocks.forEach(o=>o.visible=!active);forestFlowers.forEach(o=>o.visible=false);
+ distantHills.forEach(o=>o.visible=!active);tufts.visible=!active;orb.visible=!active;
+ props.forEach((g,i)=>{if(i===0&&active)g.visible=false;});
+}
+function tuneMarketPBR(){
+ // Eliminar outlines de tinta y convertir criaturas/jefe iniciales a materiales físicos.
+ heroes.forEach(h=>convertGroupToPBR(h.g,true));
+ foes.forEach(f=>convertGroupToPBR(f.children[0],true));
+ convertGroupToPBR(boss.children[0],true);
+ logs.forEach(g=>convertGroupToPBR(g,true));
+}
+
 const portal=new THREE.Group(),portalMat=new THREE.MeshBasicMaterial({color:0x8ff6ff,transparent:true,opacity:.65,side:THREE.DoubleSide});
 {const st=mat(0x6a6f8c),arch=new THREE.Mesh(new THREE.TorusGeometry(3.3,.35,18,64,Math.PI),st),disc=new THREE.Mesh(new THREE.CircleGeometry(3,64,0,Math.PI),portalMat);portal.add(arch,disc);for(const x of [-3.3,3.3]){const c=new THREE.Mesh(new THREE.BoxGeometry(.8,1,.8),st);c.position.set(x,.5,0);portal.add(c);}const runeMat=new THREE.MeshBasicMaterial({color:0x9ffcff,transparent:true,opacity:.0,wireframe:true});const runeRing=new THREE.Mesh(new THREE.TorusGeometry(2.55,.035,8,64),runeMat);runeRing.position.y=1.65;portal.add(runeRing);const runeRing2=new THREE.Mesh(new THREE.TorusGeometry(2.05,.025,8,64),new THREE.MeshBasicMaterial({color:0xd7a6ff,transparent:true,opacity:.0}));runeRing2.position.y=1.65;runeRing2.rotation.x=Math.PI/2;portal.add(runeRing2);const energyNodes=[];for(let k=0;k<8;k++){const a=k*Math.PI/4,node=new THREE.Mesh(new THREE.OctahedronGeometry(.13,1),new THREE.MeshBasicMaterial({color:k%2?0xc6a0ff:0xa4ffff,transparent:true,opacity:.0}));node.position.set(Math.cos(a)*2.42,1.65+Math.sin(a)*2.42,0);node.scale.set(.8,1.4,.8);portal.add(node);energyNodes.push(node);glow(k%2?0xc6a0ff:0xa4ffff,.55,node);}portal.userData.runes=[runeRing,runeRing2];portal.userData.energyNodes=energyNodes;}portal.visible=false;scene.add(portal);
 let paused=true,composer=null;
@@ -941,7 +1159,7 @@ function makeHero(kind){
  g.userData.visualTier='premium-stylized';
  outline(g,.012);hero.add(g);return {g,arms,legs,cape};
 }
-const heroes=[makeHero(0),makeHero(1)];heroes.forEach(h=>h.g.scale.setScalar(.75));let arms,legs,cape;
+const heroes=[makeHero(0),makeHero(1)];heroes.forEach(h=>{h.g.scale.setScalar(.75);convertGroupToPBR(h.g,true);});let arms,legs,cape;
 function pickHero(i,preview=false){
  localStorage.whHero=i;
  heroes.forEach((h,k)=>{
@@ -968,7 +1186,7 @@ for(let i=0;i<18;i++){const c=new THREE.Mesh(coinGeo,gold);c.userData.h=i%3===2?
 const $=id=>document.getElementById(id);function fmt(m){return m>=1000?(m/1000).toFixed(2)+' km':Math.round(m)+' m';}
 const LEVEL_M=300;if(!localStorage.whRun3)localStorage.whRun3=Math.floor(Number(localStorage.whRun||0)/500)*300;let run=Number(localStorage.whRun3),farZ=0;
 const themes=[
- {name:'La Academia del Primer Portal',sky:['#07142f','#28588a','#f1c17a'],fog:0x8faeb8,ground:0x345b59,path:0xc59b69,a:0x1b4158,b:0x438b91,hill:0x20395d,fly:0xffdd83,light:2.35,obs:[0,5,4,1],pitch:1.08,speed:2.8},
+ {name:'Mercado de la Ciudadela',sky:['#477eaa','#b8cbd1','#f1d6a7'],fog:0xb7c4c6,ground:0x8c887d,path:0x76716a,a:0x5b594f,b:0x9b8465,hill:0x69747a,fly:0xffd58a,light:2.5,obs:[0,5,4,1],pitch:1.08,speed:2.8},
  {name:'Pantano embrujado',sky:['#08041c','#3a1668','#a0489c'],fog:0x4a2a70,ground:0x35564a,path:0x7a6390,a:0x3d2163,b:0x6b35a0,hill:0x24124a,fly:0x7dff6a,light:1.4,obs:[1,2,3],pitch:.75,speed:3.1},
  {name:'Cumbres heladas',sky:['#3565b8','#a9d8ff','#ffffff'],fog:0xd6ecff,ground:0xeaf6ff,path:0xa9c4de,a:0xffffff,b:0x8fd0e8,hill:0xbcd9f5,fly:0xffffff,light:2.2,obs:[0,4,2],pitch:1.25,speed:3.4},
  {name:'Valle del dragón',sky:['#2a0610','#c2341f','#ffc04d'],fog:0xa04530,ground:0x4a2b2b,path:0xc47a45,a:0x8c1f18,b:0xe8641c,hill:0x3a1018,fly:0xff8a1f,light:1.8,obs:[2,4,3,0],pitch:.6,speed:3.7},
@@ -995,10 +1213,10 @@ function applyTheme(){diff=Math.min(5,1+.2*Math.floor((level-1)/5));pace=Math.sq
  const previousBackground=scene.background;
  scene.background=canvasTex(64,512,g=>{const q=g.createLinearGradient(0,0,0,512);theme.sky.forEach((c,i)=>q.addColorStop(i*.4,c));q.addColorStop(1,theme.sky[2]);g.fillStyle=q;g.fillRect(0,0,64,512);g.fillStyle='rgba(6,8,24,.22)';g.fillRect(0,0,64,512);});
  if(previousBackground?.isTexture)previousBackground.dispose();
- scene.fog.color.set(theme.fog);grass.color.set(theme.ground);pathMat.color.set(theme.path);leafA.color.set(theme.a);leafB.color.set(theme.b);leafC.color.set(theme.b).lerp(new THREE.Color(theme.a),.45);leafLight.color.set(theme.b).lerp(new THREE.Color(0xffffff),.35);
- props.forEach(g=>g.children.forEach((c,k)=>c.visible=k===Math.min(level-1,20)));path.scale.x=level===21?2.2:1;edgeMeshes.forEach((e,i)=>e.position.x=(i?1:-1)*(level===21?6.68:3.07));portal.visible=false;tuftMat.color.set(theme.b);hillMat.color.set(theme.hill);flyMat.color.set(theme.fly);hemi.intensity=theme.light*.78;sun.intensity=2.55;moteMat.color.setHex(theme.fly);moteMat.opacity=.52+.16*Math.sin(level*.8);
+ scene.fog.color.set(theme.fog);scene.fog.near=level===1?28:17;scene.fog.far=level===1?118:72;grass.color.set(theme.ground);pathMat.color.set(theme.path);ground.material=level===1?marketSideMat:grass;path.material=level===1?marketCobble:pathMat;setMarketEnvironment(level===1);leafA.color.set(theme.a);leafB.color.set(theme.b);leafC.color.set(theme.b).lerp(new THREE.Color(theme.a),.45);leafLight.color.set(theme.b).lerp(new THREE.Color(0xffffff),.35);
+ props.forEach((g,i)=>{g.visible=!(level===1&&i===0);g.children.forEach((c,k)=>c.visible=k===Math.min(level-1,20));});path.scale.x=level===21?2.2:level===1?2.0:1;edgeMeshes.forEach((e,i)=>{e.position.x=(i?1:-1)*(level===21?6.68:level===1?6.35:3.07);e.visible=level!==1;});portal.visible=false;tuftMat.color.set(theme.b);hillMat.color.set(theme.hill);flyMat.color.set(theme.fly);hemi.intensity=level===1?1.32:theme.light*.78;sun.intensity=level===1?3.05:2.55;moteMat.color.setHex(theme.fly);moteMat.opacity=level===1?.18:.52+.16*Math.sin(level*.8);
  logs.forEach((g,i)=>{const t=theme.obs[i%theme.obs.length];g.userData.w=[1.3,.7,.95,.6,.95,1.1,1.2,1.0][t];g.children.filter(c=>c.isGroup).forEach((c,k)=>c.visible=k===(t%5));});
- const t=enemyType();build(t);shotColor=t===9?0x6dff2e:t===20?0xa77cff:0xff2bd6;hostileMat.color.setHex(shotColor);foes.forEach(f=>{f.children.forEach((c,k)=>c.visible=k===t);f.userData.hp=enemyHP(t);f.userData.shotAt=0;f.visible=true;f.userData.dead=false;});potion.visible=false;bossOn=bossDead=boss.visible=false;boss.rotation.set(0,0,0);boss.scale.setScalar(bossBaseScale());boss.children.forEach((c,k)=>c.visible=k===t);finalMinions.forEach(o=>o.m.visible=false);finalAttackAt=0;portal.visible=false;hearts();
+ const t=enemyType();build(t);if(level===1)tuneMarketPBR();shotColor=t===9?0x6dff2e:t===20?0xa77cff:0xff2bd6;hostileMat.color.setHex(shotColor);foes.forEach(f=>{f.children.forEach((c,k)=>c.visible=k===t);f.userData.hp=enemyHP(t);f.userData.shotAt=0;f.visible=true;f.userData.dead=false;});potion.visible=false;bossOn=bossDead=boss.visible=false;boss.rotation.set(0,0,0);boss.scale.setScalar(bossBaseScale());boss.children.forEach((c,k)=>c.visible=k===t);finalMinions.forEach(o=>o.m.visible=false);finalAttackAt=0;portal.visible=false;hearts();
  banner('Nivel '+level+' · '+theme.name);}
 function banner(text){const el=$('banner');el.textContent=text;el.hidden=false;clearTimeout(bannerTimer);bannerTimer=setTimeout(()=>el.hidden=true,3500);}
 function progress(m){run+=m;totalMeters+=m;sessionMeters+=m;localStorage.whMeters=totalMeters;if(!bossDead)run=Math.min(run,level===21?20*LEVEL_M:level*LEVEL_M-1);localStorage.whRun3=run;const l=Math.min(21,1+Math.floor(run/LEVEL_M));if(l!==level){level=l;applyTheme();levelCard(l-1);[523,659,784,1047].forEach((f,i)=>tone(f,f,.35,.2,'square',i*.13));}refresh();}
@@ -1097,7 +1315,7 @@ function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-prev)/
 // Trota solo. Joystick abajo: se da vuelta (se le ve la cara) y vuelve.
  const trip=now-lastBump<700,back=iy>.35;
  if(!gpsMode){const v=bossOn?-3.2*iy:(back?-3.2*iy:theme.speed-Math.min(0,iy)*1.8)*(trip?.35:1);
-  const lateralLimit=level===21?5.75:2.6;hero.position.x=THREE.MathUtils.clamp(hero.position.x+ix*dt*(level===21?4.1:3.2),-lateralLimit,lateralLimit);hero.position.z-=v*dt;
+  const lateralLimit=level===21?5.75:level===1?4.35:2.6;hero.position.x=THREE.MathUtils.clamp(hero.position.x+ix*dt*(level===21?4.1:level===1?3.65:3.2),-lateralLimit,lateralLimit);hero.position.z-=v*dt;
   if(bossOn)hero.position.z=level===21?THREE.MathUtils.clamp(hero.position.z,arenaZ-6,arenaZ+3):THREE.MathUtils.clamp(hero.position.z,arenaZ-1.5,arenaZ+2);
   hero.rotation.y=back&&!bossOn?ix*.45:Math.PI-ix*.45;
   if(!bossOn&&!trip&&jumpY<.4&&logs.some(l=>Math.abs(hero.position.x-l.position.x)<l.userData.w&&Math.abs(hero.position.z-l.position.z)<.3)){lastBump=now;thud(180,.9);$('status').textContent='¡Tropezaste! Saltá los obstáculos';}
@@ -1126,7 +1344,7 @@ function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-prev)/
  // Reutilizar decoración y monedas por delante del jugador para que el sendero no termine.
  for(const obj of scenery){if(obj.position.z>hero.position.z+18){obj.position.z-=145;if(obj.userData.foe){obj.userData.dead=false;obj.userData.hp=enemyHP(enemyType());obj.userData.shotAt=0;}
  if(obj.userData.isCoin){obj.userData.taken=false;obj.visible=true;obj.position.x=(Math.random()-.5)*4.4;}}}
- const introBlend=bossIntroTimer>0?1-bossIntroTimer/2.8:0,deathBlend=bossDying?Math.min(1,bossDeathTimer/1.45):0,cinema=Math.max(introBlend,deathBlend);const finalView=level===21&&bossOn;const target=finalView?new THREE.Vector3(hero.position.x*.28,6.5,hero.position.z+14.5):new THREE.Vector3(hero.position.x*.65+ix*.22,3.1+jumpY*.35+cinema*.22,hero.position.z+6.4-cinema*.85);camera.position.lerp(target,1-Math.exp(-dt*(bossOn?6:10)));camera.lookAt(finalView?new THREE.Vector3(hero.position.x*.2,3.5,hero.position.z-5.5):new THREE.Vector3(hero.position.x*.5+ix*.12,1.05+jumpY*.08,hero.position.z-2.4-cinema*.35));const targetFov=finalView?(camera.aspect<.7?78:68):(camera.aspect<.7?58:48)-cinema*3+(Math.abs(ix)+Math.abs(iy))*.45;camera.fov=THREE.MathUtils.damp(camera.fov,targetFov,5,dt);camera.updateProjectionMatrix();portalMat.opacity=.5+Math.sin(now*.004)*.2;draw();}
+ const introBlend=bossIntroTimer>0?1-bossIntroTimer/2.8:0,deathBlend=bossDying?Math.min(1,bossDeathTimer/1.45):0,cinema=Math.max(introBlend,deathBlend);const finalView=level===21&&bossOn;const target=finalView?new THREE.Vector3(hero.position.x*.28,6.5,hero.position.z+14.5):new THREE.Vector3(hero.position.x*.65+ix*.22,(level===1?3.35:3.1)+jumpY*.35+cinema*.22,hero.position.z+(level===1?7.0:6.4)-cinema*.85);camera.position.lerp(target,1-Math.exp(-dt*(bossOn?6:10)));camera.lookAt(finalView?new THREE.Vector3(hero.position.x*.2,3.5,hero.position.z-5.5):new THREE.Vector3(hero.position.x*.5+ix*.12,(level===1?1.22:1.05)+jumpY*.08,hero.position.z-(level===1?2.8:2.4)-cinema*.35));const targetFov=finalView?(camera.aspect<.7?78:68):(camera.aspect<.7?(level===1?60:58):(level===1?50:48))-cinema*3+(Math.abs(ix)+Math.abs(iy))*.45;camera.fov=THREE.MathUtils.damp(camera.fov,targetFov,5,dt);camera.updateProjectionMatrix();portalMat.opacity=.5+Math.sin(now*.004)*.2;draw();}
 function draw(){if(composer)composer.render();else renderer.render(scene,camera);}
 requestAnimationFrame(animate);
 requestAnimationFrame(()=>requestAnimationFrame(()=>{const b=$('playButton');b.disabled=false;b.innerHTML='<span>ENTRAR AL PORTAL</span><b>➜</b>';$('loadText').textContent='¡El portal está abierto!';b.onclick=()=>{unlockAudio();startCampaignClock();pickHero(Number(localStorage.whHero)===1?1:0,false);portal.visible=false;$('start').hidden=true;document.body.classList.remove('start-mode');paused=false;safeUntil=performance.now()+2000;banner('Nivel '+level+' · '+theme.name);};}));

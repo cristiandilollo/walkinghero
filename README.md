@@ -1,4 +1,4 @@
-# WalkHero 3D — versión 1.16
+# WalkHero 3D — versión 1.18
 
 ## Nuevo en 1.9
 - Dos personajes para elegir (hechicero y mago) y enemigos con aspecto más adolescente.
@@ -155,3 +155,15 @@ Si la app ya estaba agregada a la pantalla de inicio, cerrala completamente y vo
 - Se define el material `armorLight` dentro del constructor del Guardián del Primer Portal, donde se utilizaba para las plumas metálicas de su armadura.
 - Se evita el error de referencia `armorLight is not defined` al construir el jefe del nivel 1.
 - Se actualizan las referencias de recursos y la caché de la PWA a `walkhero-v27`.
+
+
+## Actualización 1.18 — piloto visual semirrealista del nivel 1
+- El nivel 1 pasa a llamarse **Mercado de la Ciudadela** y adopta una dirección artística de aventura medieval con luz natural, arquitectura de piedra y madera, puestos, toldos, balcones, faroles y ciudadanos de mercado.
+- El sendero del primer nivel utiliza textura procedural de adoquines con relieve PBR; los edificios y personajes ambientales usan materiales físicos (MeshStandardMaterial), mapas de textura y superficies con rugosidad/metalidad diferenciadas.
+- Los dos protagonistas conservan su escala del 75%, pero pasan a materiales PBR y se eliminan los contornos negros de tinta para acercarse al acabado de la referencia.
+- Gargolita, grimorio, lechuza y Guardián del Primer Portal del nivel 1 se convierten a materiales PBR y sin outlines; los otros mundos mantienen su tratamiento visual previo.
+- La avenida se ensancha únicamente en el nivel 1 y se amplía el margen lateral de movimiento. No se modifica el daño, las vidas, la resistencia, las distancias ni las reglas de combate.
+- Los otros 20 mundos, jefes y sus mecánicas se conservan.
+- Se actualiza la caché a `walkhero-v28`.
+
+**Nota de alcance:** esta entrega es un piloto procedural PBR con geometría y texturas generadas dentro del juego. No equivale todavía a usar personajes escaneados/modelados profesionalmente, rigs faciales avanzados ni packs de assets AAA; es el primer paso para validar la nueva dirección visual manteniendo Three.js y la PWA.
