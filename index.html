@@ -6,9 +6,10 @@
   <meta name="theme-color" content="#101827">
   <title>WalkHero 3D</title>
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=15">
+  <link rel="stylesheet" href="styles.css?v=16">
 </head>
 <body>
+  <div class="card" id="start"><h2>WalkHero 3D</h2><p id="loadText">Cargando…</p><button id="playButton" disabled>Cargando…</button></div>
   <main class="app">
     <header>
       <div><span class="eyebrow">TU AVENTURA</span><h1>WalkHero <b>3D</b></h1></div>
@@ -43,11 +44,12 @@
   </main>
   <div class="card" id="card" hidden><h2 id="cardDone"></h2><p id="cardNext"></p><button id="cardButton">Continuar</button></div>
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
-  <script type="module" src="app.js?v=15"></script>
+  <script type="module" src="app.js?v=16"></script>
   <script>
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       navigator.serviceWorker.register('./sw.js').catch(()=>{});
     }
   </script>
+<script>setTimeout(()=>{if(document.getElementById('playButton').disabled)document.getElementById('loadText').textContent='Tarda más de lo normal. Revisá la conexión y recargá.'},20000)</script>
 </body>
 </html>

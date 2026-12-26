@@ -1,4 +1,7 @@
-# WalkHero 3D — versión 1.5
+# WalkHero 3D — versión 1.6
+
+## Nuevo en 1.6
+- Siluetas propias en los mundos 5 a 8, hechiceros con disparo avisado, patrones de movimiento, dificultad +20% cada 5 niveles (tope +400%), pantalla de inicio y vista completa en celular.
 
 ## Nuevo en 1.0
 - Resplandor, más detalle en personajes, jefe más chico, decorado por mundo, portal y pantalla entre niveles.
