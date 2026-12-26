@@ -1,4 +1,7 @@
-# WalkHero 3D — versión 1.6
+# WalkHero 3D — versión 1.7
+
+## Nuevo en 1.7
+- Ogros, dragones y duendes rehechos, diablos (nivel 9), brujas (nivel 10), animación propia por mundo y menú de pausa.
 
 ## Nuevo en 1.6
 - Siluetas propias en los mundos 5 a 8, hechiceros con disparo avisado, patrones de movimiento, dificultad +20% cada 5 niveles (tope +400%), pantalla de inicio y vista completa en celular.

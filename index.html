@@ -6,10 +6,11 @@
   <meta name="theme-color" content="#101827">
   <title>WalkHero 3D</title>
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=16">
+  <link rel="stylesheet" href="styles.css?v=17">
 </head>
 <body>
   <div class="card" id="start"><h2>WalkHero 3D</h2><p id="loadText">Cargando…</p><button id="playButton" disabled>Cargando…</button></div>
+  <div class="card" id="menu" hidden><h2>Pausa</h2><button id="resume">Continuar</button><button id="resetLevel">Reiniciar nivel</button><button id="resetGame">Reiniciar juego</button></div>
   <main class="app">
     <header>
       <div><span class="eyebrow">TU AVENTURA</span><h1>WalkHero <b>3D</b></h1></div>
@@ -25,6 +26,7 @@
         <div><small>PODER</small><strong id="spellPower">x1.00</strong></div>
       </div>
       <button class="mute" id="muteButton" aria-label="Sonido">🔊</button>
+      <button class="mute menu-btn" id="menuButton" aria-label="Menú y pausa">⏸</button>
       <div class="lives" id="lives"></div>
       <div class="banner" id="banner" hidden></div>
       <div class="status" id="status">Modo juego · explorá el sendero</div>
@@ -44,7 +46,7 @@
   </main>
   <div class="card" id="card" hidden><h2 id="cardDone"></h2><p id="cardNext"></p><button id="cardButton">Continuar</button></div>
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
-  <script type="module" src="app.js?v=16"></script>
+  <script type="module" src="app.js?v=17"></script>
   <script>
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       navigator.serviceWorker.register('./sw.js').catch(()=>{});
