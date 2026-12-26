@@ -1,5 +1,5 @@
-const CACHE='walkhero-v25';
-const CORE=['./','./index.html','./styles.css?v=25','./app.js?v=25','./manifest.webmanifest'];
+const CACHE='walkhero-v26';
+const CORE=['./','./index.html','./styles.css?v=26','./app.js?v=26','./manifest.webmanifest'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==CACHE).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{

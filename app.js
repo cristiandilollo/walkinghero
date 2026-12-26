@@ -1,4 +1,4 @@
-// WalkHero 3D v1.15 — personajes refinados y revisión de estabilidad.
+// WalkHero 3D v1.16 — pase de calidad visual premium para protagonistas y criaturas de la Academia.
 // Carga resiliente de Three.js: si un CDN no responde, prueba proveedores alternativos.
 async function loadThree(){
  const sources=[
@@ -41,6 +41,17 @@ scene.background=canvasTex(64,512,g=>{const s=g.createLinearGradient(0,0,0,512);
 const ramp=new THREE.DataTexture(new Uint8Array([55,100,185,255]),4,1,THREE.RedFormat);ramp.needsUpdate=true;
 function rim(sh){if(!this.map)sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>','outgoingLight+=diffuseColor.rgb*smoothstep(.55,.85,1.-saturate(dot(normal,normalize(vViewPosition))))*.7;\n#include <opaque_fragment>');}
 const mat=color=>{const m=new THREE.MeshToonMaterial({color,gradientMap:ramp});m.onBeforeCompile=rim;return m;};
+// Textura textil sutil: añade microdetalle sin convertir la estética toon en realismo.
+const premiumClothTex=canvasTex(128,128,g=>{
+ g.fillStyle='#f5f2ea';g.fillRect(0,0,128,128);
+ for(let i=0;i<2100;i++){const x=Math.random()*128,y=Math.random()*128;g.fillStyle=i%2?'rgba(60,55,72,.055)':'rgba(255,255,255,.18)';g.fillRect(x,y,.65,1.5);}
+ g.strokeStyle='rgba(100,88,106,.045)';g.lineWidth=.7;
+ for(let y=0;y<128;y+=16){g.beginPath();g.moveTo(0,y);g.lineTo(128,y);g.stroke();}
+ for(let x=0;x<128;x+=16){g.beginPath();g.moveTo(x,0);g.lineTo(x,128);g.stroke();}
+ for(let y=8;y<128;y+=32)for(let x=8;x<128;x+=32){g.strokeStyle='rgba(210,190,145,.10)';g.beginPath();g.moveTo(x,y-3);g.lineTo(x+3,y);g.lineTo(x,y+3);g.lineTo(x-3,y);g.closePath();g.stroke();}
+});
+premiumClothTex.wrapS=premiumClothTex.wrapT=THREE.RepeatWrapping;
+const premiumMetal=(color,metalness=.68,roughness=.31)=>new THREE.MeshStandardMaterial({color,metalness,roughness});
 const ink=new THREE.MeshBasicMaterial({color:0x14101c,side:THREE.BackSide});
 function outline(root,t=.028){t*=.6;const list=[];root.traverse(o=>{if(o.isMesh&&!o.userData.noInk)list.push(o);});for(const m of list){m.geometry.computeBoundingBox();const v=m.geometry.boundingBox.getSize(new THREE.Vector3()).multiply(m.scale).multiplyScalar(.5),o=new THREE.Mesh(m.geometry,ink);o.scale.set(1+t/Math.max(v.x,.02),1+t/Math.max(v.y,.02),1+t/Math.max(v.z,.02));o.userData.noInk=true;m.add(o);}}
 const grass=mat(0x579765),pathMat=mat(0xc9ad7e),bark=mat(0x9a5a2e),barkShade=mat(0x68402b),leafA=mat(0x17903f),leafB=mat(0x35b84a),leafC=mat(0x5bca5a),leafLight=mat(0x8de36c),rockMat=mat(0x8d93b8),gold=mat(0xffd21f);
@@ -156,7 +167,7 @@ if(t===0||t===6){const sk=M(t?0x8ba34a:0x5f8f55),coat=M(t?0x7a2f22:0x28433a),iro
    if(d>0){if(witch){put(Y(.018,.025,.5),bark,.05,-.5,0,{p:a});put(S(.07),new THREE.MeshBasicMaterial({color:0x8dff3a}),.05,-.76,0,{p:a,n:1});}else{put(Y(.025,.025,1.2),m2,.05,-.4,.1,{p:a,r:[1.2,0,0]});for(const x of [-.1,0,.1])put(C(.035,.24),gold,.05+x,-.18,.68,{p:a,r:[1.2,0,0]});}}}}
  outline(g,.024);return g;}
 // Cada mundo se mueve a su manera; cada enemigo va desfasado.
-function animateFoe(m,t,c){if(t===0){m.position.y=.05+Math.abs(Math.sin(c*3.2))*.09;m.rotation.y=Math.sin(c*.9)*.32;m.rotation.z=Math.sin(c*2.1)*.035;return;}if(t>=10){m.position.y=.12+Math.sin(c*2.1)*.16;m.rotation.y=Math.sin(c*.7)*.32;m.rotation.z=Math.sin(c*1.5)*.05;return;}for(const a of m.userData.anim||[])a.q.rotation[a.ax]=a.base+Math.sin(c*a.spd+a.ph)*a.amp;
+function animateFoe(m,t,c){if(t===0){m.position.y=.05+Math.abs(Math.sin(c*3.2))*.09;m.rotation.y=Math.sin(c*.9)*.32;m.rotation.z=Math.sin(c*2.1)*.035;for(const w of m.userData.flappers||[])w.mesh.rotation.z=w.base+Math.sin(c*7.2+w.side)*.17*w.side;return;}if(t>=10){m.position.y=.12+Math.sin(c*2.1)*.16;m.rotation.y=Math.sin(c*.7)*.32;m.rotation.z=Math.sin(c*1.5)*.05;return;}for(const a of m.userData.anim||[])a.q.rotation[a.ax]=a.base+Math.sin(c*a.spd+a.ph)*a.amp;
  const w=Math.sin(c*3),f=Math.sin(c*1.3);
  m.position.y=[Math.abs(w)*.1,0,Math.max(0,w)*.08,.18+f*.14,0,.22+f*.15,0,Math.abs(Math.sin(c*5))*.07,.05+Math.abs(f)*.1,.35+Math.sin(c*2)*.18][t];
  m.rotation.z=[0,0,w*.12,0,f*.06,f*.1,0,Math.sin(c*5)*.2,0,w*.14][t];m.rotation.x=[0,.05,0,f*.08,w*.08,0,Math.abs(w)*.12,0,f*.15,f*.12][t];m.rotation.y=Math.sin(c*.9)*(t===4?.6:.25);}
@@ -169,7 +180,7 @@ function makeForestSprite(){
  outline(g,.022);g.scale.setScalar(.78);return g;
 }
 function makeAcademyCreature(variant=0,guardian=false){
- const g=new THREE.Group();
+ const g=new THREE.Group(),flappers=[];
  const S=(r,w=32,h=24)=>new THREE.SphereGeometry(r,w,h);
  const C=(r,h,n=16)=>new THREE.ConeGeometry(r,h,n);
  const Y=(a,b,h,n=18)=>new THREE.CylinderGeometry(a,b,h,n,1);
@@ -198,7 +209,34 @@ function makeAcademyCreature(variant=0,guardian=false){
   const wg=new THREE.ShapeGeometry(wing);const wm=mat(0x536e9d);wm.side=THREE.DoubleSide;
   for(const d of [-1,1])put(g,wg,wm,d*.45,1.12,-.35,0,[d*1.05,1.05,1]);
   put(g,Y(.035,.055,1.8,10),gold,.9,1.18,0,-.13);put(g,new THREE.OctahedronGeometry(.28,1),energy,1.04,2.12,.04,0,[1,1,1],true);
-  outline(g,.022);return g;
+  // Armadura de guardián con placas de pecho, grebas y filigrana luminosa.
+  for(const d of [-1,1]){
+   put(g,Y(.19,.21,.54,20),dark,d*.31,.32,.08);
+   put(g,S(.22),silver,d*.31,.48,.13,0,[1.12,.8,.62]);
+   put(g,C(.2,.34,8),gold,d*.31,.53,.24,Math.PI,[.88,1,.5],true);
+   put(g,new THREE.TorusGeometry(.145,.025,8,28),gold,d*.31,1.57,.17,0,[1,.7,.5],true);
+   put(g,S(.14),armor,d*.88,1.95,.08,0,[1.3,.85,1]);
+   for(let k=0;k<3;k++)put(g,C(.075,.36,7),silver,d*(.84+k*.12),1.25+k*.12,-.34,-d*.28,[.7,1,.5],true);
+   for(let k=0;k<3;k++)put(g,S(.055),gold,d*.31+k*.025,.25,.19,0,[.8,1.2,.5],true);
+  }
+  // Escudo pectoral central con emblema del portal y trazos grabados.
+  put(g,new THREE.SphereGeometry(.37,28,20),armor,0,1.78,.47,0,[.92,1.08,.38]);
+  put(g,new THREE.TorusGeometry(.29,.035,9,40),gold,0,1.78,.64,0,[1,1,.42],true);
+  put(g,new THREE.OctahedronGeometry(.21,2),energy,0,1.78,.68,0,[.82,1.28,.42],true);
+  for(let d of [-1,1]){
+   const line=new THREE.CatmullRomCurve3([new THREE.Vector3(0,2.05,.67),new THREE.Vector3(d*.12,1.94,.69),new THREE.Vector3(d*.2,1.8,.68),new THREE.Vector3(d*.14,1.66,.67)]);
+   const filigree=new THREE.Mesh(new THREE.TubeGeometry(line,18,.012,7,false),gold);filigree.userData.noInk=true;g.add(filigree);
+  }
+  // Grebas con bordes metálicos y emblemas en las rodillas.
+  for(const d of [-1,1]){
+   put(g,new THREE.SphereGeometry(.17,18,14),silver,d*.31,.48,.2,0,[1,.8,.5]);
+   put(g,new THREE.TorusGeometry(.16,.025,8,24),gold,d*.31,.49,.28,0,[1,.72,.4],true);
+   put(g,new THREE.SphereGeometry(.19,20,14),armor,d*.31,.08,.15,0,[1.28,.55,1.55]);
+  }
+  // Plumas metálicas escalonadas detrás de las alas y corona del casco.
+  for(const d of [-1,1])for(let k=0;k<5;k++)put(g,C(.075,.48,8),k%2?silver:armorLight,d*(.5+k*.12),1.1+k*.16,-.48,-d*.3,[.75,1,.45],true);
+  for(let k=0;k<5;k++)put(g,C(.06,.25,8),gold,(k-2)*.13,3.13+Math.abs(k-2)*.025,-.12,(k-2)*-.13,[.85,1,.55],true);
+  outline(g,.016);return g;
  }
  if(variant===0){
   // GARGOLITA: pequeño guardián de piedra pulida, ojos expresivos y alas con nervaduras.
@@ -207,7 +245,7 @@ function makeAcademyCreature(variant=0,guardian=false){
   const shape=new THREE.Shape();shape.moveTo(0,0);shape.quadraticCurveTo(.16,.48,.54,.78);shape.quadraticCurveTo(.82,1.04,.98,.72);shape.quadraticCurveTo(1.08,.51,1.02,.3);shape.lineTo(.62,.39);shape.quadraticCurveTo(.42,.2,.3,-.12);shape.lineTo(0,0);
   const wingGeo=new THREE.ShapeGeometry(shape);
   for(const d of [-1,1]){
-   put(g,wingGeo,wm,d*.27,.76,-.34,0,[d*.92,.82,1]);
+   const wingMesh=put(g,wingGeo,wm,d*.27,.76,-.34,0,[d*.92,.82,1]);flappers.push({mesh:wingMesh,side:d,base:wingMesh.rotation.z});
    // nervaduras y plumas superpuestas dan volumen sin recargar la silueta
    rod(g,new THREE.Vector3(d*.3,.83,-.29),new THREE.Vector3(d*.88,1.55,-.29),.018,gold);
    for(let k=0;k<3;k++)put(g,S(.105),w2,d*(.48+k*.15),.91+k*.14,-.27, d*.35,[.72,1.75,.25],true);
@@ -244,7 +282,16 @@ function makeAcademyCreature(variant=0,guardian=false){
   for(let k=0;k<3;k++)put(g,S(.045),goldLight,(k-1)*.12,.94,.345,0,[1,.6,.35],true);
   // pequeñas marcas rúnicas en los bordes de las alas
   for(const d of [-1,1])for(let k=0;k<2;k++)put(g,new THREE.OctahedronGeometry(.045,0),rune,d*(.57+k*.14),1.12+k*.19,-.23,0,[1,1.5,.5],true);
-  outline(g,.014);
+  // Cresta tallada, placas dorsales y plumas de vuelo escalonadas.
+  for(let k=0;k<3;k++)put(g,C(.075-k*.012,.25-k*.025,10),stoneLight,(k-1)*.12,1.72+k*.015,-.12,Math.PI,[1,1,.65],true);
+  put(g,S(.22),stone,0,.98,-.31,0,[1,.8,.45]);
+  put(g,new THREE.TorusGeometry(.19,.018,7,28),gold,0,.99,-.51,0,[1,1,.45],true);
+  for(const d of [-1,1])for(let k=0;k<4;k++){
+   const feather=put(g,C(.065,.34,8),k%2?wingLight:wing,d*(.56+k*.105),.88+k*.13,-.34,-d*.42,[.72,1,.35],true);
+   feather.rotation.x=-.16;
+  }
+  for(let k=0;k<3;k++)put(g,new THREE.OctahedronGeometry(.035,1),goldLight,(k-1)*.1,.78,.35,0,[1,1.3,.5],true);
+  outline(g,.012);
  }else if(variant===1){
   // GRIMORIO: libro encantado con encuadernación repujada, páginas y alas de papel.
   const cover=mat(0x49345f),coverLight=mat(0x76558f),pages=mat(0xffedc9),pageShade=mat(0xb99b70),ink=mat(0x493a50),wing=mat(0xe8d8ad),eye=glow(0x8cf5d6),eyeDark=mat(0x216d69),ribbon=mat(0xb74459);
@@ -272,7 +319,7 @@ function makeAcademyCreature(variant=0,guardian=false){
   const wingShape=new THREE.Shape();wingShape.moveTo(0,0);wingShape.lineTo(.18,.2);wingShape.lineTo(.54,.68);wingShape.lineTo(.88,.86);wingShape.lineTo(.72,.48);wingShape.lineTo(.94,.12);wingShape.lineTo(.48,.28);wingShape.lineTo(.16,-.08);wingShape.lineTo(0,0);
   const wg=new THREE.ShapeGeometry(wingShape);
   for(const d of [-1,1]){
-   put(g,wg,wm,d*.43,.98,-.1,0,[d*.9,.82,1]);
+   const wingMesh=put(g,wg,wm,d*.43,.98,-.1,0,[d*.9,.82,1]);flappers.push({mesh:wingMesh,side:d,base:wingMesh.rotation.z});
    for(let k=0;k<3;k++)put(g,C(.075,.32,5),wing,d*(.55+k*.1),.96+k*.13,-.06,-d*.55,[.7,1,.22],true);
    put(g,S(.12),gold,d*.48,.94,-.05,0,[1,.8,.5],true);
   }
@@ -281,7 +328,14 @@ function makeAcademyCreature(variant=0,guardian=false){
   put(g,C(.055,.2,8),gold,.28,.19,.2,Math.PI);
   put(g,new THREE.TorusGeometry(.42,.018,6,28),eye,0,.9,-.18,Math.PI/2, null,true);
   for(let k=0;k<3;k++)put(g,new THREE.OctahedronGeometry(.045),goldLight,Math.cos(k*2.1)*.49,1.48+Math.sin(k*2.1)*.13,.02,0,[1,1.4,.7],true);
-  outline(g,.013);
+  // Repusado de la tapa, nervaduras del lomo y páginas encantadas en capas.
+  for(let k=0;k<4;k++)put(g,new THREE.CylinderGeometry(.012,.012,.82,8),gold,-.18+k*.12,.9,.235,0,[1,1,1],true);
+  for(const d of [-1,1]){
+   put(g,new THREE.TorusGeometry(.12,.012,6,24),gold,d*.3,.9,.235,0,[1,1,.32],true);
+   put(g,new THREE.OctahedronGeometry(.045,1),eye,d*.31,.9,.258,0,[1,1.3,.4],true);
+  }
+  for(let k=0;k<3;k++)put(g,new THREE.BoxGeometry(.68,.018,.018),goldLight,0,.58+k*.085,.235,0,[1,1,1],true);
+  outline(g,.011);
  }else{
   // LECHUZA: familiar nocturna de plumaje suave, máscara facial y ojos de cristal.
   const feather=mat(0x5c506f),featherLight=mat(0x9387a9),cream=mat(0xf2dfbf),cream2=mat(0xd9c4a2),amber=mat(0xffbd5b),iris=mat(0x8d4f28),pupil=mat(0x211b29),wing=mat(0x51435f),beak=mat(0xe69b48);
@@ -295,7 +349,7 @@ function makeAcademyCreature(variant=0,guardian=false){
    put(g,S(.073),iris,d*.135,1.37,.468,0,[1,1,.42]);
    put(g,S(.039),pupil,d*.135,1.37,.493,0,[1,1,.42],true);
    put(g,S(.022),white,d*.112,1.405,.511,0,[1,1,.4],true);
-   put(g,S(.25),wing,d*.37,.79,-.04,-d*.22,[.63,1.3,.5]);
+   const wingMesh=put(g,S(.25),wing,d*.37,.79,-.04,-d*.22,[.63,1.3,.5]);flappers.push({mesh:wingMesh,side:d,base:wingMesh.rotation.z});
    // plumas superpuestas en las alas
    for(let k=0;k<3;k++)put(g,S(.105),featherLight,d*(.38+k*.075),.62+k*.16,.12,-d*.18,[.62,1.35,.42],true);
    put(g,C(.13,.28,10),feather,d*.22,1.68,-.03,-d*.28);
@@ -309,8 +363,16 @@ function makeAcademyCreature(variant=0,guardian=false){
   // cola en abanico y cejas suaves
   for(let k=-1;k<=1;k++)put(g,C(.075,.34,8),featherLight,k*.13,.23,-.22, k*.22,[.8,1,.7]);
   for(const d of [-1,1])put(g,S(.09),cream2,d*.135,1.52,.38,-d*.22,[1.6,.42,.35],true);
-  outline(g,.013);
+  // Corona de plumas finas, pecho en capas y dedos de las patas.
+  for(const d of [-1,1])for(let k=0;k<4;k++)put(g,C(.045,.22,8),k%2?featherLight:feather,d*(.28+k*.035),1.64-k*.12,-.05,-d*.22,[.75,1,.65],true);
+  for(let row=0;row<3;row++)for(let col=-2;col<=2;col++){
+   const plume=put(g,S(.057),row%2?cream:cream2,col*.095,.98-row*.12,.315,0,[.72,1.48,.32],true);
+   plume.rotation.z=col*.08;
+  }
+  for(const d of [-1,1])for(let k=-1;k<=1;k++)put(g,C(.032,.15,7),amber,d*.22+k*.055,.09,.16,Math.PI,[.85,1,.8],true);
+  outline(g,.011);
  }
+ g.userData.flappers=flappers;
  return g;
 }
 function makeAcademyGuardian(){return makeAcademyCreature(0,true);}
@@ -702,11 +764,13 @@ const hero=new THREE.Group();hero.rotation.y=Math.PI;scene.add(hero);
 const locks=[];
 function makeHero(kind){
  const g=new THREE.Group(),arms=[],legs=[],cape=new THREE.Group(),m=kind===1;
- const skin=mat(0xe8b995),skinShade=mat(0xc98e72),coat=mat(m?0x6b1f31:0x234b83),coatLight=mat(m?0x9b3448:0x3978b7),dark=mat(m?0x242536:0x182338),trim=mat(m?0xe2bd70:0x66e8f0),golden=mat(0xe4c477),silver=mat(0xb9c9d7),hair=mat(m?0xe1e6ee:0x35202a),hairLight=mat(m?0xf7f3e7:0x765044),leather=mat(0x493126),white=mat(0xfff5df),iris=mat(m?0x8c6336:0x25a7c1);
+ const skin=mat(0xe8b995),skinShade=mat(0xc98e72),coat=mat(m?0x6b1f31:0x234b83),coatLight=mat(m?0x9b3448:0x3978b7),dark=mat(m?0x242536:0x182338),trim=premiumMetal(m?0xe2bd70:0x66e8f0,.58,.34),golden=premiumMetal(0xe4c477,.76,.27),silver=premiumMetal(0xb9c9d7,.72,.3),hair=mat(m?0xe1e6ee:0x35202a),hairLight=mat(m?0xf7f3e7:0x765044),leather=mat(0x493126),white=mat(0xfff5df),iris=mat(m?0x8c6336:0x25a7c1);
+ coat.map=premiumClothTex.clone();coat.map.repeat.set(1.7,2.3);coat.needsUpdate=true;coatLight.map=premiumClothTex.clone();coatLight.map.repeat.set(1.4,1.8);coatLight.needsUpdate=true;
  const lit=new THREE.MeshBasicMaterial({color:m?0xff8b53:0x74f5ff}),ink=mat(0x1b1d2b);
  const add=(p,geo,mm,x,y,z,o={})=>{const q=new THREE.Mesh(geo,mm);q.position.set(x,y,z);if(o.s)q.scale.set(...o.s);if(o.r)q.rotation.set(...o.r);if(o.n)q.userData.noInk=true;q.castShadow=true;q.receiveShadow=true;p.add(q);return q;};
  const S=r=>new THREE.SphereGeometry(r,32,24),Y=(a,b,h,n=24)=>new THREE.CylinderGeometry(a,b,h,n),C=(r,h,n=20)=>new THREE.ConeGeometry(r,h,n),B=(x,y,z)=>new THREE.BoxGeometry(x,y,z);
  const ring=(p,r,t,mm,x,y,z)=>add(p,new THREE.TorusGeometry(r,t,10,40),mm,x,y,z,{r:[Math.PI/2,0,0],n:true});
+ const tube=(p,pts,r,mm,seg=22)=>{const path=new THREE.CatmullRomCurve3(pts.map(v=>new THREE.Vector3(v[0],v[1],v[2])));return add(p,new THREE.TubeGeometry(path,seg,r,7,false),mm,0,0,0,{n:true});};
  // Botas, piernas articuladas y grebas.
  for(const side of [-1,1]){
   const boot=add(g,S(.12),leather,side*.115,.11,.07,{s:[1,.68,1.55]});
@@ -754,10 +818,24 @@ function makeHero(kind){
  }
  add(g,C(.035,.085,10),skinShade,0,1.59,.19,{r:[Math.PI/2,0,0],n:true});
  add(g,B(.065,.012,.012),ink,0,1.535,.173,{n:true});
+ // Rasgos faciales de acabado: párpados, cejas, puente nasal, orejas y sonrisa curva.
+ for(const side of [-1,1]){
+  add(g,S(.052),skin,side*.19,1.63,.005,{s:[.72,1.15,.7],n:true});
+  add(g,S(.025),skinShade,side*.195,1.63,.035,{s:[.7,1,.45],n:true});
+  tube(g,[[side*.12,1.68,.177],[side*.09,1.705,.18],[side*.045,1.704,.18]],.008,skinShade,12);
+  tube(g,[[side*.115,1.72,.166],[side*.075,1.735,.171],[side*.035,1.72,.17]],.012,hair,12);
+  add(g,S(.018),skinShade,side*.12,1.56,.17,{s:[1,.55,.6],n:true});
+ }
+ add(g,S(.026),skinShade,0,1.61,.214,{s:[.75,1.2,.55],n:true});
+ tube(g,[[-.045,1.535,.184],[-.022,1.525,.19],[0,1.522,.192],[.022,1.525,.19],[.045,1.535,.184]],.006,skinShade,18);
+ // Textura y mechones posteriores, la zona que más ve la cámara durante el recorrido.
+ for(let side of [-1,1])for(let k=0;k<3;k++){
+  tube(g,[[side*(.16+k*.012),1.78,-.11],[side*(.2+k*.015),1.62,-.15],[side*(.18+k*.018),1.42,-.17],[side*(.12+k*.022),1.29,-.15]],.012,k%2?hairLight:hair,18);
+ }
  // Cabello posterior en mechones separados, para que la silueta se lea desde cámara trasera.
  add(g,S(.205),hair,0,1.72,-.035,{s:[1.05,.78,.94]});
- for(let i=0;i<7;i++){
-  const side=(i-3)/3,pivot=new THREE.Group();pivot.position.set(side*.12,1.72,-.07-Math.abs(side)*.015);pivot.userData.x=side;g.add(pivot);
+ for(let i=0;i<11;i++){
+  const side=(i-5)/5,pivot=new THREE.Group();pivot.position.set(side*.12,1.72,-.07-Math.abs(side)*.015);pivot.userData.x=side;g.add(pivot);
   add(pivot,C(.075,.34,10),i%2?hair:hairLight,0,-.13,-.025,{r:[.12,0,-side*.22],s:[1,.98,.78],n:true});
   locks.push(pivot);
  }
@@ -774,23 +852,61 @@ function makeHero(kind){
   add(g,S(.13),hair,0,1.47,.19,{s:[1.2,1.35,.65]});
   for(const side of [-1,1])add(g,C(.055,.28,12),hair,side*.075,1.4,.2,{r:[.1,0,side*.15]});
   add(g,S(.13),hairLight,0,1.49,.19,{s:[1.1,.95,.65]});
-  // Barba en capas, bigote y broche frontal.
-  add(g,C(.12,.38,16),hairLight,0,1.34,.19,{r:[Math.PI,0,0],s:[1,.8,.72]});
-  for(let side of [-1,1])add(g,C(.055,.19,12),hairLight,side*.075,1.43,.205,{r:[Math.PI,0,side*.18]});
+  // Barba en capas, bigote y broche frontal, con mechones individualizados.
+  add(g,C(.12,.38,20),hairLight,0,1.34,.19,{r:[Math.PI,0,0],s:[1,.8,.72]});
+  for(let side of [-1,1]){
+   add(g,C(.055,.19,16),hairLight,side*.075,1.43,.205,{r:[Math.PI,0,side*.18]});
+   for(let k=0;k<3;k++)tube(g,[[side*(.055+k*.018),1.45,.235],[side*(.065+k*.02),1.34,.25],[side*(.04+k*.018),1.2-k*.045,.235]],.009,k%2?white:hairLight,14);
+  }
   add(g,new THREE.OctahedronGeometry(.075,1),golden,0,1.22,.285,{n:true});
+  // Ribete del sombrero y pequeñas runas incrustadas en la banda.
+  add(g,new THREE.TorusGeometry(.205,.018,8,40),golden,0,2.16,-.06,{r:[Math.PI/2,0,0],n:true});
+  for(let k=0;k<7;k++){const a=k*Math.PI*2/7;add(g,new THREE.OctahedronGeometry(.025,1),trim,Math.cos(a)*.31,1.86,.015+Math.sin(a)*.1,{n:true,s:[1,1.25,.6]});}
+  add(g,new THREE.ConeGeometry(.035,.2,10),golden,.04,2.64,-.08,{r:[0,0,-.16],n:true});
  }else{
   // Hechicero joven: cabello castaño definido, capucha corta y diadema arcana.
   add(g,S(.2),hair,0,1.75,-.005,{s:[1.08,.72,.95]});
   for(const [x,y,z,rz,sc] of [[-.13,1.79,.09,.75,[1,.9,.7]],[0,1.84,.12,.08,[.9,1.3,.75]],[.13,1.79,.09,-.75,[1,.9,.7]],[-.17,1.69,-.02,1.1,[.85,1.2,.8]],[.17,1.69,-.02,-1.1,[.85,1.2,.8]]])add(g,C(.075,.25,12),hair,x,y,z,{r:[0,0,rz],s:sc});
   add(g,new THREE.TorusGeometry(.19,.025,8,36),trim,0,1.78,-.01,{r:[Math.PI/2,0,0],n:true});
   add(g,new THREE.OctahedronGeometry(.09,1),lit,0,1.79,.12,{n:true,s:[.8,1.3,.6]});
+  // Hebillas pequeñas en el flequillo y mechones laterales separados.
+  for(const side of [-1,1]){
+   tube(g,[[side*.17,1.83,.015],[side*.21,1.72,.045],[side*.19,1.58,.08]],.018,hairLight,16);
+   add(g,new THREE.OctahedronGeometry(.035,1),golden,side*.19,1.72,.1,{n:true,s:[.8,1.2,.6]});
+  }
  }
+ // Acabado de sastrería: hombreras, costuras, bordado y bolsillos de viaje.
+ for(const side of [-1,1]){
+  add(g,new THREE.SphereGeometry(.19,22,16),coatLight,side*.31,1.34,-.015,{s:[1.35,.66,.82]});
+  add(g,new THREE.TorusGeometry(.15,.018,7,28),golden,side*.31,1.35,.045,{r:[Math.PI/2,0,0],n:true});
+  add(g,new THREE.OctahedronGeometry(.065,1),trim,side*.31,1.35,.19,{n:true,s:[.8,1.25,.45]});
+  tube(g,[[side*.26,.9,.288],[side*.22,.68,.30],[side*.2,.42,.29]],.009,golden,16);
+ }
+ // Bordes bordados del faldón y panel central con runa de identidad.
+ for(const side of [-1,1]){
+  tube(g,[[side*.25,.22,.22],[side*.31,.42,.22],[side*.28,.7,.22],[side*.23,.9,.22]],.009,trim,20);
+  for(let k=0;k<4;k++)add(g,new THREE.OctahedronGeometry(.018,0),golden,side*(.22+k*.018),.29+k*.17,.245,{n:true,s:[.8,1.2,.5]});
+ }
+ add(g,new THREE.TorusGeometry(.13,.018,8,28),golden,0,.82,.305,{r:[Math.PI/2,0,0],n:true});
+ add(g,new THREE.OctahedronGeometry(.105,2),lit,0,.82,.33,{n:true,s:[.72,1.35,.48]});
+ // Bolsillo lateral de cuero con hebilla y remaches.
+ add(g,new THREE.SphereGeometry(.115,18,14),leather,-.34,.82,.06,{s:[1.05,1.1,.7]});
+ add(g,new THREE.BoxGeometry(.16,.055,.025),golden,-.34,.89,.145,{n:true});
+ for(let k=0;k<3;k++)add(g,new THREE.SphereGeometry(.018,8,6),silver,-.39+k*.05,.83,.14,{n:true});
  // Capa posterior de dos faldones, ribete, emblema bordado y broches.
- cape.position.set(0,1.35,-.12);g.add(cape);const capeMat=mat(m?0x391727:0x182b50);capeMat.side=THREE.DoubleSide;
+ cape.position.set(0,1.35,-.12);g.add(cape);const capeMat=mat(m?0x391727:0x182b50);capeMat.side=THREE.DoubleSide;capeMat.map=premiumClothTex.clone();capeMat.map.repeat.set(1.8,2.4);capeMat.needsUpdate=true;
  add(cape,new THREE.CylinderGeometry(.2,.52,m?1.22:1.12,40,2,true,Math.PI/2,Math.PI),capeMat,0,m?-.56:-.51,-.02,{n:true});
  add(cape,new THREE.TorusGeometry(.47,.026,8,48),golden,0,m?-.99:-.94,-.015,{r:[Math.PI/2,0,0],n:true});
  add(cape,new THREE.OctahedronGeometry(.16,1),trim,0,-.35,-.305,{n:true,s:[.7,1.45,.35]});
  for(const side of [-1,1]){add(cape,new THREE.TorusGeometry(.09,.018,7,24),golden,side*.28,-.08,-.18,{n:true});add(cape,new THREE.OctahedronGeometry(.045),lit,side*.28,-.08,-.2,{n:true});}
+ // Bordado posterior visible durante el recorrido: costuras curvas, estrellas y ribete doble.
+ for(const side of [-1,1]){
+  tube(cape,[[side*.12,-.12,-.20],[side*.22,-.42,-.23],[side*.31,-.75,-.18],[side*.36,-.96,-.13]],.012,golden,24);
+  tube(cape,[[side*.2,-.2,-.205],[side*.3,-.49,-.23],[side*.39,-.78,-.17]],.006,trim,18);
+  for(let k=0;k<3;k++)add(cape,new THREE.OctahedronGeometry(.035,1),golden,side*(.18+k*.075),-.38-k*.17,-.245,{n:true,s:[.7,1.4,.45]});
+ }
+ add(cape,new THREE.TorusGeometry(.095,.014,7,24),golden,0,-.55,-.25,{n:true});
+ add(cape,new THREE.OctahedronGeometry(.055,1),lit,0,-.55,-.275,{n:true,s:[.7,1.4,.5]});
  // Brazos articulados, guantes, brazales y bastón/vara distintiva.
  for(const side of [-1,1]){
   const arm=new THREE.Group();arm.position.set(side*.3,1.3,0);g.add(arm);
@@ -800,6 +916,12 @@ function makeHero(kind){
   add(low,Y(.075,.09,.28,20),m?coat:dark,0,-.13,0);
   add(low,Y(.09,.09,.075,20),trim,0,-.24,.01,{n:true});
   add(low,S(.07),skin,0,-.32,.025);
+  // Dedos articulados simplificados con nudillos y guantes de acabado suave.
+  for(let f=-1;f<=1;f++){
+   add(low,Y(.018,.021,.075,10),skin, f*.035,-.375,.065,{r:[-.18,0,f*.08],n:true});
+   add(low,S(.022),skin,f*.035,-.416,.067,{s:[1,.82,1],n:true});
+  }
+  add(low,S(.026),skin,side*.075,-.34,.07,{r:[0,0,-side*.45],n:true});
   if(side<0){
    add(low,Y(.025,.035,m?.95:.72,16),leather,0,-.05,.12,{r:[0,0,-.08]});
    add(low,Y(.065,.085,.08,16),golden,0,.38,.12,{n:true});
@@ -815,7 +937,9 @@ function makeHero(kind){
  // Insignia visible on the back and shoulders when the camera follows the player.
  add(g,new THREE.TorusGeometry(.18,.022,8,32),golden,0,1.05,-.31,{n:true});
  add(g,new THREE.OctahedronGeometry(.09,1),lit,0,1.05,-.33,{n:true});
- outline(g,.014);hero.add(g);return {g,arms,legs,cape};
+ for(let k=0;k<5;k++)add(g,new THREE.OctahedronGeometry(.025,1),golden,(k-2)*.07,1.05,-.34,{n:true,s:[.8,1.2,.5]});
+ g.userData.visualTier='premium-stylized';
+ outline(g,.012);hero.add(g);return {g,arms,legs,cape};
 }
 const heroes=[makeHero(0),makeHero(1)];heroes.forEach(h=>h.g.scale.setScalar(.75));let arms,legs,cape;
 function pickHero(i,preview=false){
@@ -968,7 +1092,7 @@ for(const k of [0,1])$('hero'+k).onclick=()=>{pickHero(k,true);markHero();draw()
 $('swapHero').onclick=()=>{pickHero(Number(localStorage.whHero||0)?0:1);markHero();draw();};markHero();
 $('finalReplay').onclick=()=>{localStorage.whRun3=0;localStorage.whLives=5;localStorage.whPotion=0;localStorage.whCampaignStartedAt=Date.now();localStorage.whCampaignCoinsStart=coinCount;location.reload();};
 updateSpellAppearance();applyTheme();refresh();
-function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-prev)/1000,.05);prev=now;if(bossDying)dt*=.72;else if(bossIntroTimer>0)dt*=.9;if(paused){if(!$('start').hidden){hero.rotation.y=Math.sin(now*.0009)*.7;camera.position.set(0,1.58,hero.position.z+5.15);camera.fov=camera.aspect<.7?62:51;camera.updateProjectionMatrix();camera.lookAt(0,1.02,hero.position.z);portal.visible=true;portal.position.set(0,.12,hero.position.z-3.4);portal.scale.setScalar(.72+.025*Math.sin(now*.0012));portal.rotation.y=Math.sin(now*.00045)*.1;for(const [i,r] of (portal.userData.runes||[]).entries()){r.material.opacity=.38+.16*Math.sin(now*.001+i);r.rotation.z+=dt*(i?-.18:.13);}for(const [i,n] of (portal.userData.energyNodes||[]).entries()){n.material.opacity=.55+.25*Math.sin(now*.002+i);n.rotation.y+=dt*(.5+i*.025);}}draw();return;}const k=(a,b)=>keys[a]||keys[b]?1:0;let ix=joy.x+k('ArrowRight','KeyD')-k('ArrowLeft','KeyA'),iy=joy.y+k('ArrowDown','KeyS')-k('ArrowUp','KeyW');const len=Math.hypot(ix,iy);if(len>1){ix/=len;iy/=len;}const moving=!bossOn||len>.12;
+function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-prev)/1000,.05);prev=now;if(bossDying)dt*=.72;else if(bossIntroTimer>0)dt*=.9; if(paused){if(!$('start').hidden){heroes.forEach((h,i)=>{h.g.rotation.z=Math.sin(now*.00115+i*1.7)*.012;h.cape.rotation.x=.035+Math.sin(now*.0013+i)*.018;});hero.rotation.y=Math.sin(now*.0009)*.7;camera.position.set(0,1.58,hero.position.z+5.15);camera.fov=camera.aspect<.7?62:51;camera.updateProjectionMatrix();camera.lookAt(0,1.02,hero.position.z);portal.visible=true;portal.position.set(0,.12,hero.position.z-3.4);portal.scale.setScalar(.72+.025*Math.sin(now*.0012));portal.rotation.y=Math.sin(now*.00045)*.1;for(const [i,r] of (portal.userData.runes||[]).entries()){r.material.opacity=.38+.16*Math.sin(now*.001+i);r.rotation.z+=dt*(i?-.18:.13);}for(const [i,n] of (portal.userData.energyNodes||[]).entries()){n.material.opacity=.55+.25*Math.sin(now*.002+i);n.rotation.y+=dt*(.5+i*.025);}}draw();return;}const k=(a,b)=>keys[a]||keys[b]?1:0;let ix=joy.x+k('ArrowRight','KeyD')-k('ArrowLeft','KeyA'),iy=joy.y+k('ArrowDown','KeyS')-k('ArrowUp','KeyW');const len=Math.hypot(ix,iy);if(len>1){ix/=len;iy/=len;}const moving=!bossOn||len>.12;
  if(jumpY>0){vy-=16*dt;jumpY+=vy*dt;if(jumpY<=0){jumpY=0;vy=0;thud(350,.5);}}
 // Trota solo. Joystick abajo: se da vuelta (se le ve la cara) y vuelve.
  const trip=now-lastBump<700,back=iy>.35;
@@ -986,6 +1110,7 @@ function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-prev)/
  legs.forEach(o=>{o.obj.rotation.x=moving?Math.sin(phase+o.phase)*.8:0;o.low.rotation.x=moving?Math.max(0,Math.cos(phase+o.phase))*1.3:0;});
  locks.forEach((l,i)=>{l.rotation.x=(moving?.3:.04)+Math.sin(phase*(moving?1:.6)+i)*.1;l.rotation.z=l.userData.x*.35;});
  cape.rotation.x=(moving?.35:.08)+Math.sin(phase*.9)*.09;
+ const activeHero=heroes[Number(localStorage.whHero)===1?1:0];if(activeHero?.g)activeHero.g.rotation.z=Math.sin(phase*.5)*.018;
  hero.position.y=jumpY>0?jumpY:moving?Math.abs(Math.sin(phase))*.08:0;shadow.position.y=(.012-hero.position.y);
  if(jumpY>0){arms.forEach(o=>o.obj.rotation.x=-2.3);legs.forEach((o,i)=>o.obj.rotation.x=i?.5:-.7);}
  const step=Math.floor(phase/Math.PI);lastStep=step;

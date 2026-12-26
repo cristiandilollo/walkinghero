@@ -1,4 +1,4 @@
-# WalkHero 3D — versión 1.15
+# WalkHero 3D — versión 1.16
 
 ## Nuevo en 1.9
 - Dos personajes para elegir (hechicero y mago) y enemigos con aspecto más adolescente.
@@ -139,3 +139,13 @@ Si la app ya estaba agregada a la pantalla de inicio, cerrala completamente y vo
 - Se eliminó un listener duplicado y se mejoró la limpieza de temporizadores de carga de Three.js.
 - No se alteran los controles, daño, vidas, distancias, dificultad ni la progresión de la campaña.
 - Caché renovada a `walkhero-v25`.
+
+
+## Actualización 1.16 — pase de calidad visual premium
+- Se conserva el diseño estilizado anime/toon y la escala del 75% de los dos protagonistas.
+- Se añaden materiales textiles con microtextura, herrajes metálicos PBR, costuras, bordados, hombreras, detalles faciales, mechones posteriores y accesorios diferenciados para el hechicero y el mago.
+- Se enriquecen las tres criaturas de La Academia del Primer Portal con detalles de superficie y silueta; sus alas ahora tienen aleteo procedural.
+- Se refina el Guardián del Primer Portal con placas de armadura, grebas, emblema pectoral y filigrana.
+- No se modifican controles, físicas, hitboxes, colisiones, daño, vidas, resistencia, dificultad, distancias ni progresión.
+- Los modelos siguen siendo geometría procedural de Three.js. Esta versión es un paso de acabado visual; para alcanzar un estándar de producción móvil de primera línea, la siguiente fase debe incorporar modelos originales GLB riggeados y animaciones creadas en un pipeline 3D dedicado.
+- Caché renovada a `walkhero-v26`.
