@@ -1,7 +1,7 @@
-import {loadDungeon} from './dungeon.js?v=50';
+import {loadDungeon} from './dungeon.js?v=51';
 let dungeonTick=null;
-import {loadKayKit} from './kaykit.js?v=50';
-import {createGraphics,gradeShader} from './graphics.js?v=50';
+import {loadKayKit} from './kaykit.js?v=51';
+import {createGraphics,gradeShader} from './graphics.js?v=51';
 // WalkHero 3D v1.22 — diagnóstico y carga robusta del protagonista GLB.
 // Carga resiliente de Three.js: si un CDN no responde, prueba proveedores alternativos.
 async function loadThree(){
@@ -255,7 +255,7 @@ if(t===0||t===6){const sk=M(t?0x8ba34a:0x5f8f55),coat=M(t?0x7a2f22:0x28433a),iro
    if(d>0){if(witch){put(Y(.018,.025,.5),bark,.05,-.5,0,{p:a});put(S(.07),new THREE.MeshBasicMaterial({color:0x8dff3a}),.05,-.76,0,{p:a,n:1});}else{put(Y(.025,.025,1.2),m2,.05,-.4,.1,{p:a,r:[1.2,0,0]});for(const x of [-.1,0,.1])put(C(.035,.24),gold,.05+x,-.18,.68,{p:a,r:[1.2,0,0]});}}}}
  outline(g,.024);return g;}
 // Cada mundo se mueve a su manera; cada enemigo va desfasado.
-function animateFoe(m,t,c){if(t===0){m.position.y=.05+Math.abs(Math.sin(c*3.2))*.09;m.rotation.y=Math.sin(c*.9)*.32;m.rotation.z=Math.sin(c*2.1)*.035;for(const w of m.userData.flappers||[])w.mesh.rotation.z=w.base+Math.sin(c*7.2+w.side)*.17*w.side;return;}if(t>=10){m.position.y=.12+Math.sin(c*2.1)*.16;m.rotation.y=Math.sin(c*.7)*.32;m.rotation.z=Math.sin(c*1.5)*.05;return;}for(const a of m.userData.anim||[])a.q.rotation[a.ax]=a.base+Math.sin(c*a.spd+a.ph)*a.amp;
+function animateFoe(m,t,c){if(t===0&&m.children[0]?.userData.react){m.position.y=0;m.rotation.set(0,0,0);return;}if(t===0){m.position.y=.05+Math.abs(Math.sin(c*3.2))*.09;m.rotation.y=Math.sin(c*.9)*.32;m.rotation.z=Math.sin(c*2.1)*.035;for(const w of m.userData.flappers||[])w.mesh.rotation.z=w.base+Math.sin(c*7.2+w.side)*.17*w.side;return;}if(t>=10){m.position.y=.12+Math.sin(c*2.1)*.16;m.rotation.y=Math.sin(c*.7)*.32;m.rotation.z=Math.sin(c*1.5)*.05;return;}for(const a of m.userData.anim||[])a.q.rotation[a.ax]=a.base+Math.sin(c*a.spd+a.ph)*a.amp;
  const w=Math.sin(c*3),f=Math.sin(c*1.3);
  m.position.y=[Math.abs(w)*.1,0,Math.max(0,w)*.08,.18+f*.14,0,.22+f*.15,0,Math.abs(Math.sin(c*5))*.07,.05+Math.abs(f)*.1,.35+Math.sin(c*2)*.18][t];
  m.rotation.z=[0,0,w*.12,0,f*.06,f*.1,0,Math.sin(c*5)*.2,0,w*.14][t];m.rotation.x=[0,.05,0,f*.08,w*.08,0,Math.abs(w)*.12,0,f*.15,f*.12][t];m.rotation.y=Math.sin(c*.9)*(t===4?.6:.25);}
@@ -1273,7 +1273,7 @@ async function useKayKit(){
   archmageVisual=kit.mage.group;archmageMixer=kit.mage.mixer;archmageActions=kit.mage.actions;archmageActionName='idle';
   fireMageVisual=kit.ranger.group;fireMageMixer=kit.ranger.mixer;fireMageActions=kit.ranger.actions;fireMageActionName='idle';
   hero.add(archmageVisual,fireMageVisual);archmageLoaded=fireMageLoaded=true;
-  foes.forEach((foe,i)=>{const slot=foe.children[0];slot.clear();slot.add(kit.enemy(i));foe.userData.enemyKind='rogue';foe.userData.customGLB=true;});
+  foes.forEach((foe,i)=>{const slot=foe.children[0];slot.clear();slot.add(kit.enemy(i));foe.userData.enemyKind='skeleton';foe.userData.customGLB=true;});
   build(0);boss.children[0].clear();boss.children[0].add(kit.boss());
  }catch(error){console.warn('No se pudieron cargar los personajes KayKit.',error);$('status').textContent='Personajes no cargados: '+error.message;}
 }
@@ -1692,7 +1692,7 @@ area.addEventListener('pointerdown',e=>{unlockAudio();pointer=e.pointerId;area.s
 
 let lives=Number(localStorage.whLives||5),safeUntil=0,lastSpell=0;
 function hearts(){$('lives').innerHTML=Array.from({length:5},(_,i)=>`<span class="life-wand ${i<lives?'is-active':'is-empty'}" aria-hidden="true">🪄</span>`).join('');$('lives').setAttribute('aria-label',`${lives} de 5 varitas de vida`);localStorage.whLives=lives;}
-function kill(f){f.userData.dead=true;f.visible=false;burst(f.position.clone().setY(.8));xp+=25;localStorage.whXp=xp;refresh();tone(500,90,.25,.2,'sawtooth');}
+function kill(f){f.userData.dead=true;f.visible=false;const sk=level===1&&f.children[0].children[0]?.userData.react;if(sk){sk('die');f.userData.dyingUntil=performance.now()+1400;}burst(f.position.clone().setY(.8));xp+=25;localStorage.whXp=xp;refresh();tone(500,90,.25,.2,'sawtooth');}
 function cast(){unlockAudio();const now=performance.now();if(paused||gpsMode||now-lastSpell<350)return;lastSpell=now;const m=new THREE.Mesh(spellGeo,spellMat),dir=Math.cos(hero.rotation.y)>0?1:-1;m.scale.setScalar(1+Math.min(spellPowerLevel*.07,.55));m.position.set(hero.position.x,hero.position.y+.7,hero.position.z+dir*.5);scene.add(m);glow(spellColor(),1.5,m);glow(0xffffff,.6,m);flash(m.position,spellColor(),2.2,.18,8);spells.push({m,dir,life:1});magic();}
 function magic(){[1047,1319,1568,2093,2637,3136].forEach((f,i)=>{tone(f,f*1.01,.45,.07,'sine',i*.04);tone(f*1.006,f*1.02,.3,.03,'triangle',i*.04+.02);});tone(400,1800,.35,.05,'triangle');}
 $('spellButton').addEventListener('pointerdown',e=>{e.preventDefault();cast();});
@@ -1732,10 +1732,10 @@ function combat(now,dt){fight(now,dt);logs.forEach(l=>l.visible=!bossOn);
  for(let i=spells.length-1;i>=0;i--){const q=spells[i];q.life-=dt;q.m.position.z+=q.dir*14*dt;
   for(let k=0;k<2;k++){const p=q.m.position.clone();p.x+=(Math.random()-.5)*.3;p.y+=(Math.random()-.5)*.3;p.z-=q.dir*k*.2;flash(p,k?0xffffff:spellColor(),.5,.22,-1);}
   const f=foes.find(f=>f.visible&&!f.userData.dead&&Math.abs(f.position.z-q.m.position.z)<.6&&Math.abs(f.position.x-q.m.position.x)<.75&&(level===21||q.m.position.y<2.1));
-  if(f){burst(q.m.position);flash(q.m.position,spellColor(),1.2,.3,12);f.userData.hp-=spellDamage;if(f.userData.hp<=0)kill(f);else $('status').textContent='Impacto mágico · '+Math.ceil(f.userData.hp)+' impactos restantes';q.life=0;}
+  if(f){burst(q.m.position);flash(q.m.position,spellColor(),1.2,.3,12);f.userData.hp-=spellDamage;if(f.userData.hp<=0)kill(f);else f.children[0].children[0]?.userData.react?.('hit'),$('status').textContent='Impacto mágico · '+Math.ceil(f.userData.hp)+' impactos restantes';q.life=0;}
   else if(bossOn&&!bossDying&&bossIntroTimer<=0&&Math.abs(boss.position.z-q.m.position.z)<(level===21?1.8:.9)&&Math.abs(boss.position.x-q.m.position.x)<(level===21?4.6:1.2)){q.life=0;flash(q.m.position,spellColor(),1.8,.35,14);hitBoss(spellDamage);}
   if(q.life<=0){removeProjectile(q.m);spells.splice(i,1);}}
- for(const f of foes){f.visible=level!==21&&!f.userData.dead&&!bossOn&&!(shooter()&&f.userData.p%6);if(!f.visible)continue;const u=f.userData,dz=hero.position.z-f.position.z;
+ for(const f of foes){f.visible=level!==21&&(!f.userData.dead||performance.now()<f.userData.dyingUntil)&&!bossOn&&!(shooter()&&f.userData.p%6);if(!f.visible||f.userData.dead)continue;f.children[0].children[0]?.userData.react?.('revive');const u=f.userData,dz=hero.position.z-f.position.z;
   u.clock=(u.clock||u.p)+dt*pace;const c=u.clock,kind=(u.p/2+level)%4;
   const off=kind===0?Math.sin(c*1.2)*1.1:kind===1?Math.asin(Math.sin(c*2))*1.05:kind===2?Math.sin(c*.8)*.7:Math.cos(c*1.8)*.9;
   if(!u.customGLB)animateFoe(f.children[enemyType()].children[0],enemyType(),c+u.p);else{const enemyModel=f.children[enemyType()].children[0].children[0];if(enemyModel){if(u.enemyKind==='gargoyle')enemyModel.rotation.z=Math.sin(c*3)*.09;else if(u.enemyKind==='wisp'){enemyModel.rotation.y+=dt*.9;enemyModel.position.y=.12+Math.sin(c*3.4)*.1;}else if(u.enemyKind==='owl')enemyModel.rotation.z=Math.sin(c*2.4)*.1;else enemyModel.rotation.y=Math.sin(c*1.3)*.12;}}f.position.x=THREE.MathUtils.clamp(u.x+off,-2.5,2.5);f.position.y=kind===2&&level%10!==4?Math.max(0,Math.sin(c*3))*.65:Math.abs(Math.sin(c*6))*.08;if(kind===3)f.position.z+=Math.sin(c*1.8)*1.7*dt*pace;f.rotation.y=dz>0?0:Math.PI;

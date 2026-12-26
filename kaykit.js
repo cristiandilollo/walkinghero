@@ -5,8 +5,8 @@ export async function loadKayKit(THREE) {
     import(base + 'loaders/GLTFLoader.js'), import(base + 'utils/SkeletonUtils.js')]);
   const loader = new GLTFLoader();
   const load = name => loader.loadAsync(new URL('./assets/heroes/' + name + '.glb', document.baseURI).href);
-  const [general, movement, mage, ranger, barbarian, rogue] = await Promise.all(
-    ['Rig_Medium_General', 'Rig_Medium_MovementBasic', 'Mage', 'Ranger', 'Barbarian', 'Rogue_Hooded'].map(load));
+  const [general, movement, mage, ranger, barbarian, ...skeletons] = await Promise.all(
+    ['Rig_Medium_General', 'Rig_Medium_MovementBasic', 'Mage', 'Ranger', 'Barbarian', 'Skeleton_Minion', 'Skeleton_Warrior', 'Skeleton_Rogue', 'Skeleton_Mage'].map(load));
   const clips = [...general.animations, ...movement.animations];
 
   function make(gltf, height, names) {
@@ -39,7 +39,21 @@ export async function loadKayKit(THREE) {
     ranger: make(ranger, 1.65, hero),
     boss: () => { const b = make(barbarian, 2.3, {idle: 'Idle_B'}); b.tick(); return b.group; },
     enemy: i => {
-      const e = make(rogue, 1.25, {idle: i % 2 ? 'Idle_A' : 'Idle_B'}); e.tick(); return e.group;
+      const e = make(skeletons[i % skeletons.length], 1.35, {idle: i % 2 ? 'Idle_A' : 'Idle_B', hit: 'Hit_A', die: 'Death_A'});
+      e.tick();
+      const {idle, hit, die} = e.actions;
+      let state = 'idle';
+      const play = (next, once) => {
+        e.mixer.stopAllAction(); state = once;
+        next.reset(); next.setLoop(once === 'idle' ? THREE.LoopRepeat : THREE.LoopOnce); next.clampWhenFinished = true; next.play();
+      };
+      e.mixer.addEventListener('finished', () => { if (state === 'hit') play(idle, 'idle'); });
+      e.group.userData.react = what => {
+        if (what === 'die') play(die, 'die');
+        else if (what === 'hit') play(hit, 'hit');
+        else if (state === 'die') play(idle, 'idle');
+      };
+      return e.group;
     }
   };
 }
