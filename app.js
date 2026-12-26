@@ -766,7 +766,7 @@ const wallPalettes=[
 ];
 const wallMats=wallPalettes.map(p=>p.map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.9,metalness:.025})));
 const wallGlow=new THREE.MeshStandardMaterial({color:0x9d83ff,emissive:0x5132a8,emissiveIntensity:.8,roughness:.3});
-for(let i=0;i<9;i++){
+for(let i=0;i<12;i++){
  const segment=new THREE.Group();segment.position.z=8-i*14;
  const variants=[];
  for(let levelIndex=0;levelIndex<21;levelIndex++){
