@@ -787,6 +787,52 @@ logs.forEach(g=>{const stump=new THREE.Group(),rocks=new THREE.Group();g.add(stu
  outline(stump,.035);outline(rocks,.035);});
 const glowTex=canvasTex(64,64,g=>{const q=g.createRadialGradient(32,32,0,32,32,32);q.addColorStop(0,'#fff');q.addColorStop(.25,'rgba(255,255,255,.7)');q.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=q;g.fillRect(0,0,64,64);});
 function glow(color,size,parent){const o=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false}));o.scale.setScalar(size);parent.add(o);return o;}
+
+/* Aliado desbloqueable: Mago Azul. Acompaña y dispara automáticamente a enemigos. */
+const blueMageAlly=new THREE.Group();blueMageAlly.visible=false;scene.add(blueMageAlly);
+{
+ const robe=new THREE.MeshStandardMaterial({color:0x123d9b,roughness:.62}),robeLight=new THREE.MeshStandardMaterial({color:0x2466d0,roughness:.55}),gold=new THREE.MeshStandardMaterial({color:0xe9bd55,metalness:.55,roughness:.38}),skin=new THREE.MeshStandardMaterial({color:0xf0ce38,roughness:.75}),beard=new THREE.MeshStandardMaterial({color:0xf4f2e8,roughness:.94}),dark=new THREE.MeshStandardMaterial({color:0x39251e,roughness:.8}),gem=new THREE.MeshStandardMaterial({color:0x52d9ff,emissive:0x168bff,emissiveIntensity:1.2,metalness:.25,roughness:.22});
+ const put=(geo,m,x,y,z,sx=1,sy=1,sz=1,rz=0)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.rotation.z=rz;o.castShadow=true;o.receiveShadow=true;blueMageAlly.add(o);return o;};
+ put(new THREE.CylinderGeometry(.2,.48,1.15,12),robe,0,.76,0);
+ put(new THREE.CylinderGeometry(.21,.49,.09,12),gold,0,.28,0);
+ put(new THREE.BoxGeometry(.12,.95,.16),robeLight,-.22,.83,.04,1,1,1,-.18);
+ put(new THREE.BoxGeometry(.12,.95,.16),robeLight,.22,.83,.04,1,1,1,.18);
+ put(new THREE.SphereGeometry(.25,18,14),skin,0,1.55,0);
+ put(new THREE.SphereGeometry(.14,14,12),beard,0,1.27,.16,.9,1.2,.8);
+ put(new THREE.ConeGeometry(.23,.52,7),beard,0,1.12,.14,1,.85,1);
+ put(new THREE.ConeGeometry(.35,.78,7),robeLight,0,2.03,0,1,1,1,.02);
+ put(new THREE.CylinderGeometry(.34,.34,.07,12),robe,0,1.72,0);
+ put(new THREE.ConeGeometry(.075,.18,7),gold,0,2.44,0);
+ for(const x of [-.105,.105])put(new THREE.SphereGeometry(.035,10,8),dark,x,1.58,.22);
+ put(new THREE.TorusGeometry(.22,.025,7,20),gold,0,.45,.02,1,1,1);
+ // Bastón lateral con gema luminosa.
+ put(new THREE.CylinderGeometry(.035,.055,1.45,8),dark,.48,.78,.04,1,1,1,-.12);
+ put(new THREE.SphereGeometry(.13,16,12),gem,.56,1.52,.04);
+ put(new THREE.TorusGeometry(.15,.025,7,18),gold,.56,1.52,.04);
+}
+let blueMageShotAt=0;
+function updateBlueMage(now,dt){
+ const unlocked=localStorage.whBlueMage==='1'&&level>=6;
+ blueMageAlly.visible=unlocked;
+ if(!unlocked)return;
+ const targetX=hero.position.x+1.15;
+ blueMageAlly.position.x=THREE.MathUtils.damp(blueMageAlly.position.x,targetX,5,dt);
+ blueMageAlly.position.z=THREE.MathUtils.damp(blueMageAlly.position.z,hero.position.z+.35,5,dt);
+ blueMageAlly.position.y=.04+Math.sin(now*.003)*.055;
+ blueMageAlly.rotation.y=hero.rotation.y;
+ blueMageAlly.rotation.z=Math.sin(now*.002)*.025;
+ if(now<blueMageShotAt||paused)return;
+ let target=null;
+ if(bossOn&&!bossDying&&bossIntroTimer<=0)target=boss;
+ else target=foes.filter(f=>f.visible&&!f.userData.dead&&f.position.z<hero.position.z-2&&hero.position.z-f.position.z<24).sort((x,y)=>Math.abs(x.position.z-hero.position.z)-Math.abs(y.position.z-hero.position.z))[0];
+ if(!target)return;
+ blueMageShotAt=now+2350;
+ const m=new THREE.Mesh(spellGeo,new THREE.MeshBasicMaterial({color:0x64dfff}));
+ m.position.set(target.position.x,Math.max(1.05,target.position.y+1),hero.position.z-.45);
+ m.scale.setScalar(1.18);scene.add(m);glow(0x50cfff,1.7,m);glow(0xffffff,.55,m);
+ spells.push({m,dir:-1,life:2,ally:true});
+}
+
 function removeProjectile(o){if(!o)return;o.traverse(child=>{if(child.isSprite&&child.material)child.material.dispose();});if(o.parent)o.parent.remove(o);}
 const powerPotionTemplate=new THREE.Group();
 {
@@ -1084,10 +1130,10 @@ function levelCard(done){paused=true;release();for(const k in keys)keys[k]=false
  const earned=Math.max(0,coinCount-levelStart),root=$('shopItems');
  $('cardDone').textContent='¡Nivel '+done+' superado!';$('cardNext').textContent='Canjeá las monedas de este nivel por una mejora para el siguiente. Se gastan todas.';
  document.querySelector('.shop-title').textContent='ELEGÍ UNA MEJORA';$('shopBalance').textContent=earned+' monedas en este nivel';root.innerHTML='';
- for(const p of PERKS){const row=document.createElement('div');row.className='shop-item';
+ const availablePerks=[...PERKS,...(done>=5?[{id:'mago_azul',cost:0,name:'Mago azul aliado',desc:'Se une a partir del próximo nivel y lanza hechizos automáticamente.'}]:[])];for(const p of availablePerks){const row=document.createElement('div');row.className='shop-item';
   row.innerHTML='<span class="shop-info"><strong>'+p.name+'</strong><small>'+p.desc+'</small></span>';
   const btn=document.createElement('button');btn.className='shop-buy';btn.textContent=earned>=p.cost?'ELEGIR':'MÍNIMO '+p.cost;btn.disabled=earned<p.cost;
-  btn.onclick=()=>{if(perk)return;setPerk(p.id);coinCount-=earned;localStorage.whCoins=coinCount;startLevelCoins();refresh();for(const x of root.querySelectorAll('button'))x.disabled=true;btn.textContent='ELEGIDA';tone(520,920,.22,.18,'triangle');};
+  btn.onclick=()=>{if(perk)return;setPerk(p.id);if(p.id==='mago_azul'){localStorage.whBlueMage='1';blueMageShotAt=0;}coinCount-=earned;localStorage.whCoins=coinCount;startLevelCoins();refresh();for(const x of root.querySelectorAll('button'))x.disabled=true;btn.textContent='ELEGIDA';tone(520,920,.22,.18,'triangle');};
   row.append(btn);root.append(row);}
  $('shopPanel').hidden=false;$('cardButton').textContent='Continuar al nivel '+level;$('card').hidden=false;}
 const sparks=[],sparkGeo=new THREE.OctahedronGeometry(.07),sparkMat=new THREE.MeshBasicMaterial({color:0xfff09a});
@@ -1666,11 +1712,42 @@ function buildThemedDistrict(worldIndex){
 }
 for(let wi=1;wi<21;wi++)buildThemedDistrict(wi);
 
+
+/* Nieve persistente del nivel 3: suelo nevado y copos en profundidad. */
+function makeSnowMaterial(pathSurface=false){
+ const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d');
+ const grad=g.createLinearGradient(0,0,512,512);grad.addColorStop(0,pathSurface?'#dcebf0':'#e9f2f4');grad.addColorStop(.5,pathSurface?'#f3f8f8':'#f7fbfc');grad.addColorStop(1,pathSurface?'#c8dce4':'#d7e7ec');g.fillStyle=grad;g.fillRect(0,0,512,512);
+ for(let i=0;i<pathSurface?1450:4200;i++){
+  const x=Math.random()*512,y=Math.random()*512,r=pathSurface?1+Math.random()*4:.5+Math.random()*2.8;
+  g.fillStyle=i%4?'rgba(110,151,171,.12)':'rgba(255,255,255,.62)';g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill();
+ }
+ if(pathSurface){
+  for(let y=0;y<512;y+=68)for(let x=0;x<512;x+=42){
+   g.fillStyle='rgba(113,151,169,.16)';g.beginPath();g.ellipse(x+(y%136?20:0),y,5,11,.2,0,Math.PI*2);g.fill();
+  }
+ }
+ const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(pathSurface?1:2800,pathSurface?4200:2800);
+ return new THREE.MeshStandardMaterial({color:0xffffff,map:tex,roughness:.96,metalness:.015});
+}
+const snowGroundMat=makeSnowMaterial(false),snowPathMat=makeSnowMaterial(true);
+const snowCount=460,snowPositions=new Float32Array(snowCount*3),snowSizes=new Float32Array(snowCount);
+for(let i=0;i<snowCount;i++){snowPositions[i*3]=(Math.random()-.5)*13;snowPositions[i*3+1]=Math.random()*8;snowPositions[i*3+2]=-Math.random()*42;snowSizes[i]=.035+Math.random()*.055;}
+const snowGeo=new THREE.BufferGeometry();snowGeo.setAttribute('position',new THREE.BufferAttribute(snowPositions,3));
+const snowMat=new THREE.PointsMaterial({color:0xf4fbff,size:.075,transparent:true,opacity:.9,depthWrite:false,sizeAttenuation:true});
+const snowfall=new THREE.Points(snowGeo,snowMat);snowfall.frustumCulled=false;snowfall.visible=false;scene.add(snowfall);
+function updateSnowfall(dt){
+ if(level!==3)return;
+ const p=snowGeo.attributes.position.array;
+ for(let i=0;i<snowCount;i++){const j=i*3;p[j]+=.18*Math.sin(performance.now()*.001+i)*dt;p[j+1]-=(1.8+(i%7)*.22)*dt;p[j+2]+=.35*dt;
+  if(p[j+1]<-.15||p[j+2]>hero.position.z+8){p[j]=(Math.random()-.5)*13;p[j+1]=6+Math.random()*5;p[j+2]=hero.position.z-34-Math.random()*12;}}
+ snowGeo.attributes.position.needsUpdate=true;snowfall.position.z=hero.position.z;
+}
+
 function applyTheme(){for(const c of boss.children)c.children[0]?.userData.react?.('revive');diff=Math.min(5,1+.2*Math.floor((level-1)/5));pace=Math.sqrt(diff);if(!shooter())darkWizardHits=0;for(const q of hostileSpells)removeProjectile(q.m);hostileSpells.length=0;for(const q of spells)removeProjectile(q.m);spells.length=0;for(const q of finalProjectiles)scene.remove(q.m);finalProjectiles.length=0;for(const e of fx){if(e.o.parent)e.o.parent.remove(e.o);e.o.material?.dispose();}fx.length=0;bossIntroTimer=0;bossDying=false;bossDeathTimer=0;theme=themes[Math.min(level-1,20)];
  const previousBackground=scene.background;
  scene.background=canvasTex(64,512,g=>{const q=g.createLinearGradient(0,0,0,512);theme.sky.forEach((c,i)=>q.addColorStop(i*.4,c));q.addColorStop(1,theme.sky[2]);g.fillStyle=q;g.fillRect(0,0,64,512);g.fillStyle='rgba(6,8,24,.22)';g.fillRect(0,0,64,512);});
  if(previousBackground?.isTexture)previousBackground.dispose();
- scene.fog.color.set(theme.fog);scene.fog.near=28;scene.fog.far=118;grass.color.set(0xffffff);pathMat.color.set(0xffffff);ground.material=level===1?marketSideMat:worldSurfaces[level-1].ground;path.material=level===1?marketCobble:worldSurfaces[level-1].path;worldDress.forEach(({variants},i)=>variants.forEach((v,k)=>v.visible=level!==1&&k===level-1));themedDistricts.forEach((d,i)=>d.visible=level===i+2);setMarketEnvironment(level===1);leafA.color.set(theme.a);leafB.color.set(theme.b);leafC.color.set(theme.b).lerp(new THREE.Color(theme.a),.45);leafLight.color.set(theme.b).lerp(new THREE.Color(0xffffff),.35);
+ scene.fog.color.set(theme.fog);scene.fog.near=28;scene.fog.far=118;grass.color.set(0xffffff);pathMat.color.set(0xffffff);ground.material=level===1?marketSideMat:worldSurfaces[level-1].ground;path.material=level===1?marketCobble:worldSurfaces[level-1].path;if(level===3){ground.material=snowGroundMat;path.material=snowPathMat;}snowfall.visible=level===3;worldDress.forEach(({variants},i)=>variants.forEach((v,k)=>v.visible=level!==1&&k===level-1));themedDistricts.forEach((d,i)=>d.visible=level===i+2);setMarketEnvironment(level===1);leafA.color.set(theme.a);leafB.color.set(theme.b);leafC.color.set(theme.b).lerp(new THREE.Color(theme.a),.45);leafLight.color.set(theme.b).lerp(new THREE.Color(0xffffff),.35);
  props.forEach((g,i)=>{g.visible=!(level===1&&i===0);g.children.forEach((c,k)=>c.visible=k===Math.min(level-1,20));});sideWallSegments.forEach(g=>g.visible=false);path.scale.x=level===21?2.2:2.0;edgeMeshes.forEach((e,i)=>{e.position.x=(i?1:-1)*(level===21?6.68:6.35);e.visible=level!==1;});portal.visible=false;tuftMat.color.set(theme.b);hillMat.color.set(theme.hill);flyMat.color.set(theme.fly);hemi.intensity=level===1?1.32:theme.light*.78;sun.intensity=level===1?3.05:2.55;gfx.setTheme(theme.sky,theme.fly);hemi.intensity*=.7;moteMat.color.setHex(theme.fly);moteMat.opacity=level===1?.18:.52+.16*Math.sin(level*.8);
  logs.forEach((g,i)=>{const t=theme.obs[i%theme.obs.length];g.userData.w=[1.3,.7,.95,.6,.95,1.1,1.2,1.0][t];obstacleVariants[i].forEach((v,k)=>v.visible=k===t);});
  const t=enemyType();build(t);if(level===1)tuneMarketPBR();shotColor=t===9?0x6dff2e:t===20?0xa77cff:0xff2bd6;hostileMat.color.setHex(shotColor);foes.forEach(f=>{f.children.forEach((c,k)=>c.visible=k===t);f.userData.hp=enemyHP(t);f.userData.shotAt=0;f.visible=true;f.userData.dead=false;});potion.visible=false;bossOn=bossDead=boss.visible=false;boss.rotation.set(0,0,0);boss.scale.setScalar(bossBaseScale());boss.children.forEach((c,k)=>c.visible=k===t);finalMinions.forEach(o=>o.m.visible=false);finalAttackAt=0;portal.visible=false;hearts();
@@ -1756,8 +1833,8 @@ function combat(now,dt){fight(now,dt);logs.forEach(l=>l.visible=!bossOn);
  for(let i=spells.length-1;i>=0;i--){const q=spells[i];q.life-=dt;q.m.position.z+=q.dir*14*dt;
   if(!q.m.isGroup)for(let k=0;k<2;k++){const p=q.m.position.clone();p.x+=(Math.random()-.5)*.3;p.y+=(Math.random()-.5)*.3;p.z-=q.dir*k*.2;flash(p,k?0xffffff:spellColor(),.5,.22,-1);}
   const f=foes.find(f=>f.visible&&!f.userData.dead&&Math.abs(f.position.z-q.m.position.z)<.6&&Math.abs(f.position.x-q.m.position.x)<.75&&(level===21||q.m.position.y<2.1));
-  if(f){burst(q.m.position);flash(q.m.position,spellColor(),1.2,.3,12);f.userData.hp-=spellDamage;if(f.userData.hp<=0)kill(f);else f.children[level-1]?.children[0]?.userData.react?.('hit'),$('status').textContent='Impacto mágico · '+Math.ceil(f.userData.hp)+' impactos restantes';q.life=0;}
-  else if(bossOn&&!bossDying&&bossIntroTimer<=0&&Math.abs(boss.position.z-q.m.position.z)<(level===21?1.8:.9)&&Math.abs(boss.position.x-q.m.position.x)<(level===21?4.6:1.2)){q.life=0;flash(q.m.position,spellColor(),1.8,.35,14);hitBoss(spellDamage);}
+  if(f){burst(q.m.position);flash(q.m.position,spellColor(),1.2,.3,12);f.userData.hp-=q.ally?1:spellDamage;if(f.userData.hp<=0)kill(f);else f.children[level-1]?.children[0]?.userData.react?.('hit'),$('status').textContent='Impacto mágico · '+Math.ceil(f.userData.hp)+' impactos restantes';q.life=0;}
+  else if(bossOn&&!bossDying&&bossIntroTimer<=0&&Math.abs(boss.position.z-q.m.position.z)<(level===21?1.8:.9)&&Math.abs(boss.position.x-q.m.position.x)<(level===21?4.6:1.2)){q.life=0;flash(q.m.position,spellColor(),1.8,.35,14);hitBoss(q.ally?1:spellDamage);}
   if(q.life<=0){removeProjectile(q.m);spells.splice(i,1);}}
  for(const f of foes){f.visible=level!==21&&(!f.userData.dead||performance.now()<f.userData.dyingUntil)&&!bossOn&&!(shooter()&&f.userData.p%6);if(!f.visible||f.userData.dead)continue;f.children[level-1]?.children[0]?.userData.react?.('revive');const u=f.userData,dz=hero.position.z-f.position.z;
   u.clock=(u.clock||u.p)+dt*pace;const c=u.clock,kind=(u.p/2+level)%4;
@@ -1801,7 +1878,7 @@ function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-prev)/
  cape.rotation.x=(moving?.35:.08)+Math.sin(phase*.9)*.09;
  const activeHero=heroes[Number(localStorage.whHero)===1?1:0];if(activeHero?.g)activeHero.g.rotation.z=Math.sin(phase*.5)*.018;
  const motion=jumpY>0?'jump':moving?'run':'idle';setArchmageMotion(motion);setFireMageMotion(motion);archmageMixer?.update(dt);fireMageMixer?.update(dt);
- hero.position.y=jumpY>0?jumpY:moving?Math.abs(Math.sin(phase))*.08:0;shadow.position.y=(.012-hero.position.y);
+ hero.position.y=jumpY>0?jumpY:moving?Math.abs(Math.sin(phase))*.08:0;shadow.position.y=(.012-hero.position.y);updateBlueMage(now,dt);updateSnowfall(dt);
  if(jumpY>0){arms.forEach(o=>o.obj.rotation.x=-2.3);legs.forEach((o,i)=>o.obj.rotation.x=i?.5:-.7);}
  const step=Math.floor(phase/Math.PI);lastStep=step;
  sun.position.set(-7,12,hero.position.z+7);sun.target.position.set(0,0,hero.position.z-4);sky.position.z=hero.position.z;
