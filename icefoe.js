@@ -1,15 +1,17 @@
 // Demonio de hielo (modelo de Quaternius recoloreado), animado por código.
-export async function loadIceFoe(THREE) {
+export async function loadIceFoe(THREE, path = 'heroes/DemonioHielo', skin = null, height = 1.6, move = 'ice') {
   const base = 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/';
   const [{GLTFLoader}, SkeletonUtils] = await Promise.all([import(base + 'loaders/GLTFLoader.js'), import(base + 'utils/SkeletonUtils.js')]);
-  const file = await new GLTFLoader().loadAsync(new URL('./assets/heroes/DemonioHielo.glb', document.baseURI).href);
+  const file = await new GLTFLoader().loadAsync(new URL(`./assets/${path}.glb`, document.baseURI).href);
+  const map = skin && await new THREE.TextureLoader().loadAsync(new URL(`./assets/monsters/${skin}.jpg`, document.baseURI).href);
+  if (map) { map.flipY = false; map.colorSpace = THREE.SRGBColorSpace; }
   const V = (x, y, z) => new THREE.Vector3(x, y, z).normalize();
   return () => {
     const model = SkeletonUtils.clone(file.scene), root = new THREE.Group(), group = new THREE.Group();
     const box = new THREE.Box3().setFromObject(model);
-    model.scale.multiplyScalar(1.6 / (box.max.y - box.min.y || 1.6)); root.add(model); group.add(root);
+    model.scale.multiplyScalar(height / (box.max.y - box.min.y || height)); root.add(model); group.add(root);
     let mesh;
-    model.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; if (o.isSkinnedMesh) mesh ||= o; } });
+    model.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; if (o.isSkinnedMesh) mesh ||= o; if (map) { o.material = o.material.clone(); o.material.map = map; } } });
     const bone = n => model.getObjectByName(n), bones = {};
     for (const n of ['upperarm_l', 'upperarm_r', 'thigh_l', 'thigh_r', 'spine_02', 'Head']) { const b = bone(n); if (b) bones[n] = [b, b.quaternion.clone()]; }
     const q = new THREE.Quaternion(), world = new THREE.Quaternion(), parent = new THREE.Quaternion(), a = new THREE.Vector3(), b = new THREE.Vector3();
@@ -39,7 +41,7 @@ export async function loadIceFoe(THREE) {
     }
     let last = 0;
     if (mesh) mesh.onBeforeRender = () => { const now = performance.now(); if (now !== last) { last = now; pose(); } };
-    group.userData.move = 'ice';
+    group.userData.move = move;
     group.userData.react = what => { if (what === 'die') dead = clock(); else if (what === 'hit') hit = clock(); else dead = 0; };
     return group;
   };

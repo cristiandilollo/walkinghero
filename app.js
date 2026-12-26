@@ -1,10 +1,10 @@
-import {loadIceFoe} from './icefoe.js?v=60';
-import {loadYetis} from './yeti.js?v=60';
-import {makeOutdoor} from './outdoor.js?v=60';
-import {loadDungeon,loadObstacles} from './dungeon.js?v=60';
+import {loadIceFoe} from './icefoe.js?v=61';
+import {loadYetis} from './yeti.js?v=61';
+import {makeOutdoor} from './outdoor.js?v=61';
+import {loadDungeon,loadObstacles} from './dungeon.js?v=61';
 let kit=null,ally=null,outdoors={},dungeonTick=null,cryptTick=null,cryptDistrict=null;
-import {loadKayKit} from './kaykit.js?v=60';
-import {createGraphics,gradeShader} from './graphics.js?v=60';
+import {loadKayKit} from './kaykit.js?v=61';
+import {createGraphics,gradeShader} from './graphics.js?v=61';
 // WalkHero 3D v1.22 — diagnóstico y carga robusta del protagonista GLB.
 // Carga resiliente de Three.js: si un CDN no responde, prueba proveedores alternativos.
 async function loadThree(){
@@ -1288,7 +1288,7 @@ async function useKayKit(){
  try{
   kit=await loadKayKit(THREE);
   
-  const snowy=makeOutdoor(THREE,scene,true),meadow=makeOutdoor(THREE,scene,false);outdoors={3:snowy,4:snowy,6:meadow};
+  const snowy=makeOutdoor(THREE,scene,true),meadow=makeOutdoor(THREE,scene,false);outdoors={3:snowy,4:snowy};for(let l=6;l<=15;l++)outdoors[l]=meadow;
   [['skeleton','skeleton','dwarf'],['skeleton','dwarf','goblin'],['goblin','dwarf','bandit'],['skeleton','goblin','bandit']].forEach((kinds,n)=>{const t=n+2;build(t);
    foes.forEach((f,i)=>{const kind=kinds[i%kinds.length];f.children[t].clear();f.children[t].add(kind==='skeleton'?kit.enemy(i+n):kit.foe(kind,kind==='dwarf'?1.5:1.35));});
    const big=n===0?kit.foe('dwarf',2.4):n===1?kit.boss():n===2?kit.foe('goblin',2.4):kit.enemy(1);
@@ -1537,7 +1537,7 @@ const themes=[
  {name:'Ciudadela de la Lluvia Estelar',sky:['#090d2c','#263d79','#9877bd'],fog:0x3e4c83,ground:0x343d6d,path:0x8b7fae,a:0x202b5a,b:0x686fb0,hill:0x20254f,fly:0xb9caff,light:1.55,obs:[5,6,3,7],pitch:1.4,speed:4.4},
  {name:'El Umbral del Vacío',sky:['#03040d','#10152c','#39245f'],fog:0x17162f,ground:0x171a2b,path:0x48415f,a:0x1b2341,b:0x55447c,hill:0x090d20,fly:0xc49aff,light:1.25,obs:[5,7,6,3],pitch:.55,speed:3.2}];
 let level=Math.min(21,1+Math.floor(run/LEVEL_M)),theme,bannerTimer;
-let diff=1,pace=1,shotColor=0xff2bd6;function shooter(){return level===6||level===10||level===21;}function enemyType(){return Math.min(20,level-1);}function enemyHP(t){return t===0?2:t<6?3:t<10?[1,2,2,2,1,2,2,2,2,2][t]:t===20?3:2+Math.floor((t-10)/4);}function bossBaseScale(){return level===21?3.5:1.3;}
+let diff=1,pace=1,shotColor=0xff2bd6;function shooter(){return level===21;}function enemyType(){return Math.min(20,level-1);}function enemyHP(t){return t===0?2:t<15?3:t<10?[1,2,2,2,1,2,2,2,2,2][t]:t===20?3:2+Math.floor((t-10)/4);}function bossBaseScale(){return level===21?3.5:1.3;}
 
 // Superficies PBR por mundo: cada nivel tiene suelo y sendero con patrón y relieve propios.
 function makeWorldSurface(theme,index,isPath){
@@ -1682,7 +1682,7 @@ for(let wi=1;wi<21;wi++)buildThemedDistrict(wi);
 
 const snowFloor=new THREE.Mesh(new THREE.PlaneGeometry(12.6,160),new THREE.MeshStandardMaterial({color:0xeef5ff,roughness:.95,transparent:true,opacity:.9}));
 snowFloor.rotation.x=-Math.PI/2;snowFloor.position.y=.035;snowFloor.receiveShadow=true;snowFloor.visible=false;scene.add(snowFloor);
-function applyTheme(){clearBalls();['Calabozo Nevado','Fosa de Hielo','Patio del Sol','Bosque Libre'].forEach((n,i)=>themes[i+2].name=n);for(const c of boss.children)c.children[0]?.userData.react?.('revive');diff=Math.min(5,1+.2*Math.floor((level-1)/5));pace=Math.sqrt(diff);if(!shooter())darkWizardHits=0;for(const q of hostileSpells)removeProjectile(q.m);hostileSpells.length=0;for(const q of spells)removeProjectile(q.m);spells.length=0;for(const q of finalProjectiles)scene.remove(q.m);finalProjectiles.length=0;for(const e of fx){if(e.o.parent)e.o.parent.remove(e.o);e.o.material?.dispose();}fx.length=0;bossIntroTimer=0;bossDying=false;bossDeathTimer=0;theme=themes[Math.min(level-1,20)];
+function applyTheme(){FOREST.forEach((v,i)=>{themes[i+5].name=v[4];bossNames[i+5]=v[5];});clearBalls();['Calabozo Nevado','Fosa de Hielo','Patio del Sol','Bosque Libre'].forEach((n,i)=>themes[i+2].name=n);for(const c of boss.children)c.children[0]?.userData.react?.('revive');diff=Math.min(5,1+.2*Math.floor((level-1)/5));pace=Math.sqrt(diff);if(!shooter())darkWizardHits=0;for(const q of hostileSpells)removeProjectile(q.m);hostileSpells.length=0;for(const q of spells)removeProjectile(q.m);spells.length=0;for(const q of finalProjectiles)scene.remove(q.m);finalProjectiles.length=0;for(const e of fx){if(e.o.parent)e.o.parent.remove(e.o);e.o.material?.dispose();}fx.length=0;bossIntroTimer=0;bossDying=false;bossDeathTimer=0;theme=themes[Math.min(level-1,20)];
  const previousBackground=scene.background;
  scene.background=canvasTex(64,512,g=>{const q=g.createLinearGradient(0,0,0,512);theme.sky.forEach((c,i)=>q.addColorStop(i*.4,c));q.addColorStop(1,theme.sky[2]);g.fillStyle=q;g.fillRect(0,0,64,512);g.fillStyle='rgba(6,8,24,.22)';g.fillRect(0,0,64,512);});
  if(previousBackground?.isTexture)previousBackground.dispose();
@@ -1698,13 +1698,14 @@ function applyTheme(){clearBalls();['Calabozo Nevado','Fosa de Hielo','Patio del
  if(level===2&&cryptTick){[...worldDress.flatMap(w=>w.variants),...themedDistricts,...forestTrees,...forestRocks,...forestFlowers,...distantHills,...props,tufts,orb,sky,path,...edgeMeshes].forEach(o=>o.visible=false);ground.material=new THREE.MeshStandardMaterial({color:0x1c2a26,roughness:1});gfx.setTheme(['#06120f','#12302a','#1f4a3a'],0x4dff8a);scene.fog.color.set(0x0f201c);scene.fog.near=18;scene.fog.far=64;hemi.intensity=1.1;sun.intensity=1.5;moteMat.color.setHex(0x7dffb0);moteMat.opacity=.55;}
  else{tufts.visible=level!==1;sky.visible=!(level===1&&dungeonTick);path.visible=!(level===1&&dungeonTick);}
  for(const o of new Set(Object.values(outdoors)))o.show(false);
- if(level>=3&&level<=6){const snow=level<5,inside=level<6&&!!dungeonTick;
+ if(level>=3&&level<=15){const snow=level<5,inside=level<6&&!!dungeonTick;
   [...worldDress.flatMap(w=>w.variants),...themedDistricts,...forestTrees,...forestRocks,...forestFlowers,...distantHills,...props,tufts,orb,sky,path,...edgeMeshes].forEach(o=>o.visible=false);
   marketDistrict.visible=inside;outdoors[level]?.show(true,!inside);snowFloor.visible=snow&&inside;
   ground.material=new THREE.MeshStandardMaterial({color:snow?0xdfe9f5:inside?0x2a2530:0x3f8f3a,roughness:1});
   gfx.setTheme(snow?['#3f5f8c','#8fadcc','#d5e3f2']:['#2f86dd','#8fd0ff','#eaf8ff'],snow?0xcfe4ff:0xffe6a0);
   scene.fog.color.set(snow?0xbccde2:0xcdebff);scene.fog.near=24;scene.fog.far=80;hemi.intensity=snow?.9:1.1;sun.intensity=snow?1.4:2.2;moteMat.opacity=0;}
  else snowFloor.visible=false;
+ if(level>=6&&level<=15)dressForest();
  banner('Nivel '+level+' · '+theme.name);}
 function banner(text){const el=$('banner');el.textContent=text;el.hidden=false;clearTimeout(bannerTimer);bannerTimer=setTimeout(()=>el.hidden=true,3500);}
 function progress(m){run+=m;totalMeters+=m;sessionMeters+=m;localStorage.whMeters=totalMeters;if(!bossDead)run=Math.min(run,level===21?20*LEVEL_M:level*LEVEL_M-1);localStorage.whRun3=run;const l=Math.min(21,1+Math.floor(run/LEVEL_M));if(l!==level){level=l;applyTheme();levelCard(l-1);[523,659,784,1047].forEach((f,i)=>tone(f,f,.35,.2,'square',i*.13));}refresh();}
@@ -1733,13 +1734,14 @@ area.addEventListener('pointerdown',e=>{unlockAudio();pointer=e.pointerId;area.s
 
 let lives=Number(localStorage.whLives||5),safeUntil=0,lastSpell=0;
 function hearts(){$('lives').innerHTML=Array.from({length:5},(_,i)=>`<span class="life-wand ${i<lives?'is-active':'is-empty'}" aria-hidden="true">🪄</span>`).join('');$('lives').setAttribute('aria-label',`${lives} de 5 varitas de vida`);localStorage.whLives=lives;}
-function kill(f){shake=.12;f.userData.dead=true;f.visible=false;const sk=level<=6&&f.children[level-1]?.children[0]?.userData.react;if(sk){sk('die');f.userData.dyingUntil=performance.now()+1400;}burst(f.position.clone().setY(.8));xp+=25;localStorage.whXp=xp;refresh();tone(520,260,.18,.08,'sine');}
+function kill(f){shake=.12;f.userData.dead=true;f.visible=false;const sk=level<=15&&f.children[level-1]?.children[0]?.userData.react;if(sk){sk('die');f.userData.dyingUntil=performance.now()+1400;}burst(f.position.clone().setY(.8));xp+=25;localStorage.whXp=xp;refresh();tone(520,260,.18,.08,'sine');}
 const balls=[],ballGeo=new THREE.IcosahedronGeometry(.3,2),ballMat=new THREE.MeshStandardMaterial({color:0xffffff,emissive:0x6f93c4,emissiveIntensity:.35,roughness:.9});
+const fireMat=new THREE.MeshStandardMaterial({color:0xff7a1a,emissive:0xff4a00,emissiveIntensity:1.4});
 function clearBalls(){for(const b of balls)scene.remove(b.m);balls.length=0;}
 function yetis(now,dt){
- for(const f of foes){const y=f.children[level-1]?.children[0];if(y?.userData.move!=='yeti'||!f.visible)continue;y.userData.update();
+ for(const f of foes){const y=f.children[level-1]?.children[0];if(!['yeti','throw'].includes(y?.userData.move)||!f.visible)continue;y.userData.update?.();
   const gap=hero.position.z-f.position.z;if(f.userData.dead||bossOn||gap<4||gap>17||now<(f.userData.nextBall||0))continue;
-  f.userData.nextBall=now+2800;y.userData.throw();const m=new THREE.Mesh(ballGeo,ballMat);m.position.set(f.position.x,.32,f.position.z+.6);m.castShadow=true;scene.add(m);
+  f.userData.nextBall=now+2800;y.userData.throw?.();const m=new THREE.Mesh(ballGeo,y.userData.move==='throw'?fireMat:ballMat);m.position.set(f.position.x,.32,f.position.z+.6);m.castShadow=true;scene.add(m);
   balls.push({m,life:4,vx:(hero.position.x-f.position.x)/(gap/6)});tone(240,120,.18,.07,'sine');}
  for(let i=balls.length-1;i>=0;i--){const b=balls[i];b.life-=dt;b.m.position.z+=6*dt;b.m.position.x+=b.vx*dt;b.m.rotation.x+=dt*9;
   if(Math.abs(b.m.position.z-hero.position.z)<.45&&Math.abs(b.m.position.x-hero.position.x)<.6&&hero.position.y<.45&&now>safeUntil){hurt(now);b.life=0;}
@@ -1748,6 +1750,18 @@ function yetis(now,dt){
 function exitGate(){const g=document.createElement('div');g.className='gate';g.innerHTML='<i></i><i></i><strong>¡Saliste del calabozo!<small>Te espera el bosque</small></strong>';document.body.append(g);
  paused=true;thud(180,.8);[523,659,784,1047].forEach((n,i)=>tone(n,n,.5,.09,'triangle',.9+i*.18));
  setTimeout(()=>{g.remove();paused=false;safeUntil=performance.now()+2000;},3800);}
+const FOREST=[
+ ['Puglin',1,1.2,'hop','Bosque de los Saltos','Puglin Brincador'],['Imp',1,1.6,'charge','Sendero Rojo','Imp Embestidor'],
+ ['Puglin',2,1.2,'patrol','Claro Azul','Puglin Centinela'],['Imp',2,1.6,'ambush','Raíces Ocultas','Imp Emboscador'],
+ ['Puglin',3,1.2,'roll','Ladera Giratoria','Puglin Torbellino'],['Imp',3,1.6,'throw','Bosque de Brasas','Imp Lanzafuego'],
+ ['Puglin',1,1.9,'march','Arboleda Gigante','Gran Puglin'],['Imp',2,1.05,'zigzag','Matorral Veloz','Imp Escurridizo'],
+ ['Puglin',2,1.4,'blink','Niebla Fantasma','Puglin Fantasma'],['Imp',3,1.8,'leap','Corazón del Bosque','Rey Imp']];
+let makeForest=[];
+async function loadForest(){makeForest=await Promise.all(FOREST.map(([m,skin,h,move])=>loadIceFoe(THREE,'monsters/'+m,m+'_'+skin,h,move)));}
+function dressForest(){const n=level-6,t=level-1;if(!makeForest[n]||!kit)return;
+ for(let u=5;u<15;u++){for(const f of foes)f.children[u]?.clear();boss.children[u]?.clear();}
+ foes.forEach((f,i)=>{f.userData.sway=0;f.children[t].add(i%3===2?(n?makeForest[n-1]():kit.enemy(i)):makeForest[n]());f.children[t].visible=true;});
+ const big=makeForest[n]();big.scale.setScalar(2.7/FOREST[n][2]);big.userData.move='';boss.children[t].add(big);}
 function isArcher(){return Number(localStorage.whHero)===1;}
 const arrowParts=[
  [new THREE.CylinderGeometry(.07,.07,.75,8),0xa8672f,0],[new THREE.ConeGeometry(.2,.34,4),0xcfd8e3,.52],
@@ -1762,7 +1776,7 @@ addEventListener('keydown',e=>{if(e.code==='KeyF'&&!e.repeat)cast();});
 function haptic(pattern=18){try{if(typeof navigator!=='undefined'&&typeof navigator.vibrate==='function')navigator.vibrate(pattern);}catch{}}
 function hurt(now){haptic([28,35,45]);shake=.3;if(perk==='escudo'){setPerk('');safeUntil=now+1800;banner('¡El escudo te salvó!');return;}safeUntil=now+1800;lives--;thud(250,1);tone(300,80,.4,.25,'square');
  if(lives<=0){lives=5;startLevelCoins();run=(level-1)*LEVEL_M;localStorage.whRun3=run;localStorage.whPotion=0;applyTheme();refresh();banner('¡Sin vidas! Reintentá el nivel '+level);safeUntil=now+3000;}hearts();}
-function hitBoss(damage=1){if(bossDying||bossIntroTimer>0)return;bossHp-=damage;burst(boss.position.clone().setY(1.6));shake=.22;boss.children[level-1]?.children[0]?.userData.react?.(level<=6&&bossHp<=0?'die':'hit');tone(220,70,.25,.25,'square');
+function hitBoss(damage=1){if(bossDying||bossIntroTimer>0)return;bossHp-=damage;burst(boss.position.clone().setY(1.6));shake=.22;boss.children[level-1]?.children[0]?.userData.react?.(level<=15&&bossHp<=0?'die':'hit');tone(220,70,.25,.25,'square');
  if(bossHp>0){$('status').textContent=bossNames[Math.min(level-1,20)]+': faltan '+Math.ceil(bossHp)+' golpes';return;}
  bossHp=0;bossDying=true;bossDeathTimer=0;bossDeathPosition.copy(boss.position);boss.scale.setScalar(bossBaseScale());boss.visible=true;
  for(let k=0;k<9;k++)burst(boss.position.clone().add(new THREE.Vector3((Math.random()-.5)*1.5,.35+Math.random()*1.7,(Math.random()-.5)*1.5)));
@@ -1797,7 +1811,7 @@ function combat(now,dt){fight(now,dt);logs.forEach(l=>l.visible=!bossOn);
   if(f){burst(q.m.position);flash(q.m.position,spellColor(),1.2,.3,12);f.userData.hp-=spellDamage;if(f.userData.hp<=0)kill(f);else f.children[level-1]?.children[0]?.userData.react?.('hit'),$('status').textContent='Impacto mágico · '+Math.ceil(f.userData.hp)+' impactos restantes';q.life=0;}
   else if(bossOn&&!bossDying&&bossIntroTimer<=0&&Math.abs(boss.position.z-q.m.position.z)<(level===21?1.8:.9)&&Math.abs(boss.position.x-q.m.position.x)<(level===21?4.6:1.2)){q.life=0;flash(q.m.position,spellColor(),1.8,.35,14);hitBoss(spellDamage);}
   if(q.life<=0){removeProjectile(q.m);spells.splice(i,1);}}
- for(const f of foes){f.visible=level!==21&&(!f.userData.dead||performance.now()<f.userData.dyingUntil)&&!bossOn&&!(shooter()&&f.userData.p%6);if(!f.visible||f.userData.dead)continue;f.children[level-1]?.children[0]?.userData.react?.('revive');{const v=f.children[level-1]?.children[0],move=v?.userData.move;if(v){if(move==='hop')v.position.y=Math.abs(Math.sin(now*.004+f.position.z))*.55;if(move==='patrol'){const x=Math.sin(now*.0016+f.position.z)*1.1;f.position.x+=x-(f.userData.sway||0);f.userData.sway=x;}if(move==='charge'&&f.position.z<hero.position.z&&hero.position.z-f.position.z<14)f.position.z+=dt*1.6;}}const u=f.userData,dz=hero.position.z-f.position.z;
+ for(const f of foes){f.visible=level!==21&&(!f.userData.dead||performance.now()<f.userData.dyingUntil)&&!bossOn&&!(shooter()&&f.userData.p%6);if(!f.visible||f.userData.dead)continue;f.children[level-1]?.children[0]?.userData.react?.('revive');{const v=f.children[level-1]?.children[0],move=v?.userData.move;if(v){if(move==='hop')v.position.y=Math.abs(Math.sin(now*.004+f.position.z))*.55;if(move==='patrol'){const x=Math.sin(now*.0016+f.position.z)*1.1;f.position.x+=x-(f.userData.sway||0);f.userData.sway=x;}const gap=hero.position.z-f.position.z;if(move==='zigzag'){const x=Math.sin(now*.0042+f.id)*1.7;f.position.x+=x-(f.userData.sway||0);f.userData.sway=x;}if(move==='leap')v.position.y=Math.max(0,Math.sin(now*.0032+f.id))*1.7;if(move==='blink')v.visible=Math.sin(now*.004+f.id)>-.35;if(move==='ambush')v.position.y+=((gap<9?0:-1.8)-v.position.y)*Math.min(1,dt*6);if(move==='march'&&gap>0&&gap<20)f.position.z+=dt*.7;if(move==='roll'&&gap>0&&gap<13){f.position.z+=dt*2.6;v.rotation.y+=dt*11;}if(move==='charge'&&f.position.z<hero.position.z&&hero.position.z-f.position.z<14)f.position.z+=dt*1.6;}}const u=f.userData,dz=hero.position.z-f.position.z;
   u.clock=(u.clock||u.p)+dt*pace;const c=u.clock,kind=(u.p/2+level)%4;
   const off=kind===0?Math.sin(c*1.2)*1.1:kind===1?Math.asin(Math.sin(c*2))*1.05:kind===2?Math.sin(c*.8)*.7:Math.cos(c*1.8)*.9;
   if(!u.customGLB)animateFoe(f.children[enemyType()].children[0],enemyType(),c+u.p);else{const enemyModel=f.children[enemyType()].children[0].children[0];if(enemyModel){if(u.enemyKind==='gargoyle')enemyModel.rotation.z=Math.sin(c*3)*.09;else if(u.enemyKind==='wisp'){enemyModel.rotation.y+=dt*.9;enemyModel.position.y=.12+Math.sin(c*3.4)*.1;}else if(u.enemyKind==='owl')enemyModel.rotation.z=Math.sin(c*2.4)*.1;else enemyModel.rotation.y=Math.sin(c*1.3)*.12;}}f.position.x=THREE.MathUtils.clamp(u.x+off,-2.5,2.5);f.position.y=kind===2&&level%10!==4?Math.max(0,Math.sin(c*3))*.65:Math.abs(Math.sin(c*6))*.08;if(kind===3)f.position.z+=Math.sin(c*1.8)*1.7*dt*pace;f.rotation.y=dz>0?0:Math.PI;
@@ -1824,7 +1838,7 @@ function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-prev)/
 // Trota solo. Joystick abajo: se da vuelta (se le ve la cara) y vuelve.
  const trip=now-lastBump<700,back=iy>.35;
  if(!gpsMode){const v=bossOn?-3.2*iy:(back?-3.2*iy:theme.speed-Math.min(0,iy)*1.8)*(trip?.35:1);
-  const lateralLimit=level===21?5.75:level<=6?4.35:2.6;hero.position.x=THREE.MathUtils.clamp(hero.position.x+ix*dt*(level===21?4.1:level<=6?3.65:3.2),-lateralLimit,lateralLimit);hero.position.z-=v*dt;
+  const lateralLimit=level===21?5.75:level<=15?4.35:2.6;hero.position.x=THREE.MathUtils.clamp(hero.position.x+ix*dt*(level===21?4.1:level<=15?3.65:3.2),-lateralLimit,lateralLimit);hero.position.z-=v*dt;
   if(bossOn)hero.position.z=level===21?THREE.MathUtils.clamp(hero.position.z,arenaZ-6,arenaZ+3):THREE.MathUtils.clamp(hero.position.z,arenaZ-1.5,arenaZ+2);
   hero.rotation.y=back&&!bossOn?ix*.45:Math.PI-ix*.45;
   if(!bossOn&&!trip&&jumpY<.4&&logs.some(l=>Math.abs(hero.position.x-l.position.x)<l.userData.w&&Math.abs(hero.position.z-l.position.z)<.3)){lastBump=now;thud(180,.9);$('status').textContent='¡Tropezaste! Saltá los obstáculos';}
@@ -1857,7 +1871,7 @@ function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-prev)/
  // Reutilizar decoración y monedas por delante del jugador para que el sendero no termine.
  for(const obj of scenery){if(obj.position.z>hero.position.z+18){obj.position.z-=145;if(obj.userData.foe){obj.userData.dead=false;obj.userData.hp=enemyHP(enemyType());obj.userData.shotAt=0;}
  if(obj.userData.isCoin){obj.userData.taken=false;obj.visible=true;obj.position.x=(Math.random()-.5)*4.4;}}}
- updateMarketModels(now,dt);const introBlend=bossIntroTimer>0?1-bossIntroTimer/2.8:0,deathBlend=bossDying?Math.min(1,bossDeathTimer/1.45):0,cinema=Math.max(introBlend,deathBlend);const finalView=level===21&&bossOn;const target=finalView?new THREE.Vector3(hero.position.x*.28,6.5,hero.position.z+14.5):new THREE.Vector3(hero.position.x*.65+ix*.22,(level<=6?3.35:3.1)+jumpY*.35+cinema*.22,hero.position.z+(level<=6?7.0:6.4)-cinema*.85);camera.position.lerp(target,1-Math.exp(-dt*(bossOn?6:10)));camera.lookAt(finalView?new THREE.Vector3(hero.position.x*.2,3.5,hero.position.z-5.5):new THREE.Vector3(hero.position.x*.5+ix*.12,(level<=6?1.22:1.05)+jumpY*.08,hero.position.z-(level===1?2.8:2.4)-cinema*.35));const targetFov=finalView?(camera.aspect<.7?78:68):(camera.aspect<.7?(level===1?60:58):(level===1?50:48))-cinema*3+(Math.abs(ix)+Math.abs(iy))*.45;camera.fov=THREE.MathUtils.damp(camera.fov,targetFov,5,dt);camera.updateProjectionMatrix();portalMat.opacity=.5+Math.sin(now*.004)*.2;if(shake>0){camera.position.x+=(Math.random()-.5)*shake;camera.position.y+=(Math.random()-.5)*shake;shake-=dt*.9;}draw();}
+ updateMarketModels(now,dt);const introBlend=bossIntroTimer>0?1-bossIntroTimer/2.8:0,deathBlend=bossDying?Math.min(1,bossDeathTimer/1.45):0,cinema=Math.max(introBlend,deathBlend);const finalView=level===21&&bossOn;const target=finalView?new THREE.Vector3(hero.position.x*.28,6.5,hero.position.z+14.5):new THREE.Vector3(hero.position.x*.65+ix*.22,(level<=15?3.35:3.1)+jumpY*.35+cinema*.22,hero.position.z+(level<=15?7.0:6.4)-cinema*.85);camera.position.lerp(target,1-Math.exp(-dt*(bossOn?6:10)));camera.lookAt(finalView?new THREE.Vector3(hero.position.x*.2,3.5,hero.position.z-5.5):new THREE.Vector3(hero.position.x*.5+ix*.12,(level<=15?1.22:1.05)+jumpY*.08,hero.position.z-(level===1?2.8:2.4)-cinema*.35));const targetFov=finalView?(camera.aspect<.7?78:68):(camera.aspect<.7?(level===1?60:58):(level===1?50:48))-cinema*3+(Math.abs(ix)+Math.abs(iy))*.45;camera.fov=THREE.MathUtils.damp(camera.fov,targetFov,5,dt);camera.updateProjectionMatrix();portalMat.opacity=.5+Math.sin(now*.004)*.2;if(shake>0){camera.position.x+=(Math.random()-.5)*shake;camera.position.y+=(Math.random()-.5)*shake;shake-=dt*.9;}draw();}
 function draw(){if(composer)composer.render();else renderer.render(scene,camera);}
 function startLook(){
  if(cryptDistrict)cryptDistrict.visible=false;marketDistrict.visible=false;path.visible=false;sky.visible=true;forestTrees.forEach(o=>o.visible=true);distantHills.forEach(o=>o.visible=true);
@@ -1871,6 +1885,7 @@ requestAnimationFrame(animate);
  const loadText=$('loadText');if(loadText)loadText.textContent='Cargando protagonista 3D…';
  await loadMarketEnemies();
  await useKayKit();
+ try{await loadForest();applyTheme();}catch(error){console.warn('Sin monstruos del bosque',error);}
  try{await loadObstacles(THREE,logs);applyTheme();}catch(error){console.warn('Sin obstáculos nuevos',error);}
  try{cryptDistrict=new THREE.Group();cryptDistrict.visible=false;scene.add(cryptDistrict);cryptTick=await loadDungeon(THREE,cryptDistrict,glow,true);dungeonTick=await loadDungeon(THREE,marketDistrict,glow);applyTheme();}catch(error){console.warn('No se pudo cargar la mazmorra.',error);$('status').textContent='Escenario no cargado: '+error.message;}
  pickHero(Number(localStorage.whHero)===1?1:0,true);startLook();
