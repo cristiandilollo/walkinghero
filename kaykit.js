@@ -5,8 +5,8 @@ export async function loadKayKit(THREE) {
     import(base + 'loaders/GLTFLoader.js'), import(base + 'utils/SkeletonUtils.js')]);
   const loader = new GLTFLoader();
   const load = name => loader.loadAsync(new URL('./assets/heroes/' + name + '.glb', document.baseURI).href);
-  const [general, movement, mage, ranger, barbarian, ...skeletons] = await Promise.all(
-    ['Rig_Medium_General', 'Rig_Medium_MovementBasic', 'Mage', 'Ranger', 'Barbarian', 'Skeleton_Minion', 'Skeleton_Warrior', 'Skeleton_Rogue', 'Skeleton_Mage'].map(load));
+  const [general, movement, mage, ranger, barbarian, knight, ...skeletons] = await Promise.all(
+    ['Rig_Medium_General', 'Rig_Medium_MovementBasic', 'Mage', 'Ranger', 'Barbarian', 'Knight', 'Skeleton_Minion', 'Skeleton_Warrior', 'Skeleton_Rogue', 'Skeleton_Mage'].map(load));
   const clips = [...general.animations, ...movement.animations];
 
   function make(gltf, height, names) {
@@ -52,6 +52,7 @@ export async function loadKayKit(THREE) {
     mage: make(mage, 1.7, hero),
     ranger: make(ranger, 1.65, hero),
     boss: () => { const b = make(barbarian, 2.3, {idle: 'Idle_B', hit: 'Hit_B', die: 'Death_B'}); b.tick(); react(b); return b.group; },
+    boss2: () => { const b = make(knight, 2.5, {idle: 'Idle_B', hit: 'Hit_B', die: 'Death_B'}); b.tick(); react(b); return b.group; },
     enemy: i => {
       const e = make(skeletons[i % skeletons.length], 1.35, {idle: i % 2 ? 'Idle_A' : 'Idle_B', hit: 'Hit_A', die: 'Death_A'});
       e.tick();
