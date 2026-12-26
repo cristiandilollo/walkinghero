@@ -23,3 +23,4 @@
 .jump.spell{color:#a9eeff;border-color:#4fa8c4}
 .stick{background:radial-gradient(circle at 35% 30%,#8a93ad,#333a52)}.stick-area{background:#0a0d18b0;border-color:#b9974f88}
 .card button{border-radius:6px;background:#171c30;color:#f0d58a;border:2px solid #b9974f}
+#start{justify-content:flex-end;padding-bottom:calc(30px + env(safe-area-inset-bottom));background:linear-gradient(#05071a 0,transparent 26%,transparent 62%,#05071a 88%)}#start h2{position:absolute;top:calc(40px + env(safe-area-inset-top))}#start p{margin:0}.picks{display:flex;gap:10px}.card .picks button{padding:12px 20px;opacity:.6}.card .picks button.on{opacity:1;background:#3a2f12;box-shadow:0 0 14px #f0d58a88}

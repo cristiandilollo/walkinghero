@@ -1,4 +1,7 @@
-# WalkHero 3D — versión 1.8
+# WalkHero 3D — versión 1.9
+
+## Nuevo en 1.9
+- Dos personajes para elegir (hechicero y mago) y enemigos con aspecto más adolescente.
 
 ## Nuevo en 1.8
 - Estética para chicos más grandes: luz nocturna, paisajes angulosos, héroe menos cabezón, enemigos más fieros e interfaz oscura.
