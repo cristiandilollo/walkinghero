@@ -251,8 +251,15 @@ function makeHero(kind){const g=new THREE.Group(),arms=[],legs=[],cape=new THREE
   legs.push({obj:leg,low:shin,phase:side<0?Math.PI:0});}
  outline(g,.02);hero.add(g);return {g,arms,legs,cape};}
 const heroes=[makeHero(0),makeHero(1)],locks=[];let arms,legs,cape;
-function pickHero(i){localStorage.whHero=i;heroes.forEach((h,k)=>h.g.visible=k===i);({arms,legs,cape}=heroes[i]);}
-pickHero(Number(localStorage.whHero)===1?1:0);
+function pickHero(i,preview=false){
+ localStorage.whHero=i;
+ heroes.forEach((h,k)=>{
+  h.g.visible=preview||k===i;
+  h.g.position.x=preview?(k===0?-.8:.8):0;
+ });
+ ({arms,legs,cape}=heroes[i]);
+}
+pickHero(Number(localStorage.whHero)===1?1:0,true);
 const shadow=new THREE.Mesh(new THREE.CircleGeometry(.52,32),new THREE.MeshBasicMaterial({color:0x173c2c,transparent:true,opacity:.3}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.012;hero.add(shadow);
 
 // Monedas sobre el sendero: al acercarse se recogen y otorgan XP.
@@ -366,10 +373,10 @@ $('resetGame').onclick=()=>{const b=$('resetGame');if(b.textContent==='Reiniciar
 addEventListener('keydown',e=>{if(e.code==='Escape'||e.code==='KeyP')$('menu').hidden?openMenu():$('resume').onclick();});
 addEventListener('visibilitychange',()=>{if(document.hidden)openMenu();});
 function markHero(){const i=Number(localStorage.whHero||0);for(const k of [0,1])$('hero'+k).className='pick'+(k===i?' on':'');$('swapHero').textContent='Personaje: '+(i?'Mago':'Hechicero');}
-for(const k of [0,1])$('hero'+k).onclick=()=>{pickHero(k);markHero();};
+for(const k of [0,1])$('hero'+k).onclick=()=>{pickHero(k,true);markHero();draw();};
 $('swapHero').onclick=()=>{pickHero(Number(localStorage.whHero||0)?0:1);markHero();draw();};markHero();
 updateSpellAppearance();applyTheme();refresh();
-function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-prev)/1000,.05);prev=now;if(bossDying)dt*=.72;else if(bossIntroTimer>0)dt*=.9;if(paused){if(!$('start').hidden){hero.rotation.y=Math.sin(now*.0009)*.7;camera.position.set(0,1.5,hero.position.z+4.3);camera.lookAt(0,1.15,hero.position.z);}draw();return;}const k=(a,b)=>keys[a]||keys[b]?1:0;let ix=joy.x+k('ArrowRight','KeyD')-k('ArrowLeft','KeyA'),iy=joy.y+k('ArrowDown','KeyS')-k('ArrowUp','KeyW');const len=Math.hypot(ix,iy);if(len>1){ix/=len;iy/=len;}const moving=!bossOn||len>.12;
+function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-prev)/1000,.05);prev=now;if(bossDying)dt*=.72;else if(bossIntroTimer>0)dt*=.9;if(paused){if(!$('start').hidden){hero.rotation.y=Math.sin(now*.0009)*.7;camera.position.set(0,1.65,hero.position.z+5.8);camera.fov=camera.aspect<.7?64:54;camera.updateProjectionMatrix();camera.lookAt(0,1.05,hero.position.z);}draw();return;}const k=(a,b)=>keys[a]||keys[b]?1:0;let ix=joy.x+k('ArrowRight','KeyD')-k('ArrowLeft','KeyA'),iy=joy.y+k('ArrowDown','KeyS')-k('ArrowUp','KeyW');const len=Math.hypot(ix,iy);if(len>1){ix/=len;iy/=len;}const moving=!bossOn||len>.12;
  if(jumpY>0){vy-=16*dt;jumpY+=vy*dt;if(jumpY<=0){jumpY=0;vy=0;thud(350,.5);}}
 // Trota solo. Joystick abajo: se da vuelta (se le ve la cara) y vuelve.
  const trip=now-lastBump<700,back=iy>.35;
@@ -405,7 +412,7 @@ function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-prev)/
  const introBlend=bossIntroTimer>0?1-bossIntroTimer/2.8:0,deathBlend=bossDying?Math.min(1,bossDeathTimer/1.45):0,cinema=Math.max(introBlend,deathBlend);const target=new THREE.Vector3(hero.position.x*.65+ix*.22,3.1+jumpY*.35+cinema*.22,hero.position.z+6.4-cinema*.85);camera.position.lerp(target,1-Math.exp(-dt*(bossOn?6:10)));camera.lookAt(hero.position.x*.5+ix*.12,1.05+jumpY*.08,hero.position.z-2.4-cinema*.35);const targetFov=(camera.aspect<.7?58:48)-cinema*3+(Math.abs(ix)+Math.abs(iy))*.45;camera.fov=THREE.MathUtils.damp(camera.fov,targetFov,5,dt);camera.updateProjectionMatrix();portalMat.opacity=.5+Math.sin(now*.004)*.2;draw();}
 function draw(){if(composer)composer.render();else renderer.render(scene,camera);}
 requestAnimationFrame(animate);
-requestAnimationFrame(()=>requestAnimationFrame(()=>{const b=$('playButton');b.disabled=false;b.textContent='JUGAR';$('loadText').textContent='¡Todo listo!';b.onclick=()=>{unlockAudio();$('start').hidden=true;paused=false;safeUntil=performance.now()+2000;banner('Nivel '+level+' · '+theme.name);};}));
+requestAnimationFrame(()=>requestAnimationFrame(()=>{const b=$('playButton');b.disabled=false;b.textContent='JUGAR';$('loadText').textContent='¡Todo listo!';b.onclick=()=>{unlockAudio();pickHero(Number(localStorage.whHero)===1?1:0,false);$('start').hidden=true;paused=false;safeUntil=performance.now()+2000;banner('Nivel '+level+' · '+theme.name);};}));
 new ResizeObserver(()=>{camera.aspect=root.clientWidth/root.clientHeight;camera.updateProjectionMatrix();renderer.setSize(root.clientWidth,root.clientHeight);composer?.setSize(root.clientWidth,root.clientHeight);}).observe(root);
 
 // Resplandor (bloom). Si el navegador no lo admite, el juego se ve sin él.

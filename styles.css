@@ -24,3 +24,12 @@
 .stick{background:radial-gradient(circle at 35% 30%,#8a93ad,#333a52)}.stick-area{background:#0a0d18b0;border-color:#b9974f88}
 .card button{border-radius:6px;background:#171c30;color:#f0d58a;border:2px solid #b9974f}
 #start{justify-content:flex-end;padding-bottom:calc(30px + env(safe-area-inset-bottom));background:linear-gradient(#05071a 0,transparent 26%,transparent 62%,#05071a 88%)}#start h2{position:absolute;top:calc(40px + env(safe-area-inset-top))}#start p{margin:0}.picks{display:flex;gap:10px}.card .picks button{padding:12px 20px;opacity:.6}.card .picks button.on{opacity:1;background:#3a2f12;box-shadow:0 0 14px #f0d58a88}
+
+/* v1.10 — selección con vista previa de ambos personajes 3D */
+#start .preview-label{position:absolute;top:calc(40px + env(safe-area-inset-top) + 58px);font-size:10px;letter-spacing:2px;color:#d8c99b}
+#start .picks{width:min(440px,100%);justify-content:center;gap:12px;margin:0 0 12px}
+#start .picks .pick{display:flex;flex:1;min-width:0;min-height:66px;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:11px 8px;background:#10182bdc;border:1px solid #b9974f88;border-radius:10px;color:#f0d58a;opacity:.78;backdrop-filter:blur(8px)}
+#start .picks .pick strong{font-size:12px;letter-spacing:1px}
+#start .picks .pick small{font-size:10px;color:#d3d9e7}
+#start .picks .pick.on{opacity:1;background:#3a2f12ed;border-color:#f0d58a;box-shadow:0 0 18px #f0d58a66}
+#start #playButton{min-width:190px;margin-bottom:8px}

@@ -6,10 +6,13 @@
   <meta name="theme-color" content="#101827">
   <title>WalkHero 3D</title>
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=19">
+  <link rel="stylesheet" href="styles.css?v=20">
 </head>
 <body>
-  <div class="card" id="start"><h2>WalkHero 3D</h2><p id="loadText">Cargando…</p><div class="picks"><button class="pick" id="hero0">Hechicero</button><button class="pick" id="hero1">Mago</button></div><button id="playButton" disabled>Cargando…</button></div>
+  <div class="card" id="start"><h2>WalkHero 3D</h2><p id="loadText">Cargando…</p><p class="preview-label">PREVISUALIZÁ LOS PERSONAJES 3D</p><div class="picks" aria-label="Elegí tu personaje">
+    <button class="pick" id="hero0"><strong>HECHICERO</strong><small>Joven · magia azul</small></button>
+    <button class="pick" id="hero1"><strong>MAGO</strong><small>Veterano · magia ígnea</small></button>
+  </div><button id="playButton" disabled>Cargando…</button></div>
   <div class="card" id="menu" hidden><h2>Pausa</h2><button id="resume">Continuar</button><button id="swapHero">Personaje</button><button id="resetLevel">Reiniciar nivel</button><button id="resetGame">Reiniciar juego</button></div>
   <main class="app">
     <header>
@@ -46,12 +49,22 @@
   </main>
   <div class="card" id="card" hidden><h2 id="cardDone"></h2><p id="cardNext"></p><button id="cardButton">Continuar</button></div>
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
-  <script type="module" src="app.js?v=19"></script>
+  <script type="module" src="app.js?v=20"></script>
+<script>
+  window.addEventListener('error', () => {
+    const b=document.getElementById('playButton'), t=document.getElementById('loadText');
+    if(b && b.disabled && t) t.textContent='No se pudo iniciar el motor 3D. Revisá la conexión y recargá la página.';
+  });
+  window.addEventListener('unhandledrejection', () => {
+    const b=document.getElementById('playButton'), t=document.getElementById('loadText');
+    if(b && b.disabled && t) t.textContent='Falló la carga de un componente 3D. Revisá la conexión y recargá.';
+  });
+</script>
   <script>
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       navigator.serviceWorker.register('./sw.js').catch(()=>{});
     }
   </script>
-<script>setTimeout(()=>{if(document.getElementById('playButton').disabled)document.getElementById('loadText').textContent='Tarda más de lo normal. Revisá la conexión y recargá.'},20000)</script>
+<script>setTimeout(()=>{if(document.getElementById('playButton').disabled)document.getElementById('loadText').textContent='La carga está tardando. Revisá la conexión y recargá.'},20000)</script>
 </body>
 </html>

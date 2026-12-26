@@ -83,3 +83,5 @@ Si la app ya estaba agregada a la pantalla de inicio, cerrala completamente y vo
 - Audio con paneo estéreo según la posición lateral del héroe. Vibración háptica opcional cuando el navegador/dispositivo la admite; Safari iOS puede no ofrecerla.
 - Ajustes de calidad para moderar el uso de GPU en móviles.
 - No se modifican controles, distancias, vidas, daño, resistencia, enemigos ni progresión.
+
+\n## Actualización 1.10 — selección de personaje y carga\n- La pantalla inicial muestra ambos personajes 3D simultáneamente para compararlos antes de elegir.\n- Al seleccionar uno se resalta su tarjeta; al iniciar, queda únicamente el personaje elegido en el centro del escenario.\n- Se sincronizaron las versiones de caché del Service Worker y las referencias CSS/JS para evitar servir archivos desactualizados.\n- Se agregó un mensaje visible si falla la carga del motor 3D o de un componente externo.\n
