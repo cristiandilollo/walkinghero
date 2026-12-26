@@ -1293,7 +1293,6 @@ function pickHero(i,preview=false){
  ({arms,legs,cape}=heroes[i]);
 }
 pickHero(Number(localStorage.whHero)===1?1:0,true);
-applyShopCosmetics();
 const shadow=new THREE.Mesh(new THREE.CircleGeometry(.52,32),new THREE.MeshBasicMaterial({color:0x173c2c,transparent:true,opacity:.3}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.012;hero.add(shadow);
 
 // Monedas sobre el sendero: al acercarse se recogen y otorgan XP.
@@ -1348,6 +1347,7 @@ function buyShopItem(id){
  if(item.type==='hat'){equippedHat=id;localStorage.whEquippedHat=id;}else{equippedWand=id;localStorage.whEquippedWand=id;}
  applyShopCosmetics();refresh();renderShop();tone(520,920,.22,.18,'triangle');
 }
+applyShopCosmetics();
 
 const coins=[];const coinGeo=new THREE.TorusGeometry(.18,.04,10,32);
 for(let i=0;i<18;i++){const c=new THREE.Mesh(coinGeo,gold);c.userData.h=i%3===2?2.6:.95;c.position.set((Math.random()-.5)*4.4,c.userData.h,-5-i*5.2);c.rotation.x=Math.PI/2;c.castShadow=true;c.userData.isCoin=true;scene.add(c);coins.push(c);scenery.push(c);}
