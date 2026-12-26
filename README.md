@@ -1,4 +1,4 @@
-# WalkHero 3D — versión 1.14
+# WalkHero 3D — versión 1.15
 
 ## Nuevo en 1.9
 - Dos personajes para elegir (hechicero y mago) y enemigos con aspecto más adolescente.
@@ -86,7 +86,11 @@ Si la app ya estaba agregada a la pantalla de inicio, cerrala completamente y vo
 
 
 ## Actualización 1.10 — selección de personaje y carga
-- La pantalla inicial muestra ambos personajes 3D simultáneamente para compararlos antes de elegir.\n- Al seleccionar uno se resalta su tarjeta; al iniciar, queda únicamente el personaje elegido en el centro del escenario.\n- Se sincronizaron las versiones de caché del Service Worker y las referencias CSS/JS para evitar servir archivos desactualizados.\n- Se agregó un mensaje visible si falla la carga del motor 3D o de un componente externo.\n
+- La pantalla inicial muestra ambos personajes 3D simultáneamente para compararlos antes de elegir.
+- Al seleccionar uno se resalta su tarjeta; al iniciar, queda únicamente el personaje elegido en el centro del escenario.
+- Se sincronizaron las versiones de caché del Service Worker y las referencias CSS/JS para evitar servir archivos desactualizados.
+- Se agregó un mensaje visible si falla la carga del motor 3D o de un componente externo.
+
 
 ## Actualización 1.11 — carga resiliente del motor 3D
 - Three.js intenta cargarse desde jsDelivr, Unpkg y esm.sh en caso de que el primer CDN no responda.
@@ -122,3 +126,16 @@ Si la app ya estaba agregada a la pantalla de inicio, cerrala completamente y vo
 - La lechuza incorpora plumaje por capas, máscara facial, ojos de cristal, pico, cola y detalles en el pecho.
 - Se mejora la definición de las geometrías y se suavizan los contornos para una lectura visual más limpia en móvil. No se modifican las mecánicas, tamaños de colisión ni dificultad.
 - Se actualiza la caché de la PWA a `walkhero-v24`.
+
+
+## Actualización 1.15 — revisión final y modelos de personaje refinados
+- Se refinaron los dos protagonistas con proporciones más limpias, rostro con iris y reflejos, mechones de cabello, capas, costuras, broches, brazales, guantes y accesorios mágicos. Se mantiene la escala al 75%.
+- Se reconstruyó el guardián élfico con rostro más expresivo, cabello largo en capas, armadura de hojas, capa, gemas y arco.
+- Se elevaron los diseños de los diez mundos 11 a 20 con siluetas más específicas y accesorios propios por temática.
+- Se rehízo el diseño de los magos voladores del nivel final con túnicas en capas, máscara, ojos luminosos, alas de sombra, brazos extendidos, báculo y halo rúnico.
+- Se corrigieron argumentos de escala/rotación en generadores 3D que podían causar errores al construir algunos modelos.
+- Se corrigió el anillo de cintura de los enemigos de mundos nuevos, se limpiaron efectos temporales al cambiar de nivel y se evitó duplicar el registro de finalización.
+- Se corrigió el oscurecimiento acumulativo de materiales entre mundos y el contador de distancia de la sesión.
+- Se eliminó un listener duplicado y se mejoró la limpieza de temporizadores de carga de Three.js.
+- No se alteran los controles, daño, vidas, distancias, dificultad ni la progresión de la campaña.
+- Caché renovada a `walkhero-v25`.
