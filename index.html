@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#101827">
   <title>WalkHero 3D</title>
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=11">
+  <link rel="stylesheet" href="styles.css?v=12">
 </head>
 <body>
   <main class="app">
@@ -21,6 +21,7 @@
         <div hidden><strong id="distance">0 m</strong></div>
         <div><small>MONEDAS</small><strong id="coins">0</strong></div>
         <div><small>XP</small><strong id="xp">0</strong></div>
+        <div><small>PODER</small><strong id="spellPower">x1.00</strong></div>
       </div>
       <button class="mute" id="muteButton" aria-label="Sonido">🔊</button>
       <div class="lives" id="lives"></div>
@@ -42,7 +43,7 @@
   </main>
   <div class="card" id="card" hidden><h2 id="cardDone"></h2><p id="cardNext"></p><button id="cardButton">Continuar</button></div>
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
-  <script type="module" src="app.js?v=11"></script>
+  <script type="module" src="app.js?v=12"></script>
   <script>
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       navigator.serviceWorker.register('./sw.js').catch(()=>{});

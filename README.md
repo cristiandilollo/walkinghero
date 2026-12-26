@@ -1,4 +1,4 @@
-# WalkHero 3D — versión 1.0
+# WalkHero 3D — versión 1.2
 
 ## Nuevo en 1.0
 - Resplandor, más detalle en personajes, jefe más chico, decorado por mundo, portal y pantalla entre niveles.
@@ -38,3 +38,11 @@ Si la app ya estaba agregada a la pantalla de inicio, cerrala completamente y vo
 
 ## Notas
 - Three.js se descarga desde jsDelivr; la primera carga requiere Internet.
+
+
+## Actualización 1.2
+- Mejora visual toon: texturas procedurales de suelo y sendero con relieve, vegetación por capas, detalle de corteza, nubes y materiales con tone mapping.
+- Cada jefe final deja una poción de poder coleccionable.
+- Cada poción aumenta el daño mágico un 50% multiplicativo (x1.50, x2.25, x3.375, etc.) y cambia el color de los hechizos.
+- La mejora de hechizos queda guardada localmente y se muestra en el HUD. La poción de vida existente no cambia.
+- Se conserva el diseño, los controles, los mundos, los enemigos y las reglas de progresión existentes.
