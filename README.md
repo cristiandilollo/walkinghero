@@ -1,4 +1,10 @@
-# WalkHero 3D — versión 0.2
+# WalkHero 3D — versión 0.4
+
+## Nuevo en 0.4
+- Salto (botón o espacio), troncos para saltar y monedas en altura.
+- Sonidos de salto, pasos, golpe y monedas, música suave y botón para silenciar.
+- Cielo, nubes, montañas, flores, texturas, mejores sombras y partículas.
+- Controles de teclado (flechas o WASD).
 
 ## Novedades
 - Personaje 3D con rostro, pelo, mochila y extremidades articuladas.
