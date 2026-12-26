@@ -1160,12 +1160,42 @@ function makeHero(kind){
  outline(g,.012);hero.add(g);return {g,arms,legs,cape};
 }
 const heroes=[makeHero(0),makeHero(1)];heroes.forEach(h=>{h.g.scale.setScalar(.75);convertGroupToPBR(h.g,true);});let arms,legs,cape;
+// Protagonista 1: modelo GLB con materiales mejorados y clips Idle/Walk/Run.
+let archmageVisual=null,archmageMixer=null,archmageActions={},archmageActionName='';
+let archmageLoaded=false,archmageLoadError=null;
+async function loadArchmageModel(){
+ try{
+  const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');
+  const loader=new GLTFLoader();
+  const gltf=await new Promise((resolve,reject)=>loader.load('./assets/heroes/archmage_pro.glb',resolve,undefined,reject));
+  archmageVisual=new THREE.Group();
+  const model=gltf.scene;
+  model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(Array.isArray(o.material))o.material.forEach(m=>{if(m.map)m.map.colorSpace=THREE.SRGBColorSpace;});else if(o.material?.map)o.material.map.colorSpace=THREE.SRGBColorSpace;}});
+  // Centrado leve para compensar el báculo lateral del modelo original.
+  model.position.x=.18;
+  archmageVisual.add(model);archmageVisual.scale.setScalar(.75);archmageVisual.position.set(-1.12,0,0);
+  hero.add(archmageVisual);
+  archmageMixer=new THREE.AnimationMixer(model);
+  for(const clip of gltf.animations){const action=archmageMixer.clipAction(clip);archmageActions[clip.name.toLowerCase()]=action;}
+  if(archmageActions.idle){archmageActions.idle.play();archmageActionName='idle';}
+  archmageLoaded=true;heroes[0].g.visible=false;
+  console.info('Archmage GLB cargado',gltf.animations.map(c=>c.name));
+ }catch(err){
+  archmageLoadError=err;archmageLoaded=false;console.warn('No se pudo cargar Archmage GLB; se usa el personaje integrado.',err);
+ }
+}
+function setArchmageMotion(name){
+ if(!archmageMixer||!archmageActions[name]||archmageActionName===name)return;
+ const next=archmageActions[name],prev=archmageActions[archmageActionName];
+ next.reset().play();if(prev)next.crossFadeFrom(prev,.22,true);archmageActionName=name;
+}
 function pickHero(i,preview=false){
  localStorage.whHero=i;
  heroes.forEach((h,k)=>{
-  h.g.visible=preview||k===i;
+  h.g.visible=(preview||k===i)&&!(k===0&&archmageLoaded);
   h.g.position.x=preview?(k===0?-1.12:1.12):0;
  });
+ if(archmageVisual){archmageVisual.visible=preview||i===0;archmageVisual.position.x=preview?-1.12:0;}
  ({arms,legs,cape}=heroes[i]);
 }
 pickHero(Number(localStorage.whHero)===1?1:0,true);
@@ -1310,7 +1340,7 @@ for(const k of [0,1])$('hero'+k).onclick=()=>{pickHero(k,true);markHero();draw()
 $('swapHero').onclick=()=>{pickHero(Number(localStorage.whHero||0)?0:1);markHero();draw();};markHero();
 $('finalReplay').onclick=()=>{localStorage.whRun3=0;localStorage.whLives=5;localStorage.whPotion=0;localStorage.whCampaignStartedAt=Date.now();localStorage.whCampaignCoinsStart=coinCount;location.reload();};
 updateSpellAppearance();applyTheme();refresh();
-function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-prev)/1000,.05);prev=now;if(bossDying)dt*=.72;else if(bossIntroTimer>0)dt*=.9; if(paused){if(!$('start').hidden){heroes.forEach((h,i)=>{h.g.rotation.z=Math.sin(now*.00115+i*1.7)*.012;h.cape.rotation.x=.035+Math.sin(now*.0013+i)*.018;});hero.rotation.y=Math.sin(now*.0009)*.7;camera.position.set(0,1.58,hero.position.z+5.15);camera.fov=camera.aspect<.7?62:51;camera.updateProjectionMatrix();camera.lookAt(0,1.02,hero.position.z);portal.visible=true;portal.position.set(0,.12,hero.position.z-3.4);portal.scale.setScalar(.72+.025*Math.sin(now*.0012));portal.rotation.y=Math.sin(now*.00045)*.1;for(const [i,r] of (portal.userData.runes||[]).entries()){r.material.opacity=.38+.16*Math.sin(now*.001+i);r.rotation.z+=dt*(i?-.18:.13);}for(const [i,n] of (portal.userData.energyNodes||[]).entries()){n.material.opacity=.55+.25*Math.sin(now*.002+i);n.rotation.y+=dt*(.5+i*.025);}}draw();return;}const k=(a,b)=>keys[a]||keys[b]?1:0;let ix=joy.x+k('ArrowRight','KeyD')-k('ArrowLeft','KeyA'),iy=joy.y+k('ArrowDown','KeyS')-k('ArrowUp','KeyW');const len=Math.hypot(ix,iy);if(len>1){ix/=len;iy/=len;}const moving=!bossOn||len>.12;
+function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-prev)/1000,.05);prev=now;if(bossDying)dt*=.72;else if(bossIntroTimer>0)dt*=.9; if(paused){if(archmageMixer){setArchmageMotion('idle');archmageMixer.update(dt);}if(!$('start').hidden){heroes.forEach((h,i)=>{h.g.rotation.z=Math.sin(now*.00115+i*1.7)*.012;h.cape.rotation.x=.035+Math.sin(now*.0013+i)*.018;});hero.rotation.y=Math.sin(now*.0009)*.7;camera.position.set(0,1.58,hero.position.z+5.15);camera.fov=camera.aspect<.7?62:51;camera.updateProjectionMatrix();camera.lookAt(0,1.02,hero.position.z);portal.visible=true;portal.position.set(0,.12,hero.position.z-3.4);portal.scale.setScalar(.72+.025*Math.sin(now*.0012));portal.rotation.y=Math.sin(now*.00045)*.1;for(const [i,r] of (portal.userData.runes||[]).entries()){r.material.opacity=.38+.16*Math.sin(now*.001+i);r.rotation.z+=dt*(i?-.18:.13);}for(const [i,n] of (portal.userData.energyNodes||[]).entries()){n.material.opacity=.55+.25*Math.sin(now*.002+i);n.rotation.y+=dt*(.5+i*.025);}}draw();return;}const k=(a,b)=>keys[a]||keys[b]?1:0;let ix=joy.x+k('ArrowRight','KeyD')-k('ArrowLeft','KeyA'),iy=joy.y+k('ArrowDown','KeyS')-k('ArrowUp','KeyW');const len=Math.hypot(ix,iy);if(len>1){ix/=len;iy/=len;}const moving=!bossOn||len>.12;if(archmageMixer&&Number(localStorage.whHero||0)===0){setArchmageMotion(!moving?'idle':(iy<-.55?'run':'walk'));archmageMixer.update(dt);}
  if(jumpY>0){vy-=16*dt;jumpY+=vy*dt;if(jumpY<=0){jumpY=0;vy=0;thud(350,.5);}}
 // Trota solo. Joystick abajo: se da vuelta (se le ve la cara) y vuelve.
  const trip=now-lastBump<700,back=iy>.35;
@@ -1347,7 +1377,12 @@ function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-prev)/
  const introBlend=bossIntroTimer>0?1-bossIntroTimer/2.8:0,deathBlend=bossDying?Math.min(1,bossDeathTimer/1.45):0,cinema=Math.max(introBlend,deathBlend);const finalView=level===21&&bossOn;const target=finalView?new THREE.Vector3(hero.position.x*.28,6.5,hero.position.z+14.5):new THREE.Vector3(hero.position.x*.65+ix*.22,(level===1?3.35:3.1)+jumpY*.35+cinema*.22,hero.position.z+(level===1?7.0:6.4)-cinema*.85);camera.position.lerp(target,1-Math.exp(-dt*(bossOn?6:10)));camera.lookAt(finalView?new THREE.Vector3(hero.position.x*.2,3.5,hero.position.z-5.5):new THREE.Vector3(hero.position.x*.5+ix*.12,(level===1?1.22:1.05)+jumpY*.08,hero.position.z-(level===1?2.8:2.4)-cinema*.35));const targetFov=finalView?(camera.aspect<.7?78:68):(camera.aspect<.7?(level===1?60:58):(level===1?50:48))-cinema*3+(Math.abs(ix)+Math.abs(iy))*.45;camera.fov=THREE.MathUtils.damp(camera.fov,targetFov,5,dt);camera.updateProjectionMatrix();portalMat.opacity=.5+Math.sin(now*.004)*.2;draw();}
 function draw(){if(composer)composer.render();else renderer.render(scene,camera);}
 requestAnimationFrame(animate);
-requestAnimationFrame(()=>requestAnimationFrame(()=>{const b=$('playButton');b.disabled=false;b.innerHTML='<span>ENTRAR AL PORTAL</span><b>➜</b>';$('loadText').textContent='¡El portal está abierto!';b.onclick=()=>{unlockAudio();startCampaignClock();pickHero(Number(localStorage.whHero)===1?1:0,false);portal.visible=false;$('start').hidden=true;document.body.classList.remove('start-mode');paused=false;safeUntil=performance.now()+2000;banner('Nivel '+level+' · '+theme.name);};}));
+(async()=>{
+ const loadText=$('loadText');if(loadText)loadText.textContent='Cargando protagonista 3D…';
+ await loadArchmageModel();
+ pickHero(Number(localStorage.whHero)===1?1:0,true);
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{const b=$('playButton');b.disabled=false;b.innerHTML='<span>ENTRAR AL PORTAL</span><b>➜</b>';$('loadText').textContent=archmageLoaded?'¡Personaje 3D profesional cargado!':'Portal listo · personaje alternativo';b.onclick=()=>{unlockAudio();startCampaignClock();pickHero(Number(localStorage.whHero)===1?1:0,false);portal.visible=false;$('start').hidden=true;document.body.classList.remove('start-mode');paused=false;safeUntil=performance.now()+2000;banner('Nivel '+level+' · '+theme.name);};}));
+})();
 new ResizeObserver(()=>{camera.aspect=root.clientWidth/root.clientHeight;camera.updateProjectionMatrix();renderer.setSize(root.clientWidth,root.clientHeight);composer?.setSize(root.clientWidth,root.clientHeight);}).observe(root);
 
 // Resplandor (bloom). Si el navegador no lo admite, el juego se ve sin él.

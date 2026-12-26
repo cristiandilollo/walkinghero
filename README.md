@@ -167,3 +167,12 @@ Si la app ya estaba agregada a la pantalla de inicio, cerrala completamente y vo
 - Se actualiza la caché a `walkhero-v28`.
 
 **Nota de alcance:** esta entrega es un piloto procedural PBR con geometría y texturas generadas dentro del juego. No equivale todavía a usar personajes escaneados/modelados profesionalmente, rigs faciales avanzados ni packs de assets AAA; es el primer paso para validar la nueva dirección visual manteniendo Three.js y la PWA.
+
+
+## v1.19 — Piloto GLB del protagonista
+- Se incorpora `assets/heroes/archmage_pro.glb` como modelo del hechicero principal.
+- Se conservan el protagonista alternativo procedural y el fallback si falla la descarga del GLB.
+- Se reproducen los clips incluidos en el GLB: Idle, Walk y Run, con transiciones suaves.
+- Se mantiene la escala de personaje al 75%, la selección de héroe y las mecánicas existentes.
+- El Service Worker precarga el GLB y usa la caché `walkhero-v29`.
+- El modelo procede de Archmage de vinish.dev, licencia CC BY 4.0; ver atribución en `assets/heroes/ATTRIBUTION.txt`.

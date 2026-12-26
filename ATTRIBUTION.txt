@@ -1,0 +1,3 @@
+Archmage by vinish.dev — https://vinish.dev/free-3d-models/
+Licensed under Creative Commons Attribution 4.0 (CC BY 4.0): https://creativecommons.org/licenses/by/4.0/
+The supplied GLB has material parameter adjustments; original mesh, UVs, skinning and animation clips are retained.
