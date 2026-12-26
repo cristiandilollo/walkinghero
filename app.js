@@ -1251,14 +1251,14 @@ async function loadMarketModel(key,file,x,y,z,targetHeight,kind){
  }catch(error){console.warn('No se pudo cargar modelo ambiental '+file,error);}
 }
 // Los cuatro GLB pasan a ser enemigos reales del nivel 1.
-const marketEnemyFiles=['gargoyle_pro.glb','spellbook_pro.glb','owl_pro.glb'];
+const marketEnemyFiles=['gargoyle_pro.glb','owl_pro.glb'];
 let merchantShopVisual=null;
 async function loadMarketEnemies(){
  try{
   const {GLTFLoader}=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js');
   const loader=new GLTFLoader();loader.setCrossOrigin('anonymous');
   const templates=await Promise.all(marketEnemyFiles.map(file=>new Promise((resolve,reject)=>loader.load(new URL('./assets/heroes/'+file,document.baseURI).href,g=>resolve(g.scene),undefined,reject))));
-  const heights=[1.42,1.12,1.18];
+  const heights=[1.32,1.05];
   templates.forEach((template,index)=>{
    template.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material?.map)o.material.map.colorSpace=THREE.SRGBColorSpace;}});
    const box=new THREE.Box3().setFromObject(template),size=box.getSize(new THREE.Vector3()),scale=size.y>0?heights[index]/size.y:1;
@@ -1266,13 +1266,23 @@ async function loadMarketEnemies(){
    const fitted=new THREE.Box3().setFromObject(template),center=fitted.getCenter(new THREE.Vector3());
    template.position.set(-center.x,-fitted.min.y,-center.z);template.updateMatrixWorld(true);
   });
+  function makeArcaneWisp(){
+   const g=new THREE.Group();
+   const core=new THREE.Mesh(new THREE.IcosahedronGeometry(.34,2),new THREE.MeshStandardMaterial({color:0x8b65d8,emissive:0x5227a8,emissiveIntensity:1.8,roughness:.28,metalness:.18}));
+   core.scale.set(.82,1.12,.72);g.add(core);
+   const eyeMat=new THREE.MeshBasicMaterial({color:0xc9faff});
+   for(const x of [-.13,.13]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.045,12,10),eyeMat);eye.position.set(x,.08,.27);g.add(eye);}
+   for(let k=0;k<3;k++){const tail=new THREE.Mesh(new THREE.ConeGeometry(.11,.42,12),new THREE.MeshStandardMaterial({color:0x6544bd,emissive:0x29115f,emissiveIntensity:.8,roughness:.5}));tail.position.set((k-1)*.16,-.38,-.02);tail.rotation.z=(k-1)*-.25;g.add(tail);}
+   const halo=new THREE.Mesh(new THREE.TorusGeometry(.42,.025,8,32),new THREE.MeshBasicMaterial({color:0x9e83ff,transparent:true,opacity:.75}));halo.position.y=.04;halo.rotation.x=Math.PI/2;g.add(halo);
+   g.scale.setScalar(.72);return g;
+  }
   foes.forEach((foe,i)=>{
-   const index=i%templates.length,visual=templates[index].clone(true),slot=foe.children[0];
-   slot.clear();slot.add(visual);foe.userData.customGLB=true;foe.userData.enemyKind=['gargoyle','spellbook','owl'][index];
-   // Diferencia visual por arquetipo sin alterar daño, vidas ni frecuencia de aparición.
-   if(index===0)visual.rotation.z=-.035;
-   if(index===1)visual.rotation.z=.04;
-   if(index===2)visual.rotation.x=.035;
+   const index=i%3,slot=foe.children[0];slot.clear();
+   let visual;
+   if(index===0){visual=templates[0].clone(true);foe.userData.enemyKind='gargoyle';visual.rotation.z=-.035;}
+   else if(index===1){visual=templates[1].clone(true);foe.userData.enemyKind='owl';visual.rotation.x=.035;}
+   else{visual=makeArcaneWisp();foe.userData.enemyKind='wisp';}
+   slot.add(visual);foe.userData.customGLB=true;
   });
   const merchantGltf=await new Promise((resolve,reject)=>loader.load(new URL('./assets/heroes/merchant_pro.glb',document.baseURI).href,resolve,undefined,reject));
   merchantShopVisual=merchantGltf.scene;
@@ -1469,7 +1479,7 @@ function combat(now,dt){fight(now,dt);logs.forEach(l=>l.visible=!bossOn);
  for(const f of foes){f.visible=level!==21&&!f.userData.dead&&!bossOn&&!(shooter()&&f.userData.p%6);if(!f.visible)continue;const u=f.userData,dz=hero.position.z-f.position.z;
   u.clock=(u.clock||u.p)+dt*pace;const c=u.clock,kind=(u.p/2+level)%4;
   const off=kind===0?Math.sin(c*1.2)*1.1:kind===1?Math.asin(Math.sin(c*2))*1.05:kind===2?Math.sin(c*.8)*.7:Math.cos(c*1.8)*.9;
-  if(!u.customGLB)animateFoe(f.children[enemyType()].children[0],enemyType(),c+u.p);else{const enemyModel=f.children[enemyType()].children[0].children[0];if(enemyModel){if(u.enemyKind==='gargoyle')enemyModel.rotation.z=Math.sin(c*3)*.09;else if(u.enemyKind==='spellbook'){enemyModel.rotation.y+=dt*.8;enemyModel.position.y=.12+Math.sin(c*3)*.08;}else if(u.enemyKind==='owl')enemyModel.rotation.z=Math.sin(c*2.4)*.1;else enemyModel.rotation.y=Math.sin(c*1.3)*.12;}}f.position.x=THREE.MathUtils.clamp(u.x+off,-2.5,2.5);f.position.y=kind===2&&level%10!==4?Math.max(0,Math.sin(c*3))*.65:Math.abs(Math.sin(c*6))*.08;if(kind===3)f.position.z+=Math.sin(c*1.8)*1.7*dt*pace;f.rotation.y=dz>0?0:Math.PI;
+  if(!u.customGLB)animateFoe(f.children[enemyType()].children[0],enemyType(),c+u.p);else{const enemyModel=f.children[enemyType()].children[0].children[0];if(enemyModel){if(u.enemyKind==='gargoyle')enemyModel.rotation.z=Math.sin(c*3)*.09;else if(u.enemyKind==='wisp'){enemyModel.rotation.y+=dt*.9;enemyModel.position.y=.12+Math.sin(c*3.4)*.1;}else if(u.enemyKind==='owl')enemyModel.rotation.z=Math.sin(c*2.4)*.1;else enemyModel.rotation.y=Math.sin(c*1.3)*.12;}}f.position.x=THREE.MathUtils.clamp(u.x+off,-2.5,2.5);f.position.y=kind===2&&level%10!==4?Math.max(0,Math.sin(c*3))*.65:Math.abs(Math.sin(c*6))*.08;if(kind===3)f.position.z+=Math.sin(c*1.8)*1.7*dt*pace;f.rotation.y=dz>0?0:Math.PI;
   if(Math.abs(dz)<.6&&Math.abs(hero.position.x-f.position.x)<.75&&hero.position.y<1.15){
    if(vy<0&&hero.position.y>.35){kill(f);vy=6;}else if(now>safeUntil)hurt(now);}}
  hero.visible=now>safeUntil||Math.floor(now/100)%2===0;
