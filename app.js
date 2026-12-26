@@ -1550,8 +1550,8 @@ const themes=[
  {name:'Mazmorra de la Ciudadela',sky:['#477eaa','#b8cbd1','#f1d6a7'],fog:0xb7c4c6,ground:0x8c887d,path:0x76716a,a:0x5b594f,b:0x9b8465,hill:0x69747a,fly:0xffd58a,light:2.5,obs:[0,5,4,1],pitch:1.08,speed:2.8},
  {name:'Cripta Olvidada',sky:['#08041c','#3a1668','#a0489c'],fog:0x4a2a70,ground:0x35564a,path:0x7a6390,a:0x3d2163,b:0x6b35a0,hill:0x24124a,fly:0x7dff6a,light:1.4,obs:[1,2,3],pitch:.75,speed:3.1},
  {name:'Cumbres heladas',sky:['#3565b8','#a9d8ff','#ffffff'],fog:0xd6ecff,ground:0xeaf6ff,path:0xa9c4de,a:0xffffff,b:0x8fd0e8,hill:0xbcd9f5,fly:0xffffff,light:2.2,obs:[0,4,2],pitch:1.25,speed:3.4},
- {name:'Valle del dragón',sky:['#2a0610','#c2341f','#ffc04d'],fog:0xa04530,ground:0x4a2b2b,path:0xc47a45,a:0x8c1f18,b:0xe8641c,hill:0x3a1018,fly:0xff8a1f,light:1.8,obs:[2,4,3,0],pitch:.6,speed:3.7},
- {name:'Reino de los Elfos',sky:['#123c43','#51b58c','#e2ffd0'],fog:0x8acbb0,ground:0x3c8b65,path:0xc9b982,a:0x176b52,b:0x78d69a,hill:0x286c61,fly:0xb9ffe1,light:2.25,obs:[4,0,4,1],pitch:1.18,speed:3.2},
+ {name:'Valle del dragón helado',sky:['#315b91','#8fc8ef','#f5fcff'],fog:0xc2e0f2,ground:0xdcebf1,path:0xa9c7dc,a:0x8bbbd4,b:0xe2f5ff,hill:0x789bb9,fly:0xbceaff,light:2.35,obs:[2,4,3,0],pitch:.6,speed:3.7},
+ {name:'Reino de los Elfos · Día soleado',sky:['#4b9bdc','#9bd9f5','#fff2bd'],fog:0xd6e8c3,ground:0x57965c,path:0xd8c28b,a:0x287c4c,b:0x9edb73,hill:0x43834e,fly:0xffe58a,light:2.8,obs:[4,0,4,1],pitch:1.18,speed:3.2},
  {name:'Torre de los Hechiceros Oscuros',sky:['#100b27','#39215e','#a34ac4'],fog:0x4b3470,ground:0x39304d,path:0x76628f,a:0x32234e,b:0x7651a8,hill:0x211735,fly:0xc99aff,light:1.35,obs:[5,1,5,3],pitch:.72,speed:3.5},
  {name:'Aldea de los Duendes',sky:['#31451d','#91ad48','#f0d68a'],fog:0xa5b77a,ground:0x668044,path:0xc4a36a,a:0x456d2b,b:0x9ebc4b,hill:0x536c32,fly:0xffe77d,light:2.0,obs:[6,0,6,1],pitch:1.08,speed:3.4},
  {name:'Reino de los Muñecos de Galletita',sky:['#7c3b50','#e89a83','#ffe1a8'],fog:0xf0b8a2,ground:0xb97858,path:0xf0d3a1,a:0x9b5538,b:0xe5a66b,hill:0x9c5a55,fly:0xfff2c9,light:2.15,obs:[7,3,7,0],pitch:1.3,speed:3.6},
@@ -1736,19 +1736,61 @@ const snowGeo=new THREE.BufferGeometry();snowGeo.setAttribute('position',new THR
 const snowMat=new THREE.PointsMaterial({color:0xf4fbff,size:.075,transparent:true,opacity:.9,depthWrite:false,sizeAttenuation:true});
 const snowfall=new THREE.Points(snowGeo,snowMat);snowfall.frustumCulled=false;snowfall.visible=false;scene.add(snowfall);
 function updateSnowfall(dt){
- if(level!==3)return;
+ if(level!==3&&level!==4)return;
  const p=snowGeo.attributes.position.array;
  for(let i=0;i<snowCount;i++){const j=i*3;p[j]+=.18*Math.sin(performance.now()*.001+i)*dt;p[j+1]-=(1.8+(i%7)*.22)*dt;p[j+2]+=.35*dt;
   if(p[j+1]<-.15||p[j+2]>hero.position.z+8){p[j]=(Math.random()-.5)*13;p[j+1]=6+Math.random()*5;p[j+2]=hero.position.z-34-Math.random()*12;}}
  snowGeo.attributes.position.needsUpdate=true;snowfall.position.z=hero.position.z;
 }
 
+
+/* Hitos propios de los niveles 4 y 5: crestas glaciares y arboleda élfica. */
+function addWorldLandmarks(){
+ const dragonDistrict=themedDistricts[2],elfDistrict=themedDistricts[3];
+ if(dragonDistrict&&!dragonDistrict.userData.landmarks){
+  const iceMat=new THREE.MeshStandardMaterial({color:0xc9efff,roughness:.22,metalness:.16,transparent:true,opacity:.94});
+  const deepIce=new THREE.MeshStandardMaterial({color:0x6c9fca,roughness:.3,metalness:.12});
+  const stoneMat=new THREE.MeshStandardMaterial({color:0x526b88,roughness:.95});
+  const glowMat=new THREE.MeshStandardMaterial({color:0xb9f4ff,emissive:0x58bde8,emissiveIntensity:.7,roughness:.2});
+  for(const side of [-1,1])for(let i=0;i<5;i++){
+   const x=side*(7.4+(i%2)*1.4),z=-22-i*55;
+   const ridge=new THREE.Group();ridge.position.set(x,0,z);dragonDistrict.add(ridge);
+   for(let k=0;k<4;k++){
+    const height=5.5+(i%3)*1.1+(k%2)*1.8;
+    const peak=new THREE.Mesh(new THREE.ConeGeometry(1.65+(k%2)*.45,height,5),k%2?iceMat:deepIce);
+    peak.position.set((k-1.5)*1.15,height*.5,Math.sin(k*2)*.6);peak.rotation.z=(k-1.5)*-.09;ridge.add(peak);
+    const snowcap=new THREE.Mesh(new THREE.ConeGeometry(.68,height*.22,5),iceMat);snowcap.position.set((k-1.5)*1.15,height*.91,Math.sin(k*2)*.6);ridge.add(snowcap);
+   }
+   const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(1.8,1),stoneMat);rock.position.set(0,.6,1.2);rock.scale.set(1.7,.7,1.2);ridge.add(rock);
+   const shard=new THREE.Mesh(new THREE.OctahedronGeometry(.48,1),glowMat);shard.position.set(0,2.4,1.5);shard.scale.set(.65,1.8,.65);ridge.add(shard);
+  }
+  dragonDistrict.userData.landmarks=true;
+ }
+ if(elfDistrict&&!elfDistrict.userData.landmarks){
+  const trunk=new THREE.MeshStandardMaterial({color:0x725037,roughness:.9}),barkGold=new THREE.MeshStandardMaterial({color:0xb58a4c,roughness:.65}),leaf=new THREE.MeshStandardMaterial({color:0x318b51,roughness:.82}),leafLight=new THREE.MeshStandardMaterial({color:0x9bdc72,roughness:.75}),gold=new THREE.MeshStandardMaterial({color:0xf3d078,metalness:.42,roughness:.38}),sunGem=new THREE.MeshStandardMaterial({color:0xffe8a0,emissive:0xffbd4a,emissiveIntensity:.9});
+  for(const side of [-1,1])for(let i=0;i<5;i++){
+   const x=side*(7.2+(i%2)*1.3),z=-18-i*57,tree=new THREE.Group();tree.position.set(x,0,z);elfDistrict.add(tree);
+   const stem=new THREE.Mesh(new THREE.CylinderGeometry(.38,.72,5.8,10),trunk);stem.position.y=2.9;tree.add(stem);
+   for(let k=0;k<3;k++){const branch=new THREE.Mesh(new THREE.CylinderGeometry(.12,.24,2.8,7),barkGold);branch.position.set((k-1)*.55,3.6,.02);branch.rotation.z=(k-1)*-.48;tree.add(branch);}
+   for(const [y,r] of [[4.6,2.0],[6.0,1.65],[7.15,1.2]]){const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(r,1),kMat(leaf,leafLight));crown.position.set(0,y,0);crown.scale.set(1,.78,.85);tree.add(crown);}
+   const ring=new THREE.Mesh(new THREE.TorusGeometry(1.25,.045,8,32),gold);ring.position.set(0,5.5,.12);tree.add(ring);
+   const fruit=new THREE.Mesh(new THREE.OctahedronGeometry(.22,1),sunGem);fruit.position.set(0,5.55,.2);tree.add(fruit);
+  }
+  // Sol visible en el cielo del reino élfico, con un halo cálido.
+  const sun=new THREE.Mesh(new THREE.SphereGeometry(2.5,24,18),new THREE.MeshBasicMaterial({color:0xffe8a0,fog:false}));sun.position.set(-15,23,-72);elfDistrict.add(sun);
+  const halo=new THREE.Mesh(new THREE.TorusGeometry(3.5,.12,10,48),new THREE.MeshBasicMaterial({color:0xffd36b,transparent:true,opacity:.72,fog:false}));halo.position.copy(sun.position);elfDistrict.add(halo);
+  elfDistrict.userData.landmarks=true;
+ }
+}
+addWorldLandmarks();
+function kMat(a,b){return Math.random()<.5?a:b;}
+
 function applyTheme(){for(const c of boss.children)c.children[0]?.userData.react?.('revive');diff=Math.min(5,1+.2*Math.floor((level-1)/5));pace=Math.sqrt(diff);if(!shooter())darkWizardHits=0;for(const q of hostileSpells)removeProjectile(q.m);hostileSpells.length=0;for(const q of spells)removeProjectile(q.m);spells.length=0;for(const q of finalProjectiles)scene.remove(q.m);finalProjectiles.length=0;for(const e of fx){if(e.o.parent)e.o.parent.remove(e.o);e.o.material?.dispose();}fx.length=0;bossIntroTimer=0;bossDying=false;bossDeathTimer=0;theme=themes[Math.min(level-1,20)];
  const previousBackground=scene.background;
  scene.background=canvasTex(64,512,g=>{const q=g.createLinearGradient(0,0,0,512);theme.sky.forEach((c,i)=>q.addColorStop(i*.4,c));q.addColorStop(1,theme.sky[2]);g.fillStyle=q;g.fillRect(0,0,64,512);g.fillStyle='rgba(6,8,24,.22)';g.fillRect(0,0,64,512);});
  if(previousBackground?.isTexture)previousBackground.dispose();
- scene.fog.color.set(theme.fog);scene.fog.near=28;scene.fog.far=118;grass.color.set(0xffffff);pathMat.color.set(0xffffff);ground.material=level===1?marketSideMat:worldSurfaces[level-1].ground;path.material=level===1?marketCobble:worldSurfaces[level-1].path;if(level===3){ground.material=snowGroundMat;path.material=snowPathMat;}snowfall.visible=level===3;worldDress.forEach(({variants},i)=>variants.forEach((v,k)=>v.visible=level!==1&&k===level-1));themedDistricts.forEach((d,i)=>d.visible=level===i+2);setMarketEnvironment(level===1);leafA.color.set(theme.a);leafB.color.set(theme.b);leafC.color.set(theme.b).lerp(new THREE.Color(theme.a),.45);leafLight.color.set(theme.b).lerp(new THREE.Color(0xffffff),.35);
- props.forEach((g,i)=>{g.visible=!(level===1&&i===0);g.children.forEach((c,k)=>c.visible=k===Math.min(level-1,20));});sideWallSegments.forEach(g=>g.visible=false);path.scale.x=level===21?2.2:2.0;edgeMeshes.forEach((e,i)=>{e.position.x=(i?1:-1)*(level===21?6.68:6.35);e.visible=level!==1;});portal.visible=false;tuftMat.color.set(theme.b);hillMat.color.set(theme.hill);flyMat.color.set(theme.fly);hemi.intensity=level===1?1.32:theme.light*.78;sun.intensity=level===1?3.05:2.55;gfx.setTheme(theme.sky,theme.fly);hemi.intensity*=.7;moteMat.color.setHex(theme.fly);moteMat.opacity=level===1?.18:.52+.16*Math.sin(level*.8);
+ scene.fog.color.set(theme.fog);scene.fog.near=28;scene.fog.far=118;grass.color.set(0xffffff);pathMat.color.set(0xffffff);ground.material=level===1?marketSideMat:worldSurfaces[level-1].ground;path.material=level===1?marketCobble:worldSurfaces[level-1].path;if(level===3||level===4){ground.material=snowGroundMat;path.material=snowPathMat;}snowfall.visible=level===3||level===4;worldDress.forEach(({variants},i)=>variants.forEach((v,k)=>v.visible=level!==1&&k===level-1));themedDistricts.forEach((d,i)=>d.visible=level===i+2);setMarketEnvironment(level===1);leafA.color.set(theme.a);leafB.color.set(theme.b);leafC.color.set(theme.b).lerp(new THREE.Color(theme.a),.45);leafLight.color.set(theme.b).lerp(new THREE.Color(0xffffff),.35);
+ props.forEach((g,i)=>{g.visible=!(level===1&&i===0);g.children.forEach((c,k)=>c.visible=k===Math.min(level-1,20));});sideWallSegments.forEach(g=>g.visible=false);path.scale.x=level===21?2.2:2.0;edgeMeshes.forEach((e,i)=>{e.position.x=(i?1:-1)*(level===21?6.68:6.35);e.visible=level!==1;});portal.visible=false;tuftMat.color.set(theme.b);hillMat.color.set(theme.hill);flyMat.color.set(theme.fly);hemi.intensity=level===1?1.32:theme.light*.78;sun.intensity=level===1?3.05:level===5?3.35:2.55;gfx.setTheme(theme.sky,theme.fly);hemi.intensity*=.7;moteMat.color.setHex(theme.fly);moteMat.opacity=level===1?.18:.52+.16*Math.sin(level*.8);
  logs.forEach((g,i)=>{const t=theme.obs[i%theme.obs.length];g.userData.w=[1.3,.7,.95,.6,.95,1.1,1.2,1.0][t];obstacleVariants[i].forEach((v,k)=>v.visible=k===t);});
  const t=enemyType();build(t);if(level===1)tuneMarketPBR();shotColor=t===9?0x6dff2e:t===20?0xa77cff:0xff2bd6;hostileMat.color.setHex(shotColor);foes.forEach(f=>{f.children.forEach((c,k)=>c.visible=k===t);f.userData.hp=enemyHP(t);f.userData.shotAt=0;f.visible=true;f.userData.dead=false;});potion.visible=false;bossOn=bossDead=boss.visible=false;boss.rotation.set(0,0,0);boss.scale.setScalar(bossBaseScale());boss.children.forEach((c,k)=>c.visible=k===t);finalMinions.forEach(o=>o.m.visible=false);finalAttackAt=0;portal.visible=false;hearts();
  marketModelMotion.forEach(({holder})=>{holder.visible=level===1;});
