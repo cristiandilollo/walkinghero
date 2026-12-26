@@ -1,7 +1,7 @@
-import {loadDungeon} from './dungeon.js?v=53';
+import {loadDungeon} from './dungeon.js?v=54';
 let dungeonTick=null;
-import {loadKayKit} from './kaykit.js?v=53';
-import {createGraphics,gradeShader} from './graphics.js?v=53';
+import {loadKayKit} from './kaykit.js?v=54';
+import {createGraphics,gradeShader} from './graphics.js?v=54';
 // WalkHero 3D v1.22 — diagnóstico y carga robusta del protagonista GLB.
 // Carga resiliente de Three.js: si un CDN no responde, prueba proveedores alternativos.
 async function loadThree(){
@@ -1434,9 +1434,9 @@ function updateMarketModels(now,dt){
 }
 function pickHero(i,preview=false){
  localStorage.whHero=i;
- heroes.forEach((h,k)=>{h.g.visible=(preview||k===i)&&!(k===0&&archmageLoaded)&&!(k===1&&fireMageLoaded);h.g.position.x=preview?(k===0?-1.12:1.12):0;});
- if(archmageVisual){archmageVisual.visible=preview||i===0;archmageVisual.position.x=preview?-1.12:0;}
- if(fireMageVisual){fireMageVisual.visible=preview||i===1;fireMageVisual.position.x=preview?1.12:0;}
+ heroes.forEach((h,k)=>{h.g.visible=(preview||k===i)&&!(k===0&&archmageLoaded)&&!(k===1&&fireMageLoaded);h.g.position.x=preview?(k===0?-.7:.7):0;});
+ if(archmageVisual){archmageVisual.visible=preview||i===0;archmageVisual.position.x=preview?-.7:0;}
+ if(fireMageVisual){fireMageVisual.visible=preview||i===1;fireMageVisual.position.x=preview?.7:0;}
  ({arms,legs,cape}=heroes[i]);
 }
 pickHero(Number(localStorage.whHero)===1?1:0,true);
@@ -1705,7 +1705,11 @@ area.addEventListener('pointerdown',e=>{unlockAudio();pointer=e.pointerId;area.s
 let lives=Number(localStorage.whLives||5),safeUntil=0,lastSpell=0;
 function hearts(){$('lives').innerHTML=Array.from({length:5},(_,i)=>`<span class="life-wand ${i<lives?'is-active':'is-empty'}" aria-hidden="true">🪄</span>`).join('');$('lives').setAttribute('aria-label',`${lives} de 5 varitas de vida`);localStorage.whLives=lives;}
 function kill(f){shake=.12;f.userData.dead=true;f.visible=false;const sk=level===1&&f.children[0].children[0]?.userData.react;if(sk){sk('die');f.userData.dyingUntil=performance.now()+1400;}burst(f.position.clone().setY(.8));xp+=25;localStorage.whXp=xp;refresh();tone(500,90,.25,.2,'sawtooth');}
-function cast(){unlockAudio();const now=performance.now();if(paused||gpsMode||now-lastSpell<350)return;lastSpell=now;const m=new THREE.Mesh(spellGeo,spellMat),dir=Math.cos(hero.rotation.y)>0?1:-1;m.scale.setScalar(1+Math.min(spellPowerLevel*.07,.55));m.position.set(hero.position.x,hero.position.y+.7,hero.position.z+dir*.5);scene.add(m);glow(spellColor(),1.5,m);glow(0xffffff,.6,m);flash(m.position,spellColor(),2.2,.18,8);spells.push({m,dir,life:1});if(perk==='triple')for(const dx of [-.9,.9]){const n=m.clone();n.position.x+=dx;scene.add(n);spells.push({m:n,dir,life:1});}magic();}
+function isArcher(){return Number(localStorage.whHero)===1;}
+const arrowParts=[[new THREE.CylinderGeometry(.025,.025,.7,6),0x8a5a2e,0],[new THREE.ConeGeometry(.08,.2,6),0xdfe6ee,.43],[new THREE.BoxGeometry(.16,.015,.16),0xe4483b,-.33],[new THREE.BoxGeometry(.015,.16,.16),0xe4483b,-.33]].map(([g,color,z],i)=>{if(i<2)g.rotateX(Math.PI/2);return [g,new THREE.MeshStandardMaterial({color,roughness:.5}),z];});
+function makeArrow(dir){const a=new THREE.Group();for(const [g,m,z] of arrowParts){const p=new THREE.Mesh(g,m);p.position.z=z;a.add(p);}a.scale.setScalar(1.25);a.rotation.y=dir>0?0:Math.PI;return a;}
+function shotSound(){if(isArcher()){thud(2600,.45);tone(240,90,.1,.14,'triangle');}else{tone(1500,320,.16,.09,'sine');tone(750,160,.22,.08,'triangle',.02);thud(1400,.2);}}
+function cast(){unlockAudio();const now=performance.now();if(paused||gpsMode||now-lastSpell<350)return;lastSpell=now;const dir=Math.cos(hero.rotation.y)>0?1:-1,m=isArcher()?makeArrow(dir):new THREE.Mesh(spellGeo,spellMat);if(!isArcher())m.scale.setScalar(1+Math.min(spellPowerLevel*.07,.55));m.position.set(hero.position.x,hero.position.y+.7,hero.position.z+dir*.5);scene.add(m);if(!isArcher()){glow(spellColor(),1.5,m);glow(0xffffff,.6,m);flash(m.position,spellColor(),2.2,.18,8);}spells.push({m,dir,life:1});if(perk==='triple')for(const dx of [-.9,.9]){const n=m.clone();n.position.x+=dx;scene.add(n);spells.push({m:n,dir,life:1});}shotSound();}
 function magic(){[1047,1319,1568,2093,2637,3136].forEach((f,i)=>{tone(f,f*1.01,.45,.07,'sine',i*.04);tone(f*1.006,f*1.02,.3,.03,'triangle',i*.04+.02);});tone(400,1800,.35,.05,'triangle');}
 $('spellButton').addEventListener('pointerdown',e=>{e.preventDefault();cast();});
 addEventListener('keydown',e=>{if(e.code==='KeyF'&&!e.repeat)cast();});
@@ -1742,7 +1746,7 @@ function combat(now,dt){fight(now,dt);logs.forEach(l=>l.visible=!bossOn);
  for(let i=hostileSpells.length-1;i>=0;i--){const q=hostileSpells[i];q.life-=dt;q.m.position.addScaledVector(q.v,dt);if(q.life<=0){removeProjectile(q.m);hostileSpells.splice(i,1);continue;}if(Math.hypot(hero.position.x-q.m.position.x,hero.position.z-q.m.position.z)<.68&&Math.abs(hero.position.y+.65-q.m.position.y)<1.05&&now>lastDarkWizardHit+350){lastDarkWizardHit=now;darkWizardHits++;burst(q.m.position);flash(q.m.position,0xc28aff,1.5,.28,10);removeProjectile(q.m);hostileSpells.splice(i,1);if(darkWizardHits>=3){darkWizardHits=0;hurt(now);$('status').textContent='¡3 impactos oscuros! Perdiste 1 vida';}else{$('status').textContent='Hechizo oscuro recibido · '+darkWizardHits+'/3';tone(180,95,.2,.15,'square');}continue;}}
  if(level===21&&bossOn){for(let i=finalProjectiles.length-1;i>=0;i--){const q=finalProjectiles[i];q.life-=dt;q.m.position.addScaledVector(q.v,dt);q.m.rotation.x+=dt*3;q.m.rotation.y+=dt*2;if(q.life<=0||Math.abs(q.m.position.z-hero.position.z)>18){scene.remove(q.m);finalProjectiles.splice(i,1);continue;}if(Math.hypot(hero.position.x-q.m.position.x,hero.position.z-q.m.position.z)<.9&&Math.abs(hero.position.y+.7-q.m.position.y)<1.1&&now>safeUntil){scene.remove(q.m);finalProjectiles.splice(i,1);hurt(now);$('status').textContent='¡Impacto del mago gigante!';}}}
  for(let i=spells.length-1;i>=0;i--){const q=spells[i];q.life-=dt;q.m.position.z+=q.dir*14*dt;
-  for(let k=0;k<2;k++){const p=q.m.position.clone();p.x+=(Math.random()-.5)*.3;p.y+=(Math.random()-.5)*.3;p.z-=q.dir*k*.2;flash(p,k?0xffffff:spellColor(),.5,.22,-1);}
+  if(!q.m.isGroup)for(let k=0;k<2;k++){const p=q.m.position.clone();p.x+=(Math.random()-.5)*.3;p.y+=(Math.random()-.5)*.3;p.z-=q.dir*k*.2;flash(p,k?0xffffff:spellColor(),.5,.22,-1);}
   const f=foes.find(f=>f.visible&&!f.userData.dead&&Math.abs(f.position.z-q.m.position.z)<.6&&Math.abs(f.position.x-q.m.position.x)<.75&&(level===21||q.m.position.y<2.1));
   if(f){burst(q.m.position);flash(q.m.position,spellColor(),1.2,.3,12);f.userData.hp-=spellDamage;if(f.userData.hp<=0)kill(f);else f.children[0].children[0]?.userData.react?.('hit'),$('status').textContent='Impacto mágico · '+Math.ceil(f.userData.hp)+' impactos restantes';q.life=0;}
   else if(bossOn&&!bossDying&&bossIntroTimer<=0&&Math.abs(boss.position.z-q.m.position.z)<(level===21?1.8:.9)&&Math.abs(boss.position.x-q.m.position.x)<(level===21?4.6:1.2)){q.life=0;flash(q.m.position,spellColor(),1.8,.35,14);hitBoss(spellDamage);}
@@ -1769,7 +1773,7 @@ for(const k of [0,1])$('hero'+k).onclick=()=>{pickHero(k,true);markHero();draw()
 $('swapHero').onclick=()=>{pickHero(Number(localStorage.whHero||0)?0:1);markHero();draw();};markHero();
 $('finalReplay').onclick=()=>{localStorage.whRun3=0;localStorage.whLives=5;localStorage.whPotion=0;localStorage.whCampaignStartedAt=Date.now();localStorage.whCampaignCoinsStart=coinCount;location.reload();};
 updateSpellAppearance();applyTheme();refresh();
-function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-prev)/1000,.05);prev=now;if(bossDying)dt*=.72;else if(bossIntroTimer>0)dt*=.9; if(paused){if(archmageMixer){setArchmageMotion('idle');archmageMixer.update(dt);}if(fireMageMixer){setFireMageMotion('idle');fireMageMixer.update(dt);}if(!$('start').hidden){heroes.forEach((h,i)=>{h.g.rotation.z=Math.sin(now*.00115+i*1.7)*.012;h.cape.rotation.x=.035+Math.sin(now*.0013+i)*.018;});hero.rotation.y=Math.sin(now*.0009)*.7;camera.position.set(0,1.58,hero.position.z+5.15);camera.fov=camera.aspect<.7?62:51;camera.updateProjectionMatrix();camera.lookAt(0,1.02,hero.position.z);portal.visible=true;portal.position.set(0,.12,hero.position.z-3.4);portal.scale.setScalar(.72+.025*Math.sin(now*.0012));portal.rotation.y=Math.sin(now*.00045)*.1;for(const [i,r] of (portal.userData.runes||[]).entries()){r.material.opacity=.38+.16*Math.sin(now*.001+i);r.rotation.z+=dt*(i?-.18:.13);}for(const [i,n] of (portal.userData.energyNodes||[]).entries()){n.material.opacity=.55+.25*Math.sin(now*.002+i);n.rotation.y+=dt*(.5+i*.025);}}draw();return;}const k=(a,b)=>keys[a]||keys[b]?1:0;let ix=joy.x+k('ArrowRight','KeyD')-k('ArrowLeft','KeyA'),iy=joy.y+k('ArrowDown','KeyS')-k('ArrowUp','KeyW');const len=Math.hypot(ix,iy);if(len>1){ix/=len;iy/=len;}const moving=!bossOn||len>.12;if(archmageMixer&&Number(localStorage.whHero||0)===0){setArchmageMotion(!moving?'idle':(iy<-.55?'run':'walk'));archmageMixer.update(dt);}if(fireMageMixer){setFireMageMotion(Number(localStorage.whHero||0)===1?(moving?(iy<-.55?'run':'walk'):'idle'):'idle');fireMageMixer.update(dt);}
+function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-prev)/1000,.05);prev=now;if(bossDying)dt*=.72;else if(bossIntroTimer>0)dt*=.9; if(paused){if(archmageMixer){setArchmageMotion('idle');archmageMixer.update(dt);}if(fireMageMixer){setFireMageMotion('idle');fireMageMixer.update(dt);}if(!$('start').hidden){heroes.forEach((h,i)=>{h.g.rotation.z=Math.sin(now*.00115+i*1.7)*.012;h.cape.rotation.x=.035+Math.sin(now*.0013+i)*.018;});hero.rotation.y=Math.sin(now*.0009)*.7;camera.position.set(0,1.8,hero.position.z+5.3);camera.fov=camera.aspect<.7?62:51;camera.updateProjectionMatrix();camera.lookAt(0,.75,hero.position.z);portal.visible=true;portal.position.set(0,.12,hero.position.z-3.4);portal.scale.setScalar(.72+.025*Math.sin(now*.0012));portal.rotation.y=Math.sin(now*.00045)*.1;for(const [i,r] of (portal.userData.runes||[]).entries()){r.material.opacity=.38+.16*Math.sin(now*.001+i);r.rotation.z+=dt*(i?-.18:.13);}for(const [i,n] of (portal.userData.energyNodes||[]).entries()){n.material.opacity=.55+.25*Math.sin(now*.002+i);n.rotation.y+=dt*(.5+i*.025);}}draw();return;}const k=(a,b)=>keys[a]||keys[b]?1:0;let ix=joy.x+k('ArrowRight','KeyD')-k('ArrowLeft','KeyA'),iy=joy.y+k('ArrowDown','KeyS')-k('ArrowUp','KeyW');const len=Math.hypot(ix,iy);if(len>1){ix/=len;iy/=len;}const moving=!bossOn||len>.12;if(archmageMixer&&Number(localStorage.whHero||0)===0){setArchmageMotion(!moving?'idle':(iy<-.55?'run':'walk'));archmageMixer.update(dt);}if(fireMageMixer){setFireMageMotion(Number(localStorage.whHero||0)===1?(moving?(iy<-.55?'run':'walk'):'idle'):'idle');fireMageMixer.update(dt);}
  if(jumpY>0){vy-=16*dt;jumpY+=vy*dt;if(jumpY<=0){jumpY=0;vy=0;thud(350,.5);}}
 // Trota solo. Joystick abajo: se da vuelta (se le ve la cara) y vuelve.
  const trip=now-lastBump<700,back=iy>.35;
@@ -1810,7 +1814,7 @@ function startLook(){
  marketDistrict.visible=false;path.visible=false;sky.visible=true;forestTrees.forEach(o=>o.visible=true);distantHills.forEach(o=>o.visible=true);
  for(const o of [...foes,...coins,...logs,...props])o.visible=false;
  ground.material=new THREE.MeshStandardMaterial({color:0x6fbe4a,roughness:1});gfx.setTheme(['#2f86dd','#8fd0ff','#eaf8ff'],0xffe6a0);
- scene.fog.color.set(0xcdebff);scene.fog.near=26;scene.fog.far=110;hemi.intensity=1.5;sun.intensity=2.7;moteMat.opacity=0;
+ scene.fog.color.set(0xcdebff);scene.fog.near=26;scene.fog.far=110;hemi.intensity=.8;sun.intensity=1.6;renderer.toneMappingExposure=.82;forestTrees.forEach(o=>o.visible=false);moteMat.opacity=0;
 }
 scene.remove(portal);
 requestAnimationFrame(animate);
@@ -1820,7 +1824,7 @@ requestAnimationFrame(animate);
  await useKayKit();
  try{dungeonTick=await loadDungeon(THREE,marketDistrict,glow);applyTheme();}catch(error){console.warn('No se pudo cargar la mazmorra.',error);$('status').textContent='Escenario no cargado: '+error.message;}
  pickHero(Number(localStorage.whHero)===1?1:0,true);startLook();
- requestAnimationFrame(()=>requestAnimationFrame(()=>{const b=$('playButton');b.disabled=false;b.innerHTML='Empezar la aventura';$('loadText').textContent=archmageLoaded?'¡Todo listo!':'Listo · personaje alternativo';b.onclick=()=>{applyTheme();coins.forEach(c=>c.visible=!c.userData.taken);unlockAudio();startCampaignClock();pickHero(Number(localStorage.whHero)===1?1:0,false);portal.visible=false;$('start').hidden=true;document.body.classList.remove('start-mode');paused=false;safeUntil=performance.now()+2000;banner('Nivel '+level+' · '+theme.name);};}));
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{const b=$('playButton');b.disabled=false;b.innerHTML='Empezar la aventura';$('loadText').textContent=archmageLoaded?'¡Todo listo!':'Listo · personaje alternativo';b.onclick=()=>{renderer.toneMappingExposure=.98;$('spellButton').textContent=isArcher()?'FLECHA':'HECHIZO';applyTheme();coins.forEach(c=>c.visible=!c.userData.taken);unlockAudio();startCampaignClock();pickHero(Number(localStorage.whHero)===1?1:0,false);portal.visible=false;$('start').hidden=true;document.body.classList.remove('start-mode');paused=false;safeUntil=performance.now()+2000;banner('Nivel '+level+' · '+theme.name);};}));
 })();
 new ResizeObserver(()=>{camera.aspect=root.clientWidth/root.clientHeight;camera.updateProjectionMatrix();renderer.setSize(root.clientWidth,root.clientHeight);composer?.setSize(root.clientWidth,root.clientHeight);}).observe(root);
 
