@@ -63,6 +63,7 @@ export function makeOutdoor(THREE, scene, snow) {
   }
   let began = 0;
   return {
+    group, snow,
     show(on, scenery = true) { group.visible = on && scenery; if (flakes) flakes.visible = on; began = 0; },
     tick(now, dt, heroZ) {
       group.position.z = Math.floor(heroZ / 16) * 16;

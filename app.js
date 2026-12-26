@@ -1,10 +1,11 @@
-import {loadIceFoe} from './icefoe.js?v=62';
-import {loadYetis} from './yeti.js?v=62';
-import {makeOutdoor,forestObstacles} from './outdoor.js?v=62';
-import {loadDungeon,loadObstacles} from './dungeon.js?v=62';
+import {loadForestPack} from './forest.js?v=63';
+import {loadIceFoe} from './icefoe.js?v=63';
+import {loadYetis} from './yeti.js?v=63';
+import {makeOutdoor,forestObstacles} from './outdoor.js?v=63';
+import {loadDungeon,loadObstacles} from './dungeon.js?v=63';
 let kit=null,ally=null,outdoors={},dungeonTick=null,cryptTick=null,cryptDistrict=null;
-import {loadKayKit} from './kaykit.js?v=62';
-import {createGraphics,gradeShader} from './graphics.js?v=62';
+import {loadKayKit} from './kaykit.js?v=63';
+import {createGraphics,gradeShader} from './graphics.js?v=63';
 // WalkHero 3D v1.22 — diagnóstico y carga robusta del protagonista GLB.
 // Carga resiliente de Three.js: si un CDN no responde, prueba proveedores alternativos.
 async function loadThree(){
@@ -1288,7 +1289,7 @@ async function useKayKit(){
  try{
   kit=await loadKayKit(THREE);
   
-  const snowy=makeOutdoor(THREE,scene,true),meadow=makeOutdoor(THREE,scene,false);outdoors={3:snowy,4:snowy};for(let l=6;l<=15;l++)outdoors[l]=[9,10,13].includes(l)?snowy:meadow;forestObstacles(THREE,logs);
+  const snowy=makeOutdoor(THREE,scene,true),meadow=makeOutdoor(THREE,scene,false);outdoors={3:snowy,4:snowy};for(let l=6;l<=15;l++)outdoors[l]=[9,10,13].includes(l)?snowy:meadow;forestObstacles(THREE,logs);try{await loadForestPack(THREE,[snowy,meadow],logs);}catch(error){console.warn('Sin pack de bosque',error);}
   [['skeleton','skeleton','dwarf'],['skeleton','dwarf','goblin'],['goblin','dwarf','bandit'],['skeleton','goblin','bandit']].forEach((kinds,n)=>{const t=n+2;build(t);
    foes.forEach((f,i)=>{const kind=kinds[i%kinds.length];f.children[t].clear();f.children[t].add(kind==='skeleton'?kit.enemy(i+n):kit.foe(kind,kind==='dwarf'?1.5:1.35));});
    const big=n===0?kit.foe('dwarf',2.4):n===1?kit.boss():n===2?kit.foe('goblin',2.4):kit.enemy(1);
