@@ -90,7 +90,7 @@ body.start-mode .scene-wrap::after{background:linear-gradient(180deg,rgba(3,7,20
 @media(max-height:680px){.start-copy{margin-top:8px}.start-copy h2{font-size:clamp(30px,5vw,48px)}.start-copy p{margin-top:6px}.hero-picker{margin-bottom:5px}#start .picks .pick{min-height:64px}.start-footer{margin-top:5px}}
 
 /* Tienda entre niveles */
-#card{z-index:30;overflow-y:auto;background:radial-gradient(ellipse at 50% 20%,#34436c 0,#111a31 58%,#050914 100%);padding:calc(18px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom));}
+#card{z-index:30;overflow-y:auto;background:linear-gradient(180deg,#071020bb,#071020dd);backdrop-filter:blur(3px);padding:calc(18px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom));}
 #card h2{color:#f2d58a;font-size:clamp(23px,6vw,32px);}
 #card p{color:#d7e2f1;font-size:14px;max-width:520px;}
 .shop-panel{width:min(100%,520px);padding:14px;border:1px solid #d9bd7b88;border-radius:16px;background:#0a1225eF;box-shadow:0 12px 40px #0008;text-align:left;}
