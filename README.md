@@ -1,4 +1,4 @@
-# WalkHero 3D — versión 1.12
+# WalkHero 3D — versión 1.13
 
 ## Nuevo en 1.9
 - Dos personajes para elegir (hechicero y mago) y enemigos con aspecto más adolescente.
@@ -84,7 +84,9 @@ Si la app ya estaba agregada a la pantalla de inicio, cerrala completamente y vo
 - Ajustes de calidad para moderar el uso de GPU en móviles.
 - No se modifican controles, distancias, vidas, daño, resistencia, enemigos ni progresión.
 
-\n## Actualización 1.10 — selección de personaje y carga\n- La pantalla inicial muestra ambos personajes 3D simultáneamente para compararlos antes de elegir.\n- Al seleccionar uno se resalta su tarjeta; al iniciar, queda únicamente el personaje elegido en el centro del escenario.\n- Se sincronizaron las versiones de caché del Service Worker y las referencias CSS/JS para evitar servir archivos desactualizados.\n- Se agregó un mensaje visible si falla la carga del motor 3D o de un componente externo.\n
+
+## Actualización 1.10 — selección de personaje y carga
+- La pantalla inicial muestra ambos personajes 3D simultáneamente para compararlos antes de elegir.\n- Al seleccionar uno se resalta su tarjeta; al iniciar, queda únicamente el personaje elegido en el centro del escenario.\n- Se sincronizaron las versiones de caché del Service Worker y las referencias CSS/JS para evitar servir archivos desactualizados.\n- Se agregó un mensaje visible si falla la carga del motor 3D o de un componente externo.\n
 
 ## Actualización 1.11 — carga resiliente del motor 3D
 - Three.js intenta cargarse desde jsDelivr, Unpkg y esm.sh en caso de que el primer CDN no responda.
@@ -102,3 +104,12 @@ Si la app ya estaba agregada a la pantalla de inicio, cerrala completamente y vo
 - El nivel 21 es El Umbral del Vacío: tres magos oscuros voladores lanzan hechizos y el Gran Mago del Vacío, de tamaño colosal, arroja proyectiles. La arena es más ancha y permite desplazamiento lateral y longitudinal.
 - Al derrotar al jefe final aparece el cierre de campaña con tiempo total, monedas ganadas durante la aventura y monedas acumuladas. Se guarda un historial local de hasta 20 finalizaciones.
 - El botón «Jugar otra vez» reinicia el recorrido de campaña y conserva monedas, experiencia y registros.
+
+
+## Actualización 1.13 — portada y primer mundo renovados
+- Nueva pantalla inicial cinematográfica a pantalla completa, con portal animado en 3D, presentación de la aventura y selección clara de los dos protagonistas.
+- Se mantienen las vistas previas 3D de ambos personajes; la selección queda resaltada y el botón de entrada se habilita cuando carga el motor.
+- El nivel 1 pasa a llamarse **La Academia del Primer Portal**, con paleta nocturna azul, turquesa y dorada, torres arcanas, runas y cristales flotantes.
+- Los enemigos del primer nivel ahora son tres criaturas diferenciadas y legibles: una gargolita alada, un grimorio volador y una lechuza familiar.
+- El jefe del nivel 1 es el **Guardián del Primer Portal**, de mayor presencia visual.
+- No se modifican controles, daño, vidas, dificultad, distancias, progreso ni los otros 20 mundos.

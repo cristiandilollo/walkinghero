@@ -6,13 +6,33 @@
   <meta name="theme-color" content="#101827">
   <title>WalkHero 3D</title>
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=22">
+  <link rel="stylesheet" href="styles.css?v=23">
 </head>
-<body>
-  <div class="card" id="start"><h2>WalkHero 3D</h2><p id="loadText">Cargando…</p><p class="preview-label">PREVISUALIZÁ LOS PERSONAJES 3D</p><div class="picks" aria-label="Elegí tu personaje">
-    <button class="pick" id="hero0"><strong>HECHICERO</strong><small>Joven · magia azul</small></button>
-    <button class="pick" id="hero1"><strong>MAGO</strong><small>Veterano · magia ígnea</small></button>
-  </div><button id="playButton" disabled>Cargando…</button></div>
+<body class="start-mode">
+  <div class="card start-screen" id="start">
+    <div class="start-header">
+      <div class="brand-mark">✦</div>
+      <div class="brand-copy"><strong>WALKHERO <b>3D</b></strong><small>CRÓNICAS DEL PRIMER PORTAL</small></div>
+      <div class="campaign-pill">21 MUNDOS</div>
+    </div>
+    <section class="start-copy">
+      <span class="start-kicker">TU LEYENDA COMIENZA AQUÍ</span>
+      <h2>EL PORTAL<br><em>TE ESTÁ LLAMANDO</em></h2>
+      <p>Elegí a tu héroe. Cruzá mundos imposibles.<br>Descubrí qué se esconde detrás de la magia.</p>
+    </section>
+    <section class="hero-picker" aria-label="Selección de personaje">
+      <div class="picker-heading"><span>ELEGÍ A TU GUARDIÁN</span><small>PREVISUALIZACIÓN 3D</small></div>
+      <div class="picks">
+        <button class="pick" id="hero0" aria-label="Elegir hechicero"><span class="pick-symbol blue">✧</span><strong>HECHICERO</strong><small>Rayo arcano · magia azul</small><span class="pick-state">SELECCIONAR</span></button>
+        <button class="pick" id="hero1" aria-label="Elegir mago"><span class="pick-symbol amber">✦</span><strong>MAGO</strong><small>Fuego antiguo · magia ígnea</small><span class="pick-state">SELECCIONAR</span></button>
+      </div>
+    </section>
+    <div class="start-launch">
+      <button id="playButton" disabled><span>ENTRAR AL PORTAL</span><b>➜</b></button>
+      <p id="loadText" role="status" aria-live="polite">Conectando con el mundo mágico…</p>
+    </div>
+    <div class="start-footer"><span>21 NIVELES</span><i>✦</i><span>UN SOLO DESTINO</span><i>✦</i><span>UNA AVENTURA ÉPICA</span></div>
+  </div>
   <div class="card" id="menu" hidden><h2>Pausa</h2><button id="resume">Continuar</button><button id="swapHero">Personaje</button><button id="resetLevel">Reiniciar nivel</button><button id="resetGame">Reiniciar juego</button></div>
   <main class="app">
     <header>
@@ -51,7 +71,7 @@
   <div class="card final-card" id="finalCard" hidden><h2>¡Aventura completada!</h2><p>Derrotaste al Gran Mago del Vacío.</p><div class="final-stats"><div><small>TIEMPO TOTAL</small><strong id="finalTime">00:00:00</strong></div><div><small>MONEDAS GANADAS</small><strong id="finalCoins">0</strong></div><div><small>MONEDAS ACUMULADAS</small><strong id="finalAllCoins">0</strong></div></div><p id="finalRecord" class="record-note">Registro guardado</p><button id="finalReplay">JUGAR OTRA VEZ</button></div>
   <div class="card" id="card" hidden><h2 id="cardDone"></h2><p id="cardNext"></p><button id="cardButton">Continuar</button></div>
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
-  <script type="module" src="app.js?v=22"></script>
+  <script type="module" src="app.js?v=23"></script>
 <script>
   window.addEventListener('error', (event) => {
     const b=document.getElementById('playButton'), t=document.getElementById('loadText');
