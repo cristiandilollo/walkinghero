@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#101827">
   <title>WalkHero 3D</title>
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=29">
+  <link rel="stylesheet" href="styles.css?v=30">
 </head>
 <body class="start-mode">
   <div class="card start-screen" id="start">
@@ -71,15 +71,15 @@
   <div class="card final-card" id="finalCard" hidden><h2>¡Aventura completada!</h2><p>Derrotaste al Gran Mago del Vacío.</p><div class="final-stats"><div><small>TIEMPO TOTAL</small><strong id="finalTime">00:00:00</strong></div><div><small>MONEDAS GANADAS</small><strong id="finalCoins">0</strong></div><div><small>MONEDAS ACUMULADAS</small><strong id="finalAllCoins">0</strong></div></div><p id="finalRecord" class="record-note">Registro guardado</p><button id="finalReplay">JUGAR OTRA VEZ</button></div>
   <div class="card" id="card" hidden><h2 id="cardDone"></h2><p id="cardNext"></p><button id="cardButton">Continuar</button></div>
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-  <script type="module" src="app.js?v=29"></script>
+  <script type="module" src="app.js?v=30"></script>
 <script>
   window.addEventListener('error', (event) => {
     const b=document.getElementById('playButton'), t=document.getElementById('loadText');
     if(b && b.disabled && t) t.textContent='Error al iniciar el juego: '+(event.message||'falló un componente 3D')+'.';
   });
-  window.addEventListener('unhandledrejection', () => {
+  window.addEventListener('unhandledrejection', (event) => {
     const b=document.getElementById('playButton'), t=document.getElementById('loadText');
-    if(b && b.disabled && t) t.textContent='Falló la carga de un componente 3D. Revisá la conexión y recargá.';
+    if(b && b.disabled && t) t.textContent='Error de carga: '+(event.reason?.message||'componente 3D no disponible');
   });
 </script>
   <script>

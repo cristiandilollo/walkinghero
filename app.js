@@ -1,4 +1,4 @@
-// WalkHero 3D v1.18 — piloto PBR semirrealista del Mercado de la Ciudadela.
+// WalkHero 3D v1.20 — diagnóstico y carga robusta del protagonista GLB.
 // Carga resiliente de Three.js: si un CDN no responde, prueba proveedores alternativos.
 async function loadThree(){
  const sources=[
@@ -1164,10 +1164,18 @@ const heroes=[makeHero(0),makeHero(1)];heroes.forEach(h=>{h.g.scale.setScalar(.7
 let archmageVisual=null,archmageMixer=null,archmageActions={},archmageActionName='';
 let archmageLoaded=false,archmageLoadError=null;
 async function loadArchmageModel(){
+ const status=document.querySelector('#loadText');
  try{
-  const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');
+  if(status)status.textContent='Cargando modelo GLB del hechicero…';
+  // URL explícita del addon: evita depender de la resolución abreviada three/addons.
+  const {GLTFLoader}=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js');
   const loader=new GLTFLoader();
-  const gltf=await new Promise((resolve,reject)=>loader.load('./assets/heroes/archmage_pro.glb',resolve,undefined,reject));
+  loader.setCrossOrigin('anonymous');
+  const modelUrl=new URL('./assets/heroes/archmage_pro.glb',document.baseURI).href;
+  const gltf=await new Promise((resolve,reject)=>loader.load(modelUrl,resolve,(event)=>{
+   if(status&&event.total>0)status.textContent=`Descargando hechicero 3D… ${Math.round(event.loaded/event.total*100)}%`;
+  },reject));
+  if(!gltf.scene)throw new Error('El archivo GLB no contiene una escena principal.');
   archmageVisual=new THREE.Group();
   const model=gltf.scene;
   model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(Array.isArray(o.material))o.material.forEach(m=>{if(m.map)m.map.colorSpace=THREE.SRGBColorSpace;});else if(o.material?.map)o.material.map.colorSpace=THREE.SRGBColorSpace;}});
@@ -1177,11 +1185,15 @@ async function loadArchmageModel(){
   hero.add(archmageVisual);
   archmageMixer=new THREE.AnimationMixer(model);
   for(const clip of gltf.animations){const action=archmageMixer.clipAction(clip);archmageActions[clip.name.toLowerCase()]=action;}
-  if(archmageActions.idle){archmageActions.idle.play();archmageActionName='idle';}
+  const firstAction=archmageActions.idle||Object.values(archmageActions)[0];
+  if(firstAction){firstAction.play();archmageActionName=firstAction===archmageActions.idle?'idle':Object.keys(archmageActions)[0];}
   archmageLoaded=true;heroes[0].g.visible=false;
-  console.info('Archmage GLB cargado',gltf.animations.map(c=>c.name));
+  console.info('Archmage GLB cargado',modelUrl,gltf.animations.map(c=>c.name));
  }catch(err){
-  archmageLoadError=err;archmageLoaded=false;console.warn('No se pudo cargar Archmage GLB; se usa el personaje integrado.',err);
+  archmageLoadError=err;archmageLoaded=false;
+  const detail=err?.message||String(err)||'Error desconocido';
+  console.error('Error cargando Archmage GLB:',err);
+  if(status)status.textContent='No se pudo cargar Archmage GLB: '+detail;
  }
 }
 function setArchmageMotion(name){

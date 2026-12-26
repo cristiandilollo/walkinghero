@@ -176,3 +176,11 @@ Si la app ya estaba agregada a la pantalla de inicio, cerrala completamente y vo
 - Se mantiene la escala de personaje al 75%, la selección de héroe y las mecánicas existentes.
 - El Service Worker precarga el GLB y usa la caché `walkhero-v29`.
 - El modelo procede de Archmage de vinish.dev, licencia CC BY 4.0; ver atribución en `assets/heroes/ATTRIBUTION.txt`.
+
+
+## v1.20 — Corrección de carga del GLB
+- Se importa GLTFLoader desde la URL ESM explícita de Three.js r160.
+- Se resuelve la ruta del GLB respecto de `document.baseURI`, compatible con GitHub Pages bajo subruta.
+- Se muestra progreso de descarga y el error concreto si falla el modelo; el juego conserva el fallback.
+- Se mantiene el modelo `assets/heroes/archmage_pro.glb` y las animaciones originales.
+- Caché renovada: `walkhero-v30`.
