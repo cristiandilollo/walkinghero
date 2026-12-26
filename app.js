@@ -972,7 +972,7 @@ function tuneMarketPBR(){
 const portal=new THREE.Group(),portalMat=new THREE.MeshBasicMaterial({color:0x8ff6ff,transparent:true,opacity:.65,side:THREE.DoubleSide});
 {const st=mat(0x6a6f8c),arch=new THREE.Mesh(new THREE.TorusGeometry(3.3,.35,18,64,Math.PI),st),disc=new THREE.Mesh(new THREE.CircleGeometry(3,64,0,Math.PI),portalMat);portal.add(arch,disc);for(const x of [-3.3,3.3]){const c=new THREE.Mesh(new THREE.BoxGeometry(.8,1,.8),st);c.position.set(x,.5,0);portal.add(c);}const runeMat=new THREE.MeshBasicMaterial({color:0x9ffcff,transparent:true,opacity:.0,wireframe:true});const runeRing=new THREE.Mesh(new THREE.TorusGeometry(2.55,.035,8,64),runeMat);runeRing.position.y=1.65;portal.add(runeRing);const runeRing2=new THREE.Mesh(new THREE.TorusGeometry(2.05,.025,8,64),new THREE.MeshBasicMaterial({color:0xd7a6ff,transparent:true,opacity:.0}));runeRing2.position.y=1.65;runeRing2.rotation.x=Math.PI/2;portal.add(runeRing2);const energyNodes=[];for(let k=0;k<8;k++){const a=k*Math.PI/4,node=new THREE.Mesh(new THREE.OctahedronGeometry(.13,1),new THREE.MeshBasicMaterial({color:k%2?0xc6a0ff:0xa4ffff,transparent:true,opacity:.0}));node.position.set(Math.cos(a)*2.42,1.65+Math.sin(a)*2.42,0);node.scale.set(.8,1.4,.8);portal.add(node);energyNodes.push(node);glow(k%2?0xc6a0ff:0xa4ffff,.55,node);}portal.userData.runes=[runeRing,runeRing2];portal.userData.energyNodes=energyNodes;}portal.visible=false;scene.add(portal);
 let paused=true,composer=null;
-function levelCard(done){paused=true;release();for(const k in keys)keys[k]=false;$('banner').hidden=true;$('cardDone').textContent='¡Nivel '+done+' superado!';$('cardNext').textContent='Nivel '+level+' · '+theme.name;$('card').hidden=false;}
+function levelCard(done){paused=true;release();for(const k in keys)keys[k]=false;$('banner').hidden=true;$('cardDone').textContent='¡Nivel '+done+' superado!';$('cardNext').textContent='El mercader te espera antes del próximo mundo. Monedas disponibles: '+coinCount;$('shopPanel').hidden=false;$('cardButton').textContent='Continuar al nivel '+level;renderShop();$('card').hidden=false;}
 const sparks=[],sparkGeo=new THREE.OctahedronGeometry(.07),sparkMat=new THREE.MeshBasicMaterial({color:0xfff09a});
 function burst(p){for(let i=0;i<10;i++){const m=new THREE.Mesh(sparkGeo,sparkMat);m.position.copy(p);scene.add(m);sparks.push({m,life:.5,v:new THREE.Vector3((Math.random()-.5)*3,Math.random()*3,(Math.random()-.5)*3)});}}
 
@@ -1251,13 +1251,13 @@ async function loadMarketModel(key,file,x,y,z,targetHeight,kind){
  }catch(error){console.warn('No se pudo cargar modelo ambiental '+file,error);}
 }
 // Los cuatro GLB pasan a ser enemigos reales del nivel 1.
-const marketEnemyFiles=['gargoyle_pro.glb','spellbook_pro.glb','owl_pro.glb','merchant_pro.glb'];
+const marketEnemyFiles=['gargoyle_pro.glb','spellbook_pro.glb','owl_pro.glb'];
 async function loadMarketEnemies(){
  try{
   const {GLTFLoader}=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js');
   const loader=new GLTFLoader();loader.setCrossOrigin('anonymous');
   const templates=await Promise.all(marketEnemyFiles.map(file=>new Promise((resolve,reject)=>loader.load(new URL('./assets/heroes/'+file,document.baseURI).href,g=>resolve(g.scene),undefined,reject))));
-  const heights=[1.42,1.12,1.18,1.48];
+  const heights=[1.42,1.12,1.18];
   templates.forEach((template,index)=>{
    template.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material?.map)o.material.map.colorSpace=THREE.SRGBColorSpace;}});
    const box=new THREE.Box3().setFromObject(template),size=box.getSize(new THREE.Vector3()),scale=size.y>0?heights[index]/size.y:1;
@@ -1267,7 +1267,7 @@ async function loadMarketEnemies(){
   });
   foes.forEach((foe,i)=>{
    const index=i%templates.length,visual=templates[index].clone(true),slot=foe.children[0];
-   slot.clear();slot.add(visual);foe.userData.customGLB=true;foe.userData.enemyKind=['gargoyle','spellbook','owl','merchant'][index];
+   slot.clear();slot.add(visual);foe.userData.customGLB=true;foe.userData.enemyKind=['gargoyle','spellbook','owl'][index];
    // Diferencia visual por arquetipo sin alterar daño, vidas ni frecuencia de aparición.
    if(index===0)visual.rotation.z=-.035;
    if(index===1)visual.rotation.z=.04;
@@ -1293,6 +1293,7 @@ function pickHero(i,preview=false){
  ({arms,legs,cape}=heroes[i]);
 }
 pickHero(Number(localStorage.whHero)===1?1:0,true);
+applyShopCosmetics();
 const shadow=new THREE.Mesh(new THREE.CircleGeometry(.52,32),new THREE.MeshBasicMaterial({color:0x173c2c,transparent:true,opacity:.3}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.012;hero.add(shadow);
 
 // Monedas sobre el sendero: al acercarse se recogen y otorgan XP.
@@ -1305,6 +1306,49 @@ let spellDamage=Number(localStorage.whSpellDamage);if(!Number.isFinite(spellDama
 const spellPalette=[0x7ff9ff,0xb58aff,0xff65c8,0xffbd4a,0x83ff83,0xff6b62,0x72a9ff,0xf4f0ff];
 function spellColor(){return spellPalette[spellPowerLevel%spellPalette.length];}
 function updateSpellAppearance(){spellMat.color.setHex(spellColor());spellMat.needsUpdate=true;}
+const shopCatalog=[
+ {id:'hat_blue',type:'hat',name:'Sombrero azul',price:100,color:0x4b8cff,desc:'Un sombrero arcano azul.'},
+ {id:'hat_violet',type:'hat',name:'Sombrero violeta',price:100,color:0x9b63e8,desc:'Un sombrero arcano violeta.'},
+ {id:'wand_purple',type:'wand',name:'Vara astral',price:150,color:0xb58aff,desc:'Hechizos de energía violeta.'},
+ {id:'wand_gold',type:'wand',name:'Vara solar',price:150,color:0xffbd4a,desc:'Hechizos de energía dorada.'}
+];
+let shopOwned=[];try{shopOwned=JSON.parse(localStorage.whShopOwned||'[]');if(!Array.isArray(shopOwned))shopOwned=[];}catch{shopOwned=[];}
+let equippedHat=localStorage.whEquippedHat||'',equippedWand=localStorage.whEquippedWand||'';
+let shopHat=null;
+function makeShopHat(){
+ if(shopHat)return shopHat;
+ shopHat=new THREE.Group();
+ const brim=new THREE.Mesh(new THREE.CylinderGeometry(.28,.28,.045,32),new THREE.MeshStandardMaterial({color:0x4b8cff,roughness:.72}));
+ const crown=new THREE.Mesh(new THREE.ConeGeometry(.17,.38,32),new THREE.MeshStandardMaterial({color:0x4b8cff,roughness:.72}));
+ brim.position.y=0;crown.position.y=.2;shopHat.add(brim,crown);shopHat.position.set(0,1.83,0);shopHat.visible=false;hero.add(shopHat);return shopHat;
+}
+function applyShopCosmetics(){
+ const hat=makeShopHat(),item=shopCatalog.find(x=>x.id===equippedHat&&x.type==='hat');
+ hat.visible=!!item;
+ if(item)hat.children.forEach(mesh=>{mesh.material.color.setHex(item.color);mesh.material.needsUpdate=true;});
+ const wand=shopCatalog.find(x=>x.id===equippedWand&&x.type==='wand');
+ if(wand){spellMat.color.setHex(wand.color);spellMat.needsUpdate=true;}else updateSpellAppearance();
+}
+function renderShop(){
+ const root=$('shopItems');if(!root)return;root.innerHTML='';
+ $('shopBalance').textContent=coinCount+' monedas';
+ for(const item of shopCatalog){
+  const owned=shopOwned.includes(item.id),equipped=item.type==='hat'?equippedHat===item.id:equippedWand===item.id;
+  const row=document.createElement('div');row.className='shop-item';
+  const swatch=document.createElement('span');swatch.className='shop-swatch';swatch.style.background='#'+item.color.toString(16).padStart(6,'0');
+  const info=document.createElement('span');info.className='shop-info';info.innerHTML='<strong>'+item.name+'</strong><small>'+item.desc+'</small>';
+  const button=document.createElement('button');button.className='shop-buy';button.textContent=equipped?'EQUIPADO':owned?'EQUIPAR':item.price+' 🪙';button.disabled=equipped||(!owned&&coinCount<item.price);
+  button.addEventListener('click',()=>buyShopItem(item.id));
+  row.append(swatch,info,button);root.append(row);
+ }
+}
+function buyShopItem(id){
+ const item=shopCatalog.find(x=>x.id===id);if(!item)return;
+ if(!shopOwned.includes(id)){if(coinCount<item.price){banner('No tenés monedas suficientes');return;}coinCount-=item.price;shopOwned.push(id);localStorage.whCoins=coinCount;localStorage.whShopOwned=JSON.stringify(shopOwned);}
+ if(item.type==='hat'){equippedHat=id;localStorage.whEquippedHat=id;}else{equippedWand=id;localStorage.whEquippedWand=id;}
+ applyShopCosmetics();refresh();renderShop();tone(520,920,.22,.18,'triangle');
+}
+
 const coins=[];const coinGeo=new THREE.TorusGeometry(.18,.04,10,32);
 for(let i=0;i<18;i++){const c=new THREE.Mesh(coinGeo,gold);c.userData.h=i%3===2?2.6:.95;c.position.set((Math.random()-.5)*4.4,c.userData.h,-5-i*5.2);c.rotation.x=Math.PI/2;c.castShadow=true;c.userData.isCoin=true;scene.add(c);coins.push(c);scenery.push(c);}
 const $=id=>document.getElementById(id);function fmt(m){return m>=1000?(m/1000).toFixed(2)+' km':Math.round(m)+' m';}
@@ -1423,7 +1467,7 @@ function combat(now,dt){fight(now,dt);logs.forEach(l=>l.visible=!bossOn);
  if(level%2===0&&!potion.visible&&Number(localStorage.whPotion||0)!==level&&run%LEVEL_M>=150&&!gpsMode){potion.visible=true;potion.position.set((Math.random()-.5)*4,.55,hero.position.z-25);}
  if(potion.visible){potion.rotation.y+=dt*2;if(potion.position.z>hero.position.z+8){potion.visible=false;localStorage.whPotion=level;}
   if(lives<5&&Math.hypot(hero.position.x-potion.position.x,hero.position.z-potion.position.z)<.8&&hero.position.y<1.2){lives++;hearts();localStorage.whPotion=level;potion.visible=false;burst(potion.position);tone(400,1200,.6,.2,'triangle');$('status').textContent='¡Poción! +1 vida';}}}
-$('cardButton').onclick=()=>{$('card').hidden=true;paused=false;safeUntil=performance.now()+2000;banner(theme.name);};
+$('cardButton').onclick=()=>{$('card').hidden=true;$('shopPanel').hidden=true;paused=false;safeUntil=performance.now()+2000;banner(theme.name);};
 function openMenu(){if(paused)return;paused=true;release();for(const k in keys)keys[k]=false;$('menu').hidden=false;$('resetGame').textContent='Reiniciar juego';}
 $('menuButton').onclick=openMenu;$('resume').onclick=()=>{$('menu').hidden=true;paused=false;safeUntil=performance.now()+1500;};
 $('resetLevel').onclick=()=>{localStorage.whRun3=(level-1)*LEVEL_M;localStorage.whLives=5;location.reload();};
