@@ -1,4 +1,4 @@
-# WalkHero 3D — versión 1.2
+# WalkHero 3D — versión 1.5
 
 ## Nuevo en 1.0
 - Resplandor, más detalle en personajes, jefe más chico, decorado por mundo, portal y pantalla entre niveles.
@@ -52,3 +52,22 @@ Si la app ya estaba agregada a la pantalla de inicio, cerrala completamente y vo
 - Las vidas se muestran como varitas mágicas.
 - Ritual de aparición del jefe con portal, runas, pulsos de luz y audio; secuencia de derrota con encogimiento, partículas y transición al siguiente nivel.
 - 4D: la PWA sigue siendo un juego 3D; se pueden simular efectos de dimensión/tiempo, pero no una cuarta dimensión espacial real ni efectos físicos externos.
+
+
+## Actualización 1.4 — ocho mundos temáticos
+- Se amplía la aventura de 4 a 8 niveles temáticos: Bosque encantado, Pantano embrujado, Cumbres heladas, Valle del dragón, Reino de los Elfos, Torre de los Hechiceros Oscuros, Aldea de los Duendes y Reino de los Muñecos de Galletita.
+- Cada mundo nuevo incorpora enemigos visualmente diferenciados, decoración, paleta ambiental y jefe final propio.
+- En el nivel 6, los hechiceros oscuros lanzan proyectiles mágicos que se pueden esquivar. Cada 3 impactos recibidos se pierde 1 vida; el contador vuelve a cero.
+- Se conserva la longitud de 300 m por nivel, los controles, el sistema de vidas, la progresión de daño mágico y la escala de resistencia de enemigos/jefes existente.
+- Los ocho mundos se recorren en ciclo; la aventura continúa después del nivel 8.
+
+
+## Actualización 1.5 — capa 3D inmersiva
+- Iluminación de acabado cinematográfico con bloom moderado y viñeta sutil, manteniendo el estilo anime/toon.
+- Capa de motas luminosas ambientales con profundidad y movimiento, adaptada a la paleta de cada mundo.
+- Portales de jefe con nodos de energía orbitales, anillos rúnicos y pulsación de luz reforzada.
+- Cámara con parallax suave según el movimiento, ajuste dinámico de campo visual y acercamiento cinematográfico durante la aparición/derrota del jefe.
+- Leve dilatación temporal durante la secuencia de derrota del jefe.
+- Audio con paneo estéreo según la posición lateral del héroe. Vibración háptica opcional cuando el navegador/dispositivo la admite; Safari iOS puede no ofrecerla.
+- Ajustes de calidad para moderar el uso de GPU en móviles.
+- No se modifican controles, distancias, vidas, daño, resistencia, enemigos ni progresión.
