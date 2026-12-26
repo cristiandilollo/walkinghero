@@ -33,3 +33,14 @@
 #start .picks .pick small{font-size:10px;color:#d3d9e7}
 #start .picks .pick.on{opacity:1;background:#3a2f12ed;border-color:#f0d58a;box-shadow:0 0 18px #f0d58a66}
 #start #playButton{min-width:190px;margin-bottom:8px}
+
+/* v1.12 — cierre de campaña */
+.final-card{background:radial-gradient(ellipse at 50% 35%,#30265e 0,#101326 52%,#05070f 100%);z-index:20}
+.final-card h2{font-size:clamp(28px,7vw,48px);color:#f2d58a;text-shadow:0 0 22px #a98cff88}
+.final-card p{font-size:16px;color:#d7dced}
+.final-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;width:min(620px,100%);margin:10px 0}
+.final-stats div{padding:14px 8px;background:#ffffff0c;border:1px solid #c9b47766;border-radius:10px}
+.final-stats small{display:block;font-size:9px;letter-spacing:1px;color:#b9bdd0}
+.final-stats strong{display:block;font-size:clamp(18px,4vw,28px);margin-top:7px;color:#fff0c2}
+.final-card .record-note{font-size:12px;color:#a8e4ce}
+@media(max-width:420px){.final-stats{gap:5px}.final-stats div{padding:11px 4px}.final-stats small{font-size:8px}}

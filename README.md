@@ -1,4 +1,4 @@
-# WalkHero 3D — versión 1.9
+# WalkHero 3D — versión 1.12
 
 ## Nuevo en 1.9
 - Dos personajes para elegir (hechicero y mago) y enemigos con aspecto más adolescente.
@@ -91,3 +91,14 @@ Si la app ya estaba agregada a la pantalla de inicio, cerrala completamente y vo
 - La pantalla de inicio informa qué proveedor está intentando y muestra un error más claro si no logra conectar.
 - Se actualizó la caché del Service Worker para evitar reutilizar los archivos anteriores.
 - No se modifican personajes, controles, niveles ni mecánicas.
+
+
+## Actualización 1.12 — campaña de 21 niveles
+- Los dos protagonistas se reducen al 75% de su altura anterior, tanto en la selección como durante la aventura.
+- Se rediseñan los enemigos del Bosque Encantado con criaturas pequeñas, legibles y de fantasía amable.
+- Se rediseñan los guardianes élficos con siluetas altas, estilizadas y armaduras ornamentales.
+- La campaña ahora tiene 20 niveles temáticos y un nivel 21 final. Se agregan diez mundos originales: Jardines del Reloj de Cobre, Biblioteca Sumergida, Islas Flotantes, Carnaval de la Luna, Dunas de Cristal Ámbar, Ciudad de los Engranajes, Reino Coralino, Archipiélago del Vendaval, Laberinto de los Espejos y Ciudadela de la Lluvia Estelar.
+- Cada mundo nuevo incorpora enemigos originales, jefe y decoración propios. La fantasía combina aventura de cuento, magia escolar, criaturas fantásticas y humor visual, sin reproducir personajes de obras existentes.
+- El nivel 21 es El Umbral del Vacío: tres magos oscuros voladores lanzan hechizos y el Gran Mago del Vacío, de tamaño colosal, arroja proyectiles. La arena es más ancha y permite desplazamiento lateral y longitudinal.
+- Al derrotar al jefe final aparece el cierre de campaña con tiempo total, monedas ganadas durante la aventura y monedas acumuladas. Se guarda un historial local de hasta 20 finalizaciones.
+- El botón «Jugar otra vez» reinicia el recorrido de campaña y conserva monedas, experiencia y registros.
