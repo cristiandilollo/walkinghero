@@ -93,7 +93,6 @@ const portal=new THREE.Group(),portalMat=new THREE.MeshBasicMaterial({color:0x8f
 {const st=mat(0x6a6f8c),arch=new THREE.Mesh(new THREE.TorusGeometry(3.3,.35,14,48,Math.PI),st),disc=new THREE.Mesh(new THREE.CircleGeometry(3,48,0,Math.PI),portalMat);portal.add(arch,disc);for(const x of [-3.3,3.3]){const c=new THREE.Mesh(new THREE.BoxGeometry(.8,1,.8),st);c.position.set(x,.5,0);portal.add(c);}}portal.visible=false;scene.add(portal);
 let paused=false,composer=null;
 function levelCard(done){paused=true;release();for(const k in keys)keys[k]=false;$('banner').hidden=true;$('cardDone').textContent='¡Nivel '+done+' superado!';$('cardNext').textContent='Nivel '+level+' · '+theme.name;$('card').hidden=false;}
-$('cardButton').onclick=()=>{$('card').hidden=true;paused=false;safeUntil=performance.now()+2000;banner(theme.name);};
 const sparks=[],sparkGeo=new THREE.OctahedronGeometry(.07),sparkMat=new THREE.MeshBasicMaterial({color:0xfff09a});
 function burst(p){for(let i=0;i<10;i++){const m=new THREE.Mesh(sparkGeo,sparkMat);m.position.copy(p);scene.add(m);sparks.push({m,life:.5,v:new THREE.Vector3((Math.random()-.5)*3,Math.random()*3,(Math.random()-.5)*3)});}}
 
@@ -208,6 +207,7 @@ function combat(now,dt){fight(now,dt);logs.forEach(l=>l.visible=!bossOn);
  if(level%2===0&&!potion.visible&&Number(localStorage.whPotion||0)!==level&&run%LEVEL_M>=150&&!gpsMode){potion.visible=true;potion.position.set((Math.random()-.5)*4,.55,hero.position.z-25);}
  if(potion.visible){potion.rotation.y+=dt*2;if(potion.position.z>hero.position.z+8){potion.visible=false;localStorage.whPotion=level;}
   if(lives<5&&Math.hypot(hero.position.x-potion.position.x,hero.position.z-potion.position.z)<.8&&hero.position.y<1.2){lives++;hearts();localStorage.whPotion=level;potion.visible=false;burst(potion.position);tone(400,1200,.6,.2,'triangle');$('status').textContent='¡Poción! +1 vida';}}}
+$('cardButton').onclick=()=>{$('card').hidden=true;paused=false;safeUntil=performance.now()+2000;banner(theme.name);};
 applyTheme();refresh();
 function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-prev)/1000,.05);prev=now;if(paused){draw();return;}const k=(a,b)=>keys[a]||keys[b]?1:0;let ix=joy.x+k('ArrowRight','KeyD')-k('ArrowLeft','KeyA'),iy=joy.y+k('ArrowDown','KeyS')-k('ArrowUp','KeyW');const len=Math.hypot(ix,iy);if(len>1){ix/=len;iy/=len;}const moving=!bossOn||len>.12;
  if(jumpY>0){vy-=16*dt;jumpY+=vy*dt;if(jumpY<=0){jumpY=0;vy=0;thud(350,.5);}}
