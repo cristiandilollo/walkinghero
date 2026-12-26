@@ -1,4 +1,4 @@
-# WalkHero 3D — versión 1.13
+# WalkHero 3D — versión 1.14
 
 ## Nuevo en 1.9
 - Dos personajes para elegir (hechicero y mago) y enemigos con aspecto más adolescente.
@@ -113,3 +113,12 @@ Si la app ya estaba agregada a la pantalla de inicio, cerrala completamente y vo
 - Los enemigos del primer nivel ahora son tres criaturas diferenciadas y legibles: una gargolita alada, un grimorio volador y una lechuza familiar.
 - El jefe del nivel 1 es el **Guardián del Primer Portal**, de mayor presencia visual.
 - No se modifican controles, daño, vidas, dificultad, distancias, progreso ni los otros 20 mundos.
+
+
+## Actualización 1.14 — criaturas del primer mundo en alta definición
+- Se reconstruyen los tres enemigos de La Academia del Primer Portal con geometría más suave y mayor detalle: gargolita de piedra pulida, grimorio encantado y lechuza familiar.
+- La gargolita incorpora ojos expresivos con iris y reflejos, placas talladas, alas con nervaduras, garras y núcleo rúnico.
+- El grimorio incorpora encuadernación repujada, cantos metálicos, páginas visibles, ojos expresivos y alas de pergamino.
+- La lechuza incorpora plumaje por capas, máscara facial, ojos de cristal, pico, cola y detalles en el pecho.
+- Se mejora la definición de las geometrías y se suavizan los contornos para una lectura visual más limpia en móvil. No se modifican las mecánicas, tamaños de colisión ni dificultad.
+- Se actualiza la caché de la PWA a `walkhero-v24`.

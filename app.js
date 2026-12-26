@@ -168,37 +168,149 @@ function makeForestSprite(){
  outline(g,.022);g.scale.setScalar(.78);return g;
 }
 function makeAcademyCreature(variant=0,guardian=false){
- const g=new THREE.Group(),stone=mat(guardian?0x34445f:variant===0?0x53677c:variant===1?0x493b69:0x4a6e75),light=mat(guardian?0x7898b8:variant===0?0x91acc0:variant===1?0xc58a57:0x86b9a8),golden=mat(0xe6c477),skin=mat(variant===2?0xd6e6d0:0xd5c9b7),dark=mat(0x20263b),eye=new THREE.MeshBasicMaterial({color:guardian?0x7ef6ff:variant===1?0xffcc71:0x8bfff0}),wingMat=mat(guardian?0x536e9d:variant===0?0x829bb7:variant===1?0x8b6eb1:0x9fc1b0);
- const put=(p,geo,m,x,y,z,rz=0,sc=null)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.rotation.z=rz;if(sc)o.scale.set(...sc);o.castShadow=true;p.add(o);return o;};
- const S=r=>new THREE.SphereGeometry(r,20,14),C=(r,h,n=7)=>new THREE.ConeGeometry(r,h,n),Y=(a,b,h)=>new THREE.CylinderGeometry(a,b,h,10);
+ const g=new THREE.Group();
+ const S=(r,w=32,h=24)=>new THREE.SphereGeometry(r,w,h);
+ const C=(r,h,n=16)=>new THREE.ConeGeometry(r,h,n);
+ const Y=(a,b,h,n=18)=>new THREE.CylinderGeometry(a,b,h,n,1);
+ const put=(p,geo,m,x,y,z,rz=0,sc=null,detail=false)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.rotation.z=rz;if(sc)o.scale.set(...sc);o.castShadow=true;o.receiveShadow=true;if(detail)o.userData.noInk=true;p.add(o);return o;};
+ const rod=(p,a,b,r,m)=>{const d=new THREE.Vector3().subVectors(b,a),o=new THREE.Mesh(new THREE.CylinderGeometry(r*.72,r,d.length(),8),m);o.position.copy(a).add(b).multiplyScalar(.5);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());o.castShadow=true;o.userData.noInk=true;p.add(o);return o;};
+ const glow=c=>new THREE.MeshBasicMaterial({color:c});
+ const gold=mat(0xe6c477),goldLight=mat(0xffe7a0),dark=mat(0x263047),white=mat(0xfff3dc);
  if(guardian){
-  put(g,Y(.58,.78,1.65),stone,0,1.25,0,0,[1,1,.78]);put(g,Y(.43,.55,.16),golden,0,.48,.02);
-  put(g,S(.48),skin,0,2.35,.05,0,[1,.94,.8]);put(g,C(.62,.82,7),stone,0,2.9,-.08);
-  for(const d of [-1,1]){put(g,C(.16,.5,5),golden,d*.43,2.63,-.02,-d*.42);put(g,S(.11),eye,d*.19,2.38,.42,0,[1.2,.6,.5]);put(g,Y(.18,.22,.62),light,d*.86,1.63,0,-d*.18);put(g,S(.22),stone,d*1.08,1.27,.05);put(g,Y(.16,.19,.58),dark,d*.31,.3,0);put(g,S(.16),golden,d*.31,.08,.05);}
-  put(g,new THREE.TorusGeometry(.5,.075,8,28),golden,0,1.72,.38);put(g,new THREE.OctahedronGeometry(.25,1),eye,0,1.72,.49);
-  const shape=new THREE.Shape();shape.moveTo(0,0);shape.lineTo(.65,.3);shape.lineTo(1.05,1.12);shape.lineTo(.55,.92);shape.lineTo(.25,1.28);shape.lineTo(0,.48);shape.lineTo(0,0);const wingGeo=new THREE.ShapeGeometry(shape);
-  for(const d of [-1,1])put(g,wingGeo,wingMat,d*.47,1.15,-.32,0,[d*1.05,1.05,1]);
-  put(g,Y(.035,.055,1.8),golden,.9,1.18,0,-.13);put(g,new THREE.OctahedronGeometry(.28),eye,1.04,2.12,.04);
- }else if(variant===0){
-  // Gargolita de pizarra: cuerpo compacto, alas plegadas y cuernos cortos.
-  put(g,S(.42),stone,0,.72,0,0,[1.05,1.18,.82]);put(g,S(.31),light,0,1.32,.06,0,[1,.94,.78]);put(g,S(.24),skin,0,1.25,.28,0,[1.1,.8,.45]);
-  for(const d of [-1,1]){put(g,C(.13,.38,5),stone,d*.22,1.66,-.03,-d*.38);put(g,S(.058),eye,d*.105,1.36,.285);put(g,Y(.1,.13,.38),stone,d*.25,.28,0,-d*.12);put(g,C(.09,.16,4),golden,d*.25,.08,.12,Math.PI);}
-  const shape=new THREE.Shape();shape.moveTo(0,0);shape.lineTo(.42,.2);shape.lineTo(.68,.76);shape.lineTo(.3,.58);shape.lineTo(0,.95);shape.lineTo(0,0);const geo=new THREE.ShapeGeometry(shape);
-  for(const d of [-1,1])put(g,geo,wingMat,d*.32,.68,-.27,0,[d*.9,.82,1]);
-  put(g,new THREE.TorusGeometry(.3,.045,7,20),golden,0,.56,.08,0,[1,.78,1]);put(g,C(.12,.3,5),light,0,.38,-.34,Math.PI/2);
- }else if(variant===1){
-  // Grimorio alado: libro encantado, páginas claras, ojos cálidos y alas de papel.
-  put(g,new THREE.BoxGeometry(.82,1.05,.22),stone,0,.86,0,0,[1,1,1]);put(g,new THREE.BoxGeometry(.69,.91,.055),skin,0,.87,.145);put(g,new THREE.BoxGeometry(.08,1.05,.24),golden,-.38,.86,.02);
-  put(g,new THREE.SphereGeometry(.065,12,10),eye,-.15,.92,.19);put(g,new THREE.SphereGeometry(.065,12,10),eye,.15,.92,.19);put(g,new THREE.BoxGeometry(.19,.025,.02),dark,0,.68,.19);
-  for(const d of [-1,1]){for(let k=0;k<3;k++)put(g,C(.12,.48,4),wingMat,d*(.5+k*.08),1.02+k*.12,-.08,-d*.6,[.7,1,.25]);put(g,C(.07,.19,5),golden,d*.21,.22,.04,Math.PI);}
-  put(g,new THREE.TorusGeometry(.55,.022,6,24),eye,0,.9,-.2,Math.PI/2);
- }else{
-  // Lechuza de biblioteca: silueta redondeada, máscara facial y plumas en abanico.
-  put(g,S(.43),light,0,.83,0,0,[1.05,1.2,.78]);put(g,S(.31),skin,0,1.34,.07,0,[1,.9,.7]);put(g,S(.245),golden,0,1.33,.2,0,[1.1,.76,.3]);
-  for(const d of [-1,1]){put(g,C(.12,.38,5),light,d*.2,1.68,-.03,-d*.28);put(g,S(.085),eye,d*.105,1.37,.42);put(g,S(.027),dark,d*.105,1.37,.455);put(g,S(.23),wingMat,d*.38,.82,-.03,-d*.25,[.6,1.35,.42]);put(g,C(.045,.18,5),golden,d*.17,.16,.08,Math.PI);}
-  put(g,C(.09,.16,5),golden,0,1.12,.46,Math.PI);put(g,new THREE.TorusGeometry(.28,.03,6,22),golden,0,.56,.1,0,[1,.72,1]);
+  const armor=mat(0x344a70),silver=mat(0x7898bd),face=mat(0xd9c9b2),energy=glow(0x85f7ff);
+  put(g,Y(.66,.82,1.65,28),armor,0,1.2,0,0,[1,1,.82]);
+  put(g,Y(.72,.72,.16,28),gold,0,.47,.02);
+  put(g,S(.5),face,0,2.35,.04,0,[1,.95,.82]);
+  put(g,C(.58,.86,9),armor,0,2.92,-.1);
+  for(const d of [-1,1]){
+   put(g,C(.14,.46,8),gold,d*.43,2.65,-.02,-d*.42);
+   put(g,S(.13),energy,d*.19,2.38,.45,0,[1.15,.72,.5],true);
+   put(g,S(.045),dark,d*.19,2.38,.49,0,[1,.8,.6],true);
+   put(g,Y(.18,.22,.68,18),silver,d*.88,1.62,0,-d*.18);
+   put(g,S(.22),armor,d*1.08,1.25,.04);
+   put(g,Y(.16,.2,.58,16),dark,d*.31,.3,0);
+   put(g,S(.16),gold,d*.31,.08,.05);
+  }
+  put(g,new THREE.TorusGeometry(.52,.075,10,40),gold,0,1.72,.39);
+  put(g,new THREE.OctahedronGeometry(.27,1),energy,0,1.72,.48,0,[1,1,1],true);
+  const wing=new THREE.Shape();wing.moveTo(0,0);wing.lineTo(.34,.24);wing.lineTo(.82,.96);wing.lineTo(.64,.59);wing.lineTo(1.05,.3);wing.lineTo(.56,.36);wing.lineTo(.25,-.12);wing.lineTo(0,0);
+  const wg=new THREE.ShapeGeometry(wing);const wm=mat(0x536e9d);wm.side=THREE.DoubleSide;
+  for(const d of [-1,1])put(g,wg,wm,d*.45,1.12,-.35,0,[d*1.05,1.05,1]);
+  put(g,Y(.035,.055,1.8,10),gold,.9,1.18,0,-.13);put(g,new THREE.OctahedronGeometry(.28,1),energy,1.04,2.12,.04,0,[1,1,1],true);
+  outline(g,.022);return g;
  }
- outline(g,guardian?.028:.022);return g;
+ if(variant===0){
+  // GARGOLITA: pequeño guardián de piedra pulida, ojos expresivos y alas con nervaduras.
+  const stone=mat(0x526c86),stoneLight=mat(0x91b4cf),pale=mat(0xd8e7e9),wing=mat(0x789bb8),wingLight=mat(0xb5d5e8),eye=glow(0x53e8ef),iris=mat(0x167a96),claw=mat(0xf1d08a),rune=glow(0x82f7ff);
+  const wm=wing.clone();wm.side=THREE.DoubleSide;const w2=wingLight.clone();w2.side=THREE.DoubleSide;
+  const shape=new THREE.Shape();shape.moveTo(0,0);shape.lineTo(.18,.34);shape.lineTo(.54,.78);shape.lineTo(.88,1.02);shape.lineTo(.77,.61);shape.lineTo(1.02,.3);shape.lineTo(.62,.39);shape.lineTo(.3,-.12);shape.lineTo(0,0);
+  const wingGeo=new THREE.ShapeGeometry(shape);
+  for(const d of [-1,1]){
+   put(g,wingGeo,wm,d*.27,.76,-.34,0,[d*.92,.82,1]);
+   // nervaduras y plumas superpuestas dan volumen sin recargar la silueta
+   rod(g,new THREE.Vector3(d*.3,.83,-.29),new THREE.Vector3(d*.88,1.55,-.29),.018,gold);
+   for(let k=0;k<3;k++)put(g,S(.105),w2,d*(.48+k*.15),.91+k*.14,-.27, d*.35,[.72,1.75,.25],true);
+   put(g,S(.19),stoneLight,d*.48,1.28,-.01,0,[1.25,.75,.8]);
+   put(g,Y(.105,.13,.39,16),stone,d*.25,.31,.02,-d*.1);
+   put(g,S(.12),stoneLight,d*.25,.13,.11,0,[1.2,.7,1]);
+   put(g,C(.07,.18,10),claw,d*.25,.045,.2,Math.PI, [1,1.2,1]);
+   put(g,S(.19),stoneLight,d*.39,1.05,.05,0,[1.2,.9,.95]);
+  }
+  put(g,S(.4),stone,0,.72,0,0,[1.02,1.12,.83]);
+  put(g,Y(.34,.39,.18,24),gold,0,.65,.27);
+  put(g,S(.37),stoneLight,0,1.35,.08,0,[1,.98,.8]);
+  put(g,S(.275),pale,0,1.32,.27,0,[1.08,.82,.38]);
+  // ojos con iris, pupila y reflejo para evitar una cara plana
+  for(const d of [-1,1]){
+   put(g,S(.105),white,d*.112,1.39,.51,0,[1.12,1,.48],true);
+   put(g,S(.071),eye,d*.112,1.39,.55,0,[1,1,.48],true);
+   put(g,S(.037),iris,d*.112,1.39,.579,0,[1,1,.5],true);
+   put(g,S(.018),white,d*.095,1.422,.598,0,[1,1,.5],true);
+   put(g,C(.105,.26,12),stone,d*.225,1.68,-.02,-d*.46);
+   put(g,S(.055),gold,d*.225,1.57,.08,0,[1,.7,1],true);
+   put(g,Y(.115,.13,.42,16),stone,d*.27,.26,0,-d*.09);
+   put(g,C(.09,.17,8),claw,d*.27,.035,.14,Math.PI);
+  }
+  put(g,C(.075,.15,8),gold,0,1.18,.53,Math.PI/2);
+  put(g,new THREE.TorusGeometry(.095,.014,7,22,Math.PI),dark,0,1.12,.535,Math.PI);
+  put(g,new THREE.TorusGeometry(.32,.034,8,32),gold,0,.75,.31);
+  put(g,new THREE.OctahedronGeometry(.13,1),rune,0,.75,.37,0,[1,1.25,.55],true);
+  // pequeñas placas de hombro y grebas de piedra tallada
+  for(const d of [-1,1]){
+   put(g,S(.2),stone,d*.42,1.04,-.01,0,[1.2,.8,.9]);
+   put(g,S(.13),gold,d*.25,.3,.15,0,[1,.8,.5],true);
+  }
+  for(let k=0;k<3;k++)put(g,S(.045),goldLight,(k-1)*.12,.94,.345,0,[1,.6,.35],true);
+  // pequeñas marcas rúnicas en los bordes de las alas
+  for(const d of [-1,1])for(let k=0;k<2;k++)put(g,new THREE.OctahedronGeometry(.045,0),rune,d*(.57+k*.14),1.12+k*.19,-.23,0,[1,1.5,.5],true);
+  outline(g,.014);
+ }else if(variant===1){
+  // GRIMORIO: libro encantado con encuadernación repujada, páginas y alas de papel.
+  const cover=mat(0x49345f),coverLight=mat(0x76558f),pages=mat(0xffedc9),pageShade=mat(0xb99b70),ink=mat(0x493a50),wing=mat(0xe8d8ad),eye=glow(0x8cf5d6),eyeDark=mat(0x216d69),ribbon=mat(0xb74459);
+  const wm=wing.clone();wm.side=THREE.DoubleSide;
+  put(g,new THREE.BoxGeometry(.91,1.12,.2),cover,0,.9,-.02);
+  put(g,new THREE.BoxGeometry(.77,.99,.14),pages,0,.9,.105);
+  put(g,new THREE.BoxGeometry(.11,1.13,.22),gold,-.4,.9,.02);
+  put(g,new THREE.BoxGeometry(.86,1.08,.045),gold,0,.9,.135);
+  put(g,new THREE.BoxGeometry(.79,1.01,.055),coverLight,0,.9,.166);
+  put(g,new THREE.BoxGeometry(.72,.93,.035),cover,0,.9,.2);
+  // cantos metálicos y líneas de hojas visibles en los laterales
+  for(const d of [-1,1])for(const y of [.43,1.36])put(g,new THREE.BoxGeometry(.13,.12,.045),gold,d*.37,y,.225,0,[1,1,.8],true);
+  for(let k=0;k<5;k++)put(g,new THREE.BoxGeometry(.68,.012,.012),pageShade,0,.51+k*.055,.19,0,[1,1,1],true);
+  // ojos grandes con expresión curiosa
+  for(const d of [-1,1]){
+   put(g,S(.115),pages,d*.16,1.03,.246,0,[1.08,1,.35],true);
+   put(g,S(.078),eye,d*.16,1.03,.265,0,[1,1,.4],true);
+   put(g,S(.041),eyeDark,d*.16,1.03,.288,0,[1,1,.4],true);
+   put(g,S(.021),white,d*.14,1.064,.304,0,[1,1,.4],true);
+   put(g,new THREE.BoxGeometry(.15,.025,.02),ink,d*.16,1.19,.255,-d*.18, null,true);
+  }
+  put(g,new THREE.TorusGeometry(.14,.025,8,30),gold,0,.72,.245);
+  put(g,new THREE.OctahedronGeometry(.105,1),eye,0,.72,.275,0,[1,1.25,.6],true);
+  // alas de pergamino con plumas escalonadas
+  const wingShape=new THREE.Shape();wingShape.moveTo(0,0);wingShape.lineTo(.18,.2);wingShape.lineTo(.54,.68);wingShape.lineTo(.88,.86);wingShape.lineTo(.72,.48);wingShape.lineTo(.94,.12);wingShape.lineTo(.48,.28);wingShape.lineTo(.16,-.08);wingShape.lineTo(0,0);
+  const wg=new THREE.ShapeGeometry(wingShape);
+  for(const d of [-1,1]){
+   put(g,wg,wm,d*.43,.98,-.1,0,[d*.9,.82,1]);
+   for(let k=0;k<3;k++)put(g,C(.075,.32,5),wing,d*(.55+k*.1),.96+k*.13,-.06,-d*.55,[.7,1,.22],true);
+   put(g,S(.12),gold,d*.48,.94,-.05,0,[1,.8,.5],true);
+  }
+  // cinta marcadora y pequeños herrajes del lomo
+  put(g,new THREE.BoxGeometry(.12,.36,.045),ribbon,.28,.38,.19,.12);
+  put(g,C(.055,.2,8),gold,.28,.19,.2,Math.PI);
+  put(g,new THREE.TorusGeometry(.42,.018,6,28),eye,0,.9,-.18,Math.PI/2, null,true);
+  for(let k=0;k<3;k++)put(g,new THREE.OctahedronGeometry(.045),goldLight,Math.cos(k*2.1)*.49,1.48+Math.sin(k*2.1)*.13,.02,0,[1,1.4,.7],true);
+  outline(g,.013);
+ }else{
+  // LECHUZA: familiar nocturna de plumaje suave, máscara facial y ojos de cristal.
+  const feather=mat(0x5c506f),featherLight=mat(0x9387a9),cream=mat(0xf2dfbf),cream2=mat(0xd9c4a2),amber=mat(0xffbd5b),iris=mat(0x8d4f28),pupil=mat(0x211b29),wing=mat(0x51435f),beak=mat(0xe69b48);
+  put(g,S(.43),feather,0,.78,0,0,[1.05,1.16,.82]);
+  put(g,S(.34),featherLight,0,1.34,.03,0,[1,.95,.78]);
+  put(g,S(.285),cream,0,1.34,.23,0,[1.05,.9,.4]);
+  // dos discos faciales, aros de plumas y ojos de gran tamaño
+  for(const d of [-1,1]){
+   put(g,new THREE.TorusGeometry(.145,.027,8,28),cream2,d*.135,1.37,.42,0,[1,.95,.75]);
+   put(g,S(.108),amber,d*.135,1.37,.435,0,[1,1,.42]);
+   put(g,S(.073),iris,d*.135,1.37,.468,0,[1,1,.42]);
+   put(g,S(.039),pupil,d*.135,1.37,.493,0,[1,1,.42],true);
+   put(g,S(.022),white,d*.112,1.405,.511,0,[1,1,.4],true);
+   put(g,S(.25),wing,d*.37,.79,-.04,-d*.22,[.63,1.3,.5]);
+   // plumas superpuestas en las alas
+   for(let k=0;k<3;k++)put(g,S(.105),featherLight,d*(.38+k*.075),.62+k*.16,.12,-d*.18,[.62,1.35,.42],true);
+   put(g,C(.13,.28,10),feather,d*.22,1.68,-.03,-d*.28);
+   put(g,C(.045,.16,8),amber,d*.17,.2,.1,Math.PI);
+  }
+  put(g,C(.105,.2,8),beak,0,1.17,.48,Math.PI);
+  put(g,new THREE.TorusGeometry(.31,.034,8,30),gold,0,.55,.2,0,[1,.72,1]);
+  put(g,S(.16),cream2,0,.9,.28,0,[1.05,1.15,.35],true);
+  // plumas del pecho como pequeñas escamas ordenadas
+  for(let row=0;row<2;row++)for(let col=-1;col<=1;col++)put(g,S(.075),row?cream:cream2,col*.13,.82-row*.13,.315,0,[.78,1.4,.34],true);
+  // cola en abanico y cejas suaves
+  for(let k=-1;k<=1;k++)put(g,C(.075,.34,8),featherLight,k*.13,.23,-.22, k*.22,[.8,1,.7]);
+  for(const d of [-1,1])put(g,S(.09),cream2,d*.135,1.52,.38,-d*.22,[1.6,.42,.35],true);
+  outline(g,.013);
+ }
+ return g;
 }
 function makeAcademyGuardian(){return makeAcademyCreature(0,true);}
 function makeElfSentinel(){
