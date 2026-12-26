@@ -1201,13 +1201,69 @@ function setArchmageMotion(name){
  const next=archmageActions[name],prev=archmageActions[archmageActionName];
  next.reset().play();if(prev)next.crossFadeFrom(prev,.22,true);archmageActionName=name;
 }
+
+// Segundo protagonista GLB: Fire Mage conserva Idle, Walk y Run del archivo original.
+let fireMageVisual=null,fireMageMixer=null,fireMageActions={},fireMageActionName='',fireMageLoaded=false;
+async function loadFireMageModel(){
+ const {GLTFLoader}=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js');
+ const loader=new GLTFLoader();loader.setCrossOrigin('anonymous');
+ const url=new URL('./assets/heroes/fire_mage_pro.glb',document.baseURI).href;
+ const gltf=await new Promise((resolve,reject)=>loader.load(url,resolve,undefined,reject));
+ if(!gltf.scene)throw new Error('Fire Mage GLB sin escena.');
+ const model=gltf.scene;model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material?.map)o.material.map.colorSpace=THREE.SRGBColorSpace;}});
+ const box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
+ if(size.y>0)model.scale.setScalar(2.05/size.y);
+ model.position.set(-center.x*model.scale.x,-box.min.y*model.scale.y,-center.z*model.scale.z);
+ fireMageVisual=new THREE.Group();fireMageVisual.add(model);fireMageVisual.position.x=1.12;hero.add(fireMageVisual);
+ fireMageMixer=new THREE.AnimationMixer(model);
+ for(const clip of gltf.animations){fireMageActions[clip.name.toLowerCase()]=fireMageMixer.clipAction(clip);}
+ const idle=fireMageActions.idle||Object.values(fireMageActions)[0];if(idle){idle.play();fireMageActionName=idle===fireMageActions.idle?'idle':Object.keys(fireMageActions)[0];}
+ fireMageLoaded=true;heroes[1].g.visible=false;
+ console.info('Fire Mage GLB cargado',url,gltf.animations.map(c=>c.name));
+}
+function setFireMageMotion(name){
+ if(!fireMageMixer||!fireMageActions[name]||fireMageActionName===name)return;
+ const next=fireMageActions[name],prev=fireMageActions[fireMageActionName];next.reset().play();if(prev)next.crossFadeFrom(prev,.22,true);fireMageActionName=name;
+}
+
+// Modelos ambientales del mercado. Se cargan en segundo plano y no bloquean el inicio.
+const marketModels={gargoyle:null,spellbook:null,owl:null,merchant:null};
+const marketModelMotion=[];
+async function loadMarketModel(key,file,x,y,z,targetHeight,kind){
+ try{
+  const {GLTFLoader}=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js');
+  const loader=new GLTFLoader();loader.setCrossOrigin('anonymous');
+  const url=new URL('./assets/heroes/'+file,document.baseURI).href;
+  const gltf=await new Promise((resolve,reject)=>loader.load(url,resolve,undefined,reject));
+  const model=gltf.scene;if(!model)throw new Error('GLB sin escena: '+file);
+  model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material?.map)o.material.map.colorSpace=THREE.SRGBColorSpace;}});
+  const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+  const scale=size.y>0?targetHeight/size.y:1;model.scale.setScalar(scale);
+  model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
+  const holder=new THREE.Group();holder.add(model);holder.position.set(x,y,z);holder.rotation.y=Math.PI;holder.visible=false;scene.add(holder);
+  marketModels[key]=holder;marketModelMotion.push({holder,kind,baseY:y,phase:Math.random()*Math.PI*2});
+ }catch(error){console.warn('No se pudo cargar modelo ambiental '+file,error);}
+}
+function loadMarketModels(){
+ loadMarketModel('merchant','merchant_pro.glb',4.65,0,-12,2.15,'merchant');
+ loadMarketModel('spellbook','spellbook_pro.glb',-4.55,1.25,-10,1.05,'spellbook');
+ loadMarketModel('owl','owl_pro.glb',-4.8,2.25,-18,1.25,'owl');
+ loadMarketModel('gargoyle','gargoyle_pro.glb',4.8,1.45,-22,1.75,'gargoyle');
+}
+function updateMarketModels(now,dt){
+ for(const item of marketModelMotion){
+  const {holder,kind,baseY,phase}=item;
+  if(kind==='spellbook'){holder.position.y=baseY+Math.sin(now*.002+phase)*.16;holder.rotation.y+=dt*.55;holder.rotation.z=Math.sin(now*.0015+phase)*.08;}
+  else if(kind==='owl'){holder.position.y=baseY+Math.sin(now*.003+phase)*.12;holder.rotation.z=Math.sin(now*.004+phase)*.07;}
+  else if(kind==='gargoyle'){holder.position.y=baseY+Math.sin(now*.0022+phase)*.09;holder.rotation.z=Math.sin(now*.0018+phase)*.035;}
+  else holder.rotation.y=Math.PI+Math.sin(now*.0008+phase)*.045;
+ }
+}
 function pickHero(i,preview=false){
  localStorage.whHero=i;
- heroes.forEach((h,k)=>{
-  h.g.visible=(preview||k===i)&&!(k===0&&archmageLoaded);
-  h.g.position.x=preview?(k===0?-1.12:1.12):0;
- });
+ heroes.forEach((h,k)=>{h.g.visible=(preview||k===i)&&!(k===0&&archmageLoaded)&&!(k===1&&fireMageLoaded);h.g.position.x=preview?(k===0?-1.12:1.12):0;});
  if(archmageVisual){archmageVisual.visible=preview||i===0;archmageVisual.position.x=preview?-1.12:0;}
+ if(fireMageVisual){fireMageVisual.visible=preview||i===1;fireMageVisual.position.x=preview?1.12:0;}
  ({arms,legs,cape}=heroes[i]);
 }
 pickHero(Number(localStorage.whHero)===1?1:0,true);
@@ -1259,6 +1315,7 @@ function applyTheme(){diff=Math.min(5,1+.2*Math.floor((level-1)/5));pace=Math.sq
  props.forEach((g,i)=>{g.visible=!(level===1&&i===0);g.children.forEach((c,k)=>c.visible=k===Math.min(level-1,20));});path.scale.x=level===21?2.2:level===1?2.0:1;edgeMeshes.forEach((e,i)=>{e.position.x=(i?1:-1)*(level===21?6.68:level===1?6.35:3.07);e.visible=level!==1;});portal.visible=false;tuftMat.color.set(theme.b);hillMat.color.set(theme.hill);flyMat.color.set(theme.fly);hemi.intensity=level===1?1.32:theme.light*.78;sun.intensity=level===1?3.05:2.55;moteMat.color.setHex(theme.fly);moteMat.opacity=level===1?.18:.52+.16*Math.sin(level*.8);
  logs.forEach((g,i)=>{const t=theme.obs[i%theme.obs.length];g.userData.w=[1.3,.7,.95,.6,.95,1.1,1.2,1.0][t];g.children.filter(c=>c.isGroup).forEach((c,k)=>c.visible=k===(t%5));});
  const t=enemyType();build(t);if(level===1)tuneMarketPBR();shotColor=t===9?0x6dff2e:t===20?0xa77cff:0xff2bd6;hostileMat.color.setHex(shotColor);foes.forEach(f=>{f.children.forEach((c,k)=>c.visible=k===t);f.userData.hp=enemyHP(t);f.userData.shotAt=0;f.visible=true;f.userData.dead=false;});potion.visible=false;bossOn=bossDead=boss.visible=false;boss.rotation.set(0,0,0);boss.scale.setScalar(bossBaseScale());boss.children.forEach((c,k)=>c.visible=k===t);finalMinions.forEach(o=>o.m.visible=false);finalAttackAt=0;portal.visible=false;hearts();
+ marketModelMotion.forEach(({holder})=>{holder.visible=level===1;});
  banner('Nivel '+level+' · '+theme.name);}
 function banner(text){const el=$('banner');el.textContent=text;el.hidden=false;clearTimeout(bannerTimer);bannerTimer=setTimeout(()=>el.hidden=true,3500);}
 function progress(m){run+=m;totalMeters+=m;sessionMeters+=m;localStorage.whMeters=totalMeters;if(!bossDead)run=Math.min(run,level===21?20*LEVEL_M:level*LEVEL_M-1);localStorage.whRun3=run;const l=Math.min(21,1+Math.floor(run/LEVEL_M));if(l!==level){level=l;applyTheme();levelCard(l-1);[523,659,784,1047].forEach((f,i)=>tone(f,f,.35,.2,'square',i*.13));}refresh();}
@@ -1352,7 +1409,7 @@ for(const k of [0,1])$('hero'+k).onclick=()=>{pickHero(k,true);markHero();draw()
 $('swapHero').onclick=()=>{pickHero(Number(localStorage.whHero||0)?0:1);markHero();draw();};markHero();
 $('finalReplay').onclick=()=>{localStorage.whRun3=0;localStorage.whLives=5;localStorage.whPotion=0;localStorage.whCampaignStartedAt=Date.now();localStorage.whCampaignCoinsStart=coinCount;location.reload();};
 updateSpellAppearance();applyTheme();refresh();
-function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-prev)/1000,.05);prev=now;if(bossDying)dt*=.72;else if(bossIntroTimer>0)dt*=.9; if(paused){if(archmageMixer){setArchmageMotion('idle');archmageMixer.update(dt);}if(!$('start').hidden){heroes.forEach((h,i)=>{h.g.rotation.z=Math.sin(now*.00115+i*1.7)*.012;h.cape.rotation.x=.035+Math.sin(now*.0013+i)*.018;});hero.rotation.y=Math.sin(now*.0009)*.7;camera.position.set(0,1.58,hero.position.z+5.15);camera.fov=camera.aspect<.7?62:51;camera.updateProjectionMatrix();camera.lookAt(0,1.02,hero.position.z);portal.visible=true;portal.position.set(0,.12,hero.position.z-3.4);portal.scale.setScalar(.72+.025*Math.sin(now*.0012));portal.rotation.y=Math.sin(now*.00045)*.1;for(const [i,r] of (portal.userData.runes||[]).entries()){r.material.opacity=.38+.16*Math.sin(now*.001+i);r.rotation.z+=dt*(i?-.18:.13);}for(const [i,n] of (portal.userData.energyNodes||[]).entries()){n.material.opacity=.55+.25*Math.sin(now*.002+i);n.rotation.y+=dt*(.5+i*.025);}}draw();return;}const k=(a,b)=>keys[a]||keys[b]?1:0;let ix=joy.x+k('ArrowRight','KeyD')-k('ArrowLeft','KeyA'),iy=joy.y+k('ArrowDown','KeyS')-k('ArrowUp','KeyW');const len=Math.hypot(ix,iy);if(len>1){ix/=len;iy/=len;}const moving=!bossOn||len>.12;if(archmageMixer&&Number(localStorage.whHero||0)===0){setArchmageMotion(!moving?'idle':(iy<-.55?'run':'walk'));archmageMixer.update(dt);}
+function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-prev)/1000,.05);prev=now;if(bossDying)dt*=.72;else if(bossIntroTimer>0)dt*=.9; if(paused){if(archmageMixer){setArchmageMotion('idle');archmageMixer.update(dt);}if(fireMageMixer){setFireMageMotion('idle');fireMageMixer.update(dt);}if(!$('start').hidden){heroes.forEach((h,i)=>{h.g.rotation.z=Math.sin(now*.00115+i*1.7)*.012;h.cape.rotation.x=.035+Math.sin(now*.0013+i)*.018;});hero.rotation.y=Math.sin(now*.0009)*.7;camera.position.set(0,1.58,hero.position.z+5.15);camera.fov=camera.aspect<.7?62:51;camera.updateProjectionMatrix();camera.lookAt(0,1.02,hero.position.z);portal.visible=true;portal.position.set(0,.12,hero.position.z-3.4);portal.scale.setScalar(.72+.025*Math.sin(now*.0012));portal.rotation.y=Math.sin(now*.00045)*.1;for(const [i,r] of (portal.userData.runes||[]).entries()){r.material.opacity=.38+.16*Math.sin(now*.001+i);r.rotation.z+=dt*(i?-.18:.13);}for(const [i,n] of (portal.userData.energyNodes||[]).entries()){n.material.opacity=.55+.25*Math.sin(now*.002+i);n.rotation.y+=dt*(.5+i*.025);}}draw();return;}const k=(a,b)=>keys[a]||keys[b]?1:0;let ix=joy.x+k('ArrowRight','KeyD')-k('ArrowLeft','KeyA'),iy=joy.y+k('ArrowDown','KeyS')-k('ArrowUp','KeyW');const len=Math.hypot(ix,iy);if(len>1){ix/=len;iy/=len;}const moving=!bossOn||len>.12;if(archmageMixer&&Number(localStorage.whHero||0)===0){setArchmageMotion(!moving?'idle':(iy<-.55?'run':'walk'));archmageMixer.update(dt);}if(fireMageMixer){setFireMageMotion(Number(localStorage.whHero||0)===1?(moving?(iy<-.55?'run':'walk'):'idle'):'idle');fireMageMixer.update(dt);}
  if(jumpY>0){vy-=16*dt;jumpY+=vy*dt;if(jumpY<=0){jumpY=0;vy=0;thud(350,.5);}}
 // Trota solo. Joystick abajo: se da vuelta (se le ve la cara) y vuelve.
  const trip=now-lastBump<700,back=iy>.35;
@@ -1386,12 +1443,14 @@ function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-prev)/
  // Reutilizar decoración y monedas por delante del jugador para que el sendero no termine.
  for(const obj of scenery){if(obj.position.z>hero.position.z+18){obj.position.z-=145;if(obj.userData.foe){obj.userData.dead=false;obj.userData.hp=enemyHP(enemyType());obj.userData.shotAt=0;}
  if(obj.userData.isCoin){obj.userData.taken=false;obj.visible=true;obj.position.x=(Math.random()-.5)*4.4;}}}
- const introBlend=bossIntroTimer>0?1-bossIntroTimer/2.8:0,deathBlend=bossDying?Math.min(1,bossDeathTimer/1.45):0,cinema=Math.max(introBlend,deathBlend);const finalView=level===21&&bossOn;const target=finalView?new THREE.Vector3(hero.position.x*.28,6.5,hero.position.z+14.5):new THREE.Vector3(hero.position.x*.65+ix*.22,(level===1?3.35:3.1)+jumpY*.35+cinema*.22,hero.position.z+(level===1?7.0:6.4)-cinema*.85);camera.position.lerp(target,1-Math.exp(-dt*(bossOn?6:10)));camera.lookAt(finalView?new THREE.Vector3(hero.position.x*.2,3.5,hero.position.z-5.5):new THREE.Vector3(hero.position.x*.5+ix*.12,(level===1?1.22:1.05)+jumpY*.08,hero.position.z-(level===1?2.8:2.4)-cinema*.35));const targetFov=finalView?(camera.aspect<.7?78:68):(camera.aspect<.7?(level===1?60:58):(level===1?50:48))-cinema*3+(Math.abs(ix)+Math.abs(iy))*.45;camera.fov=THREE.MathUtils.damp(camera.fov,targetFov,5,dt);camera.updateProjectionMatrix();portalMat.opacity=.5+Math.sin(now*.004)*.2;draw();}
+ updateMarketModels(now,dt);const introBlend=bossIntroTimer>0?1-bossIntroTimer/2.8:0,deathBlend=bossDying?Math.min(1,bossDeathTimer/1.45):0,cinema=Math.max(introBlend,deathBlend);const finalView=level===21&&bossOn;const target=finalView?new THREE.Vector3(hero.position.x*.28,6.5,hero.position.z+14.5):new THREE.Vector3(hero.position.x*.65+ix*.22,(level===1?3.35:3.1)+jumpY*.35+cinema*.22,hero.position.z+(level===1?7.0:6.4)-cinema*.85);camera.position.lerp(target,1-Math.exp(-dt*(bossOn?6:10)));camera.lookAt(finalView?new THREE.Vector3(hero.position.x*.2,3.5,hero.position.z-5.5):new THREE.Vector3(hero.position.x*.5+ix*.12,(level===1?1.22:1.05)+jumpY*.08,hero.position.z-(level===1?2.8:2.4)-cinema*.35));const targetFov=finalView?(camera.aspect<.7?78:68):(camera.aspect<.7?(level===1?60:58):(level===1?50:48))-cinema*3+(Math.abs(ix)+Math.abs(iy))*.45;camera.fov=THREE.MathUtils.damp(camera.fov,targetFov,5,dt);camera.updateProjectionMatrix();portalMat.opacity=.5+Math.sin(now*.004)*.2;draw();}
 function draw(){if(composer)composer.render();else renderer.render(scene,camera);}
 requestAnimationFrame(animate);
 (async()=>{
  const loadText=$('loadText');if(loadText)loadText.textContent='Cargando protagonista 3D…';
  await loadArchmageModel();
+ try{await loadFireMageModel();}catch(error){console.warn('Fire Mage no disponible; se conserva el personaje alternativo.',error);}
+ loadMarketModels();
  pickHero(Number(localStorage.whHero)===1?1:0,true);
  requestAnimationFrame(()=>requestAnimationFrame(()=>{const b=$('playButton');b.disabled=false;b.innerHTML='<span>ENTRAR AL PORTAL</span><b>➜</b>';$('loadText').textContent=archmageLoaded?'¡Personaje 3D profesional cargado!':'Portal listo · personaje alternativo';b.onclick=()=>{unlockAudio();startCampaignClock();pickHero(Number(localStorage.whHero)===1?1:0,false);portal.visible=false;$('start').hidden=true;document.body.classList.remove('start-mode');paused=false;safeUntil=performance.now()+2000;banner('Nivel '+level+' · '+theme.name);};}));
 })();
