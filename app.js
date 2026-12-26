@@ -1211,10 +1211,13 @@ async function loadFireMageModel(){
  const gltf=await new Promise((resolve,reject)=>loader.load(url,resolve,undefined,reject));
  if(!gltf.scene)throw new Error('Fire Mage GLB sin escena.');
  const model=gltf.scene;model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material?.map)o.material.map.colorSpace=THREE.SRGBColorSpace;}});
- const box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
- if(size.y>0)model.scale.setScalar(2.05/size.y);
- model.position.set(-center.x*model.scale.x,-box.min.y*model.scale.y,-center.z*model.scale.z);
- fireMageVisual=new THREE.Group();fireMageVisual.add(model);fireMageVisual.position.x=1.12;hero.add(fireMageVisual);
+ const rawBox=new THREE.Box3().setFromObject(model),rawSize=rawBox.getSize(new THREE.Vector3());
+ if(rawSize.y>0)model.scale.setScalar(1.78/rawSize.y);
+ model.updateMatrixWorld(true);
+ const fittedBox=new THREE.Box3().setFromObject(model),fittedCenter=fittedBox.getCenter(new THREE.Vector3());
+ model.position.x-=fittedCenter.x;model.position.y-=fittedBox.min.y;model.position.z-=fittedCenter.z;
+ model.updateMatrixWorld(true);
+ fireMageVisual=new THREE.Group();fireMageVisual.add(model);fireMageVisual.position.set(1.12,0,0);hero.add(fireMageVisual);
  fireMageMixer=new THREE.AnimationMixer(model);
  for(const clip of gltf.animations){fireMageActions[clip.name.toLowerCase()]=fireMageMixer.clipAction(clip);}
  const idle=fireMageActions.idle||Object.values(fireMageActions)[0];if(idle){idle.play();fireMageActionName=idle===fireMageActions.idle?'idle':Object.keys(fireMageActions)[0];}
@@ -1237,18 +1240,22 @@ async function loadMarketModel(key,file,x,y,z,targetHeight,kind){
   const gltf=await new Promise((resolve,reject)=>loader.load(url,resolve,undefined,reject));
   const model=gltf.scene;if(!model)throw new Error('GLB sin escena: '+file);
   model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material?.map)o.material.map.colorSpace=THREE.SRGBColorSpace;}});
-  const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+  const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3());
   const scale=size.y>0?targetHeight/size.y:1;model.scale.setScalar(scale);
-  model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
+  model.updateMatrixWorld(true);
+  const fitted=new THREE.Box3().setFromObject(model),center=fitted.getCenter(new THREE.Vector3());
+  model.position.x-=center.x;model.position.y-=fitted.min.y;model.position.z-=center.z;
+  model.updateMatrixWorld(true);
   const holder=new THREE.Group();holder.add(model);holder.position.set(x,y,z);holder.rotation.y=Math.PI;holder.visible=level===1;scene.add(holder);
   marketModels[key]=holder;marketModelMotion.push({holder,kind,baseY:y,phase:Math.random()*Math.PI*2});
  }catch(error){console.warn('No se pudo cargar modelo ambiental '+file,error);}
 }
 function loadMarketModels(){
- loadMarketModel('merchant','merchant_pro.glb',4.65,0,-12,2.15,'merchant');
- loadMarketModel('spellbook','spellbook_pro.glb',-4.55,1.25,-10,1.05,'spellbook');
- loadMarketModel('owl','owl_pro.glb',-4.8,2.25,-18,1.25,'owl');
- loadMarketModel('gargoyle','gargoyle_pro.glb',4.8,1.45,-22,1.75,'gargoyle');
+ // Colocados dentro del encuadre de cámara y a los lados del camino.
+ loadMarketModel('merchant','merchant_pro.glb',2.35,0,-5.8,2.0,'merchant');
+ loadMarketModel('spellbook','spellbook_pro.glb',-2.35,1.0,-7.2,.9,'spellbook');
+ loadMarketModel('owl','owl_pro.glb',-2.45,1.85,-10.5,1.15,'owl');
+ loadMarketModel('gargoyle','gargoyle_pro.glb',2.45,1.15,-13.2,1.55,'gargoyle');
 }
 function updateMarketModels(now,dt){
  for(const item of marketModelMotion){
