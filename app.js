@@ -129,6 +129,7 @@ for(let i=0;i<8;i++){const g=new THREE.Group();for(let k=0;k<4;k++){const p=new 
 const hillMat=mat(0xd9824a),topMat=mat(0x6fc23f);for(let i=0;i<9;i++){const tall=5+(i*7%5)*1.7,r=1.6+(i%3),h=new THREE.Mesh(new THREE.ConeGeometry(r*2.2,tall*1.9,5),hillMat),top=new THREE.Mesh(new THREE.CylinderGeometry(r*1.08,r,.7,7),topMat);h.position.set(-36+i*9,tall/2-.5,-46-(i%2)*4);top.position.y=tall/2;h.rotation.y=i*1.7;distantHills.push(h,top);for(const d of [-1,1]){const peak=new THREE.Mesh(new THREE.ConeGeometry(r*1.2,tall*1.2,4),hillMat);peak.position.set(d*r*1.3,-tall*.25,.5);peak.rotation.y=i+d;h.add(peak);}sky.add(h);}
 // Ocho familias de obstáculos 3D. Se conservan posiciones y colisiones originales.
 const logs=[],obstacleVariants=[];
+const cap=mat(0x7a1f3d); // Material de cubiertas y tejados de la decoración.
 const obstacleMats=[
  [mat(0x795033),mat(0x493326),mat(0x9a6a3d)],
  [mat(0x344d3b),mat(0x192b27),mat(0x78915a)],
