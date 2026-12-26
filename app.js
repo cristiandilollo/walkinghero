@@ -1217,7 +1217,7 @@ async function loadFireMageModel(){
  const fittedBox=new THREE.Box3().setFromObject(model),fittedCenter=fittedBox.getCenter(new THREE.Vector3());
  model.position.x-=fittedCenter.x;model.position.y-=fittedBox.min.y;model.position.z-=fittedCenter.z;
  model.updateMatrixWorld(true);
- fireMageVisual=new THREE.Group();fireMageVisual.add(model);fireMageVisual.position.set(1.12,0,0);hero.add(fireMageVisual);
+ fireMageVisual=new THREE.Group();fireMageVisual.add(model);fireMageVisual.position.set(1.12,-.22,0);hero.add(fireMageVisual);
  fireMageMixer=new THREE.AnimationMixer(model);
  for(const clip of gltf.animations){fireMageActions[clip.name.toLowerCase()]=fireMageMixer.clipAction(clip);}
  const idle=fireMageActions.idle||Object.values(fireMageActions)[0];if(idle){idle.play();fireMageActionName=idle===fireMageActions.idle?'idle':Object.keys(fireMageActions)[0];}
@@ -1252,10 +1252,10 @@ async function loadMarketModel(key,file,x,y,z,targetHeight,kind){
 }
 function loadMarketModels(){
  // Colocados dentro del encuadre de cámara y a los lados del camino.
- loadMarketModel('merchant','merchant_pro.glb',2.35,0,-5.8,2.0,'merchant');
- loadMarketModel('spellbook','spellbook_pro.glb',-2.35,1.0,-7.2,.9,'spellbook');
- loadMarketModel('owl','owl_pro.glb',-2.45,1.85,-10.5,1.15,'owl');
- loadMarketModel('gargoyle','gargoyle_pro.glb',2.45,1.15,-13.2,1.55,'gargoyle');
+ loadMarketModel('merchant','merchant_pro.glb',2.65,0,-8.0,1.7,'merchant');
+ loadMarketModel('spellbook','spellbook_pro.glb',-2.5,.72,-10.5,.68,'spellbook');
+ loadMarketModel('owl','owl_pro.glb',-2.65,.72,-15.5,.78,'owl');
+ loadMarketModel('gargoyle','gargoyle_pro.glb',2.65,.92,-18.5,1.25,'gargoyle');
 }
 function updateMarketModels(now,dt){
  for(const item of marketModelMotion){
