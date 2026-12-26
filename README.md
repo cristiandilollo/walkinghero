@@ -1,4 +1,7 @@
-# WalkHero 3D — versión 0.8
+# WalkHero 3D — versión 0.9
+
+## Nuevo en 0.9
+- Niveles de 300 m, jefe en la meta, mejores gráficos y efectos, más obstáculos y menos pociones.
 
 ## Nuevo en 0.8
 - Sin modo GPS. Jefe al final de cada nivel, hechizo con sonido mágico, héroe más bajo y con anteojos rojos.

@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#101827">
   <title>WalkHero 3D</title>
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=08">
+  <link rel="stylesheet" href="styles.css?v=09">
 </head>
 <body>
   <main class="app">
@@ -17,7 +17,7 @@
     <section class="scene-wrap">
       <div id="scene" aria-label="Escenario 3D de WalkHero"></div>
       <div class="hud">
-        <div><small>PRÓXIMO NIVEL</small><strong id="toNext">0 / 500 m</strong></div>
+        <div hidden><small>PRÓXIMO NIVEL</small><strong id="toNext">0 / 500 m</strong></div>
         <div hidden><strong id="distance">0 m</strong></div>
         <div><small>MONEDAS</small><strong id="coins">0</strong></div>
         <div><small>XP</small><strong id="xp">0</strong></div>
@@ -40,7 +40,7 @@
       <div><span>Monedas totales</span><strong id="totalCoins">0</strong></div>
     </section>
   </main>
-  <script type="module" src="app.js?v=08"></script>
+  <script type="module" src="app.js?v=09"></script>
   <script>
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       navigator.serviceWorker.register('./sw.js').catch(()=>{});
