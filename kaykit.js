@@ -33,14 +33,7 @@ export async function loadKayKit(THREE) {
     };
     return {group, mixer, actions, tick};
   }
-  const hero = {idle: 'Idle_A', walk: 'Walking_A', run: 'Running_A', jump: 'Jump_Idle'};
-  return {
-    mage: make(mage, 1.7, hero),
-    ranger: make(ranger, 1.65, hero),
-    boss: () => { const b = make(barbarian, 2.3, {idle: 'Idle_B'}); b.tick(); return b.group; },
-    enemy: i => {
-      const e = make(skeletons[i % skeletons.length], 1.35, {idle: i % 2 ? 'Idle_A' : 'Idle_B', hit: 'Hit_A', die: 'Death_A'});
-      e.tick();
+  function react(e) {
       const {idle, hit, die} = e.actions;
       let state = 'idle';
       const play = (next, once) => {
@@ -53,6 +46,16 @@ export async function loadKayKit(THREE) {
         else if (what === 'hit') play(hit, 'hit');
         else if (state === 'die') play(idle, 'idle');
       };
+  }
+  const hero = {idle: 'Idle_A', walk: 'Walking_A', run: 'Running_A', jump: 'Jump_Idle'};
+  return {
+    mage: make(mage, 1.7, hero),
+    ranger: make(ranger, 1.65, hero),
+    boss: () => { const b = make(barbarian, 2.3, {idle: 'Idle_B', hit: 'Hit_B', die: 'Death_B'}); b.tick(); react(b); return b.group; },
+    enemy: i => {
+      const e = make(skeletons[i % skeletons.length], 1.35, {idle: i % 2 ? 'Idle_A' : 'Idle_B', hit: 'Hit_A', die: 'Death_A'});
+      e.tick();
+      react(e);
       return e.group;
     }
   };
