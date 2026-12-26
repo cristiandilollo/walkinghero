@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101827">
+  <title>WalkHero 3D</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div><span class="eyebrow">TU AVENTURA</span><h1>WalkHero <b>3D</b></h1></div>
+      <div class="level">NIVEL <strong id="level">1</strong></div>
+    </header>
+    <section class="scene-wrap">
+      <div id="scene" aria-label="Escenario 3D con tu personaje"></div>
+      <div class="hud">
+        <div><small>DISTANCIA GPS</small><strong id="distance">0 m</strong></div>
+        <div><small>XP</small><strong id="xp">0</strong></div>
+      </div>
+      <div class="status" id="status">Modo juego · mové el joystick</div>
+    </section>
+    <section class="controls">
+      <div class="mode-row">
+        <button class="mode active" id="gameMode">Modo juego</button>
+        <button class="mode" id="gpsMode">Modo GPS</button>
+      </div>
+      <div class="play-row">
+        <div class="stick-area" id="stickArea" aria-label="Joystick táctil">
+          <div class="stick" id="stick"></div>
+        </div>
+        <div class="actions">
+          <button class="primary" id="gpsButton">Iniciar GPS</button>
+          <button class="secondary" id="stopButton">Detener</button>
+        </div>
+      </div>
+      <p class="hint" id="hint">Arrastrá el control circular para mover al personaje.</p>
+    </section>
+    <section class="stats">
+      <div><span>Recorrido</span><strong id="totalDistance">0 m</strong></div>
+      <div><span>Experiencia</span><strong id="totalXp">0 XP</strong></div>
+      <div><span>Sesiones</span><strong id="sessions">0</strong></div>
+    </section>
+    <footer>WalkHero registra el recorrido GPS para el juego. No crea pasos ni actividad ficticia en Apple Salud.</footer>
+  </main>
+  <script type="module" src="app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('./sw.js').catch(()=>{});
+    }
+  </script>
+</body>
+</html>
