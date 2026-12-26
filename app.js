@@ -57,6 +57,9 @@ function makeFoe(t){const g=new THREE.Group(),[c1,c2]=foeColors[t],a=mat(c1),b=m
 const foes=[];for(let i=0;i<9;i++){const g=new THREE.Group();for(let t=0;t<4;t++)g.add(makeFoe(t));g.position.set(0,0,-15-i*16.1);Object.assign(g.userData,{foe:true,hp:1,x:(i%3-1)*1.4,p:i*2});scene.add(g);foes.push(g);scenery.push(g);}
 const potion=new THREE.Group();{const red=mat(0xff2d55),glass=mat(0xdffaff),cork=mat(0x9a5a2e);for(const [geo,m,y] of [[new THREE.SphereGeometry(.27,16,12),red,0],[new THREE.CylinderGeometry(.09,.09,.22),glass,.33],[new THREE.CylinderGeometry(.11,.11,.09),cork,.48]]){const o=new THREE.Mesh(geo,m);o.position.y=y;potion.add(o);}outline(potion,.035);}potion.visible=false;scene.add(potion);
 const spells=[],spellGeo=new THREE.SphereGeometry(.17,12,8),spellMat=new THREE.MeshBasicMaterial({color:0x7ff9ff});
+const bossNames=['Súper Duende','Súper Ogro','Súper Monstruo de Hielo','Súper Dragón'];
+const boss=new THREE.Group();for(let t=0;t<4;t++){const b=makeFoe(t),crown=new THREE.Mesh(new THREE.CylinderGeometry(.24,.18,.18,6,1,true),new THREE.MeshBasicMaterial({color:0xffd21f,side:THREE.DoubleSide}));crown.position.set(0,t===2?1.48:1.5,0);b.add(crown);boss.add(b);}boss.scale.setScalar(1.8);boss.visible=false;scene.add(boss);
+let bossOn=false,bossDead=false,bossHp=0,bossT=0;
 const flyGeo=new THREE.SphereGeometry(.035,6,5),flyMat=new THREE.MeshBasicMaterial({color:0xfff6a0}),flies=new THREE.Group();scene.add(flies);
 for(let i=0;i<60;i++){const f=new THREE.Mesh(flyGeo,flyMat);f.position.set((Math.random()-.5)*11,.4+Math.random()*3,-Math.random()*22+3);f.userData.y=f.position.y;flies.add(f);}
 const sparks=[],sparkGeo=new THREE.OctahedronGeometry(.07),sparkMat=new THREE.MeshBasicMaterial({color:0xfff09a});
@@ -73,6 +76,9 @@ add(hero,new THREE.TorusGeometry(.17,.07,10,24),teal,[0,1.43,0],[1,1,1],[Math.PI
 add(hero,ball,skin,[0,1.73,0],[.28,.31,.27]);
 for(const x of [-.1,.1]){add(hero,ball,white,[x,1.73,.245],[.068,.062,.03]);add(hero,ball,eye,[x*.95,1.725,.275],[.032,.044,.012]).userData.noInk=true;add(hero,new THREE.BoxGeometry(.11,.022,.02),hair,[x,1.825,.262],[1,1,1],[0,0,-x]).userData.noInk=true;}
 add(hero,new THREE.TorusGeometry(.07,.012,6,14,Math.PI*.7),eye,[0,1.645,.26],[1,1,1],[0,0,Math.PI*1.15]).userData.noInk=true;
+const specs=new THREE.MeshBasicMaterial({color:0xff1f2d});
+for(const x of [-.1,.1])add(hero,new THREE.TorusGeometry(.085,.016,8,24),specs,[x,1.73,.295]).userData.noInk=true;
+add(hero,new THREE.BoxGeometry(.05,.018,.018),specs,[0,1.745,.3]).userData.noInk=true;
 // Pelo lacio y prolijo: casco, melena de una pieza, dos mechones y flequillo.
 add(hero,ball,hair,[0,1.83,-.055],[.31,.27,.3]);add(hero,ball,hair,[0,1.55,-.17],[.28,.45,.13]);
 for(const x of [-.275,.275])add(hero,ball,hair,[x,1.63,.02],[.065,.29,.11]);
@@ -89,7 +95,7 @@ for(const side of [-1,1]){
  const shin=new THREE.Group();shin.position.y=-.36;leg.add(shin);add(shin,cyl(.09,.08,.25),robe,[0,-.12,0]);add(shin,ball,boot,[0,-.31,.06],[.13,.11,.21]);legs.push({obj:leg,low:shin,phase:side<0?Math.PI:0});
 }
 for(const o of hero.children)if(o.position.y>=1.5){o.position.sub(new THREE.Vector3(0,1.45,0)).multiplyScalar(1.3).y+=1.45;o.scale.multiplyScalar(1.3);}
-outline(hero,.028);hero.scale.set(.74,.68,.74);
+outline(hero,.028);hero.scale.set(.68,.57,.68);
 const shadow=new THREE.Mesh(new THREE.CircleGeometry(.52,32),new THREE.MeshBasicMaterial({color:0x173c2c,transparent:true,opacity:.3}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.012;hero.add(shadow);
 
 // Monedas sobre el sendero: al acercarse se recogen y otorgan XP.
@@ -106,11 +112,11 @@ const themes=[
 let level=1+Math.floor(run/LEVEL_M),theme,bannerTimer;
 function applyTheme(){theme=themes[(level-1)%themes.length];scene.background=canvasTex(4,256,g=>{const q=g.createLinearGradient(0,0,0,256);theme.sky.forEach((c,i)=>q.addColorStop(i*.4,c));g.fillStyle=q;g.fillRect(0,0,4,256);});scene.fog.color.set(theme.fog);grass.color.set(theme.ground);pathMat.color.set(theme.path);leafA.color.set(theme.a);leafB.color.set(theme.b);hillMat.color.set(theme.hill);flyMat.color.set(theme.fly);hemi.intensity=theme.light;
  logs.forEach((g,i)=>{const t=theme.obs[i%theme.obs.length];g.userData.w=[1.3,.7,.95][t];g.children.filter(c=>c.isGroup).forEach((c,k)=>c.visible=k===t);});
- const t=(level-1)%4;foes.forEach(f=>{f.children.forEach((c,k)=>c.visible=k===t);f.userData.hp=t?2:1;f.visible=true;f.userData.dead=false;});potion.visible=false;hearts();
+ const t=(level-1)%4;foes.forEach(f=>{f.children.forEach((c,k)=>c.visible=k===t);f.userData.hp=t?2:1;f.visible=true;f.userData.dead=false;});potion.visible=false;bossOn=bossDead=boss.visible=false;boss.children.forEach((c,k)=>c.visible=k===t);hearts();
  banner('Nivel '+level+' · '+theme.name);}
 function banner(text){const el=$('banner');el.textContent=text;el.hidden=false;clearTimeout(bannerTimer);bannerTimer=setTimeout(()=>el.hidden=true,3500);}
-function progress(m){run+=m;localStorage.whRun=run;const l=1+Math.floor(run/LEVEL_M);if(l!==level){level=l;applyTheme();[523,659,784,1047].forEach((f,i)=>tone(f,f,.35,.2,'square',i*.13));}refresh();}
-function refresh(){$('toNext').textContent=Math.floor(run%LEVEL_M)+' / '+LEVEL_M+' m';$('distance').textContent=fmt(sessionMeters);$('totalDistance').textContent=fmt(totalMeters);$('xp').textContent=xp;$('totalXp').textContent=xp+' XP';$('coins').textContent=coinCount;$('totalCoins').textContent=coinCount;$('level').textContent=level;}
+function progress(m){run+=m;totalMeters+=m;localStorage.whMeters=totalMeters;if(!bossDead)run=Math.min(run,level*LEVEL_M-1);localStorage.whRun=run;const l=1+Math.floor(run/LEVEL_M);if(l!==level){level=l;applyTheme();[523,659,784,1047].forEach((f,i)=>tone(f,f,.35,.2,'square',i*.13));}refresh();}
+function refresh(){$('toNext').textContent=run>=level*LEVEL_M-1?'¡JEFE!':Math.floor(run%LEVEL_M)+' / '+LEVEL_M+' m';$('distance').textContent=fmt(sessionMeters);$('totalDistance').textContent=fmt(totalMeters);$('xp').textContent=xp;$('totalXp').textContent=xp+' XP';$('coins').textContent=coinCount;$('totalCoins').textContent=coinCount;$('level').textContent=level;}
 let joy={x:0,y:0},gpsActive=false,watchId=null,lastPos=null,prev=performance.now(),phase=0;
 let audioCtx=null,master=null,noise=null,muted=false,note=0;
 function unlockAudio(){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;if(!audioCtx){audioCtx=new AC();master=audioCtx.createGain();master.gain.value=muted?0:1;const comp=audioCtx.createDynamicsCompressor(),vol=audioCtx.createGain();vol.gain.value=2.2;master.connect(vol);vol.connect(comp);comp.connect(audioCtx.destination);noise=audioCtx.createBuffer(1,audioCtx.sampleRate*.2,audioCtx.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);setInterval(music,320);}if(audioCtx.state!=='running'){audioCtx.resume().catch(()=>{});const b=audioCtx.createBufferSource();b.buffer=audioCtx.createBuffer(1,1,22050);b.connect(audioCtx.destination);b.start();}}
@@ -129,13 +135,6 @@ $('jumpButton').addEventListener('pointerdown',e=>{e.preventDefault();jump();});
 $('jumpButton').addEventListener('click',e=>{if(e.detail===0)jump();});
 addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();if(!e.repeat)jump();return;}keys[e.code]=true;if(e.code.startsWith('Arrow'))e.preventDefault();unlockAudio();});
 addEventListener('keyup',e=>{keys[e.code]=false;});addEventListener('blur',()=>{for(const k in keys)keys[k]=false;});
-function haversine(a,b,c,d){const R=6371000,r=x=>x*Math.PI/180,dx=r(c-a),dy=r(d-b),q=Math.sin(dx/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(dy/2)**2;return 2*R*Math.asin(Math.sqrt(q));}
-function addDistance(d){sessionMeters+=d;totalMeters+=d;xp+=Math.max(1,Math.floor(d/10));localStorage.whMeters=totalMeters;localStorage.whXp=xp;progress(d);}
-function startGPS(){unlockAudio();$('gpsMode').click();if(!navigator.geolocation){$('status').textContent='GPS no disponible';return;}if(!isSecureContext){$('status').textContent='El GPS requiere HTTPS';return;}if(gpsActive)return;gpsActive=true;lastPos=null;sessionMeters=0;$('gpsButton').textContent='GPS activo';$('status').textContent='Buscando ubicación…';$('hint').textContent='Permití ubicación. El GPS mide distancia, no pasos.';watchId=navigator.geolocation.watchPosition(p=>{const c=p.coords;if(lastPos){const d=haversine(lastPos.lat,lastPos.lon,c.latitude,c.longitude);if(d>3&&d<65){addDistance(d);hero.position.z-=Math.min(d*.45,2.2);hero.rotation.y=Math.PI;$('status').textContent='GPS activo · ±'+Math.round(c.accuracy)+' m';}}lastPos={lat:c.latitude,lon:c.longitude};},e=>{$('status').textContent=e.code===1?'Permiso de ubicación denegado':'No se pudo obtener GPS';stopGPS();},{enableHighAccuracy:true,maximumAge:1500,timeout:15000});}
-function stopGPS(){if(watchId!==null)navigator.geolocation.clearWatch(watchId);watchId=null;gpsActive=false;lastPos=null;$('gpsButton').textContent='Iniciar GPS';$('status').textContent='GPS detenido';}
-$('gpsButton').onclick=startGPS;$('stopButton').onclick=stopGPS;
-$('gpsMode').onclick=()=>{gpsMode=true;$('gpsMode').classList.add('active');$('gameMode').classList.remove('active');$('hint').textContent='Iniciá el GPS para medir tu recorrido real.';};
-$('gameMode').onclick=()=>{gpsMode=false;$('gameMode').classList.add('active');$('gpsMode').classList.remove('active');stopGPS();$('hint').textContent='Trotás solo: doblá con el joystick y saltá los obstáculos.';};
 const area=$('stickArea'),stick=$('stick');let pointer=null;
 function moveStick(e){const r=area.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy,max=34,len=Math.hypot(dx,dy);if(len>max){dx=dx/len*max;dy=dy/len*max;}joy.x=dx/max;joy.y=dy/max;stick.style.transform=`translate(${dx}px,${dy}px)`;}
 area.addEventListener('pointerdown',e=>{unlockAudio();pointer=e.pointerId;area.setPointerCapture(pointer);moveStick(e);});area.addEventListener('pointermove',e=>{if(pointer===e.pointerId)moveStick(e);});function release(){pointer=null;joy.x=0;joy.y=0;stick.style.transform='translate(0,0)';}area.addEventListener('pointerup',release);area.addEventListener('pointercancel',release);
@@ -143,17 +142,27 @@ area.addEventListener('pointerdown',e=>{unlockAudio();pointer=e.pointerId;area.s
 let lives=Number(localStorage.whLives||5),safeUntil=0,lastSpell=0;
 function hearts(){$('lives').textContent='❤️'.repeat(lives)+'🖤'.repeat(5-lives);localStorage.whLives=lives;}
 function kill(f){f.userData.dead=true;f.visible=false;burst(f.position.clone().setY(.8));xp+=25;localStorage.whXp=xp;refresh();tone(500,90,.25,.2,'sawtooth');}
-function cast(){unlockAudio();const now=performance.now();if(gpsMode||now-lastSpell<350)return;lastSpell=now;const m=new THREE.Mesh(spellGeo,spellMat),dir=Math.cos(hero.rotation.y)>0?1:-1;m.position.set(hero.position.x,hero.position.y+.7,hero.position.z+dir*.5);scene.add(m);spells.push({m,dir,life:1});tone(700,1600,.2,.15,'sawtooth');}
+function cast(){unlockAudio();const now=performance.now();if(gpsMode||now-lastSpell<350)return;lastSpell=now;const m=new THREE.Mesh(spellGeo,spellMat),dir=Math.cos(hero.rotation.y)>0?1:-1;m.position.set(hero.position.x,hero.position.y+.7,hero.position.z+dir*.5);scene.add(m);spells.push({m,dir,life:1});magic();}
+function magic(){[1047,1319,1568,2093,2637,3136].forEach((f,i)=>{tone(f,f*1.01,.45,.07,'sine',i*.04);tone(f*1.006,f*1.02,.3,.03,'triangle',i*.04+.02);});tone(400,1800,.35,.05,'triangle');}
 $('spellButton').addEventListener('pointerdown',e=>{e.preventDefault();cast();});
 addEventListener('keydown',e=>{if(e.code==='KeyF'&&!e.repeat)cast();});
 function hurt(now){safeUntil=now+1800;lives--;thud(250,1);tone(300,80,.4,.25,'square');
  if(lives<=0){lives=5;run=(level-1)*LEVEL_M;localStorage.whRun=run;localStorage.whPotion=0;applyTheme();refresh();banner('¡Sin vidas! Reintentá el nivel '+level);safeUntil=now+3000;}hearts();}
-function combat(now,dt){
+function hitBoss(){bossHp--;burst(boss.position.clone().setY(1.6));tone(220,70,.25,.25,'square');
+ if(bossHp>0){$('status').textContent=bossNames[(level-1)%4]+': faltan '+bossHp+' golpes';return;}
+ boss.visible=bossOn=false;bossDead=true;for(let k=0;k<5;k++)burst(boss.position.clone().setY(.5+k*.4));xp+=100;localStorage.whXp=xp;progress(1);}
+function fight(now,dt){
+ if(!bossOn){if(bossDead||run<level*LEVEL_M-80)return;bossOn=true;bossT=Math.PI/2;bossHp=3+Math.min(level-1,3);boss.visible=true;banner('¡'+bossNames[(level-1)%4]+'! '+bossHp+' golpes');[196,156,131].forEach((f,i)=>tone(f,f*.9,.4,.25,'sawtooth',i*.22));}
+ bossT+=dt*1.2;boss.position.set(Math.sin(bossT*.7)*1.7,Math.abs(Math.sin(now*.005))*.12,hero.position.z-5-4.6*Math.sin(bossT));
+ if(Math.abs(hero.position.z-boss.position.z)<.9&&Math.abs(hero.position.x-boss.position.x)<1.1&&hero.position.y<1.6){
+  if(vy<0&&hero.position.y>.7){vy=7;safeUntil=now+700;hitBoss();}else if(now>safeUntil)hurt(now);}}
+function combat(now,dt){fight(now,dt);
  for(let i=spells.length-1;i>=0;i--){const q=spells[i];q.life-=dt;q.m.position.z+=q.dir*14*dt;
   const f=foes.find(f=>!f.userData.dead&&Math.abs(f.position.z-q.m.position.z)<.6&&Math.abs(f.position.x-q.m.position.x)<.75&&q.m.position.y<2.1);
   if(f){burst(q.m.position);if(--f.userData.hp<=0)kill(f);q.life=0;}
+  else if(bossOn&&Math.abs(boss.position.z-q.m.position.z)<.9&&Math.abs(boss.position.x-q.m.position.x)<1.2){q.life=0;hitBoss();}
   if(q.life<=0){scene.remove(q.m);spells.splice(i,1);}}
- for(const f of foes){f.visible=!f.userData.dead&&!gpsMode;if(!f.visible)continue;const u=f.userData,dz=hero.position.z-f.position.z;
+ for(const f of foes){f.visible=!f.userData.dead&&!bossOn;if(!f.visible)continue;const u=f.userData,dz=hero.position.z-f.position.z;
   f.position.x=THREE.MathUtils.clamp(u.x+Math.sin(now*.0012+u.p)*1.1,-2.5,2.5);f.position.y=Math.abs(Math.sin(now*.006+u.p))*.08;f.rotation.y=dz>0?0:Math.PI;
   if(Math.abs(dz)<.6&&Math.abs(hero.position.x-f.position.x)<.75&&hero.position.y<1.15){
    if(vy<0&&hero.position.y>.35){kill(f);vy=6;}else if(now>safeUntil)hurt(now);}}
@@ -177,12 +186,12 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-prev
  arms.forEach(o=>{o.obj.rotation.x=moving?Math.sin(phase+o.phase)*.75:Math.sin(phase+o.phase)*.03;o.low.rotation.x=moving?-1.3:-.15;});
  legs.forEach(o=>{o.obj.rotation.x=moving?Math.sin(phase+o.phase)*.8:0;o.low.rotation.x=moving?Math.max(0,Math.cos(phase+o.phase))*1.3:0;});
  locks.forEach((l,i)=>{l.rotation.x=(moving?.3:.04)+Math.sin(phase*(moving?1:.6)+i)*.1;l.rotation.z=l.userData.x*.35;});
- hero.position.y=jumpY>0?jumpY:moving?Math.abs(Math.sin(phase))*.08:0;shadow.position.y=(.012-hero.position.y)/.68;
+ hero.position.y=jumpY>0?jumpY:moving?Math.abs(Math.sin(phase))*.08:0;shadow.position.y=(.012-hero.position.y)/.57;
  if(jumpY>0){arms.forEach(o=>o.obj.rotation.x=-2.3);legs.forEach((o,i)=>o.obj.rotation.x=i?.5:-.7);}
  const step=Math.floor(phase/Math.PI);lastStep=step;
  sun.position.set(-7,12,hero.position.z+7);sun.target.position.set(0,0,hero.position.z-4);sky.position.z=hero.position.z;
  for(let i=sparks.length-1;i>=0;i--){const p=sparks[i];p.life-=dt;p.v.y-=7*dt;p.m.position.addScaledVector(p.v,dt);if(p.life<=0){scene.remove(p.m);sparks.splice(i,1);}}
- for(const c of coins){if(!c.userData.taken){c.rotation.y+=dt*1.8;c.position.y=c.userData.h+Math.sin(now*.002+c.position.z)*.09;if(Math.hypot(hero.position.x-c.position.x,hero.position.z-c.position.z)<.82&&Math.abs(hero.position.y+.7-c.position.y)<.85){burst(c.position);c.userData.taken=true;c.visible=false;coinCount++;xp+=15;localStorage.whCoins=coinCount;localStorage.whXp=xp;refresh();playCoinSound();$('status').textContent='¡Moneda recogida! +15 XP';}}}
+ for(const c of coins){if(!c.userData.taken){c.rotation.y+=dt*1.8;c.position.y=c.userData.h+Math.sin(now*.002+c.position.z)*.09;if(Math.hypot(hero.position.x-c.position.x,hero.position.z-c.position.z)<.82&&Math.abs(hero.position.y+.6-c.position.y)<.85){burst(c.position);c.userData.taken=true;c.visible=false;coinCount++;xp+=15;localStorage.whCoins=coinCount;localStorage.whXp=xp;refresh();playCoinSound();$('status').textContent='¡Moneda recogida! +15 XP';}}}
  combat(now,dt);
  // Reutilizar decoración y monedas por delante del jugador para que el sendero no termine.
  for(const obj of scenery){if(obj.position.z>hero.position.z+18){obj.position.z-=145;if(obj.userData.foe){obj.userData.dead=false;obj.userData.hp=(level-1)%4?2:1;}

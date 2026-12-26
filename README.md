@@ -1,4 +1,7 @@
-# WalkHero 3D — versión 0.7
+# WalkHero 3D — versión 0.8
+
+## Nuevo en 0.8
+- Sin modo GPS. Jefe al final de cada nivel, hechizo con sonido mágico, héroe más bajo y con anteojos rojos.
 
 ## Nuevo en 0.7
 - Enemigos por nivel, hechizos (botón o tecla F), 5 vidas, una poción por nivel, camino ancho y héroe enano.
@@ -20,7 +23,6 @@
 - Cámara de seguimiento en tercera persona.
 - Sendero, árboles, rocas y entorno con niebla/iluminación.
 - Monedas coleccionables que suman 15 XP.
-- GPS registra distancia aproximada para el juego y mueve al personaje a lo largo del sendero.
 - Progreso local: XP, monedas y distancia.
 
 ## Publicar en GitHub Pages
@@ -28,9 +30,5 @@ Reemplazá los archivos de la carpeta `walkinghero` del repositorio por estos ar
 
 Si la app ya estaba agregada a la pantalla de inicio, cerrala completamente y volvé a abrirla. Si sigue mostrando la versión anterior, recargá la página en Safari; el service worker puede tardar en actualizar.
 
-## Límites
-- GPS requiere HTTPS y permiso de ubicación.
-- El GPS mide desplazamiento aproximado, no verifica pasos.
-- No se escribe actividad en Apple Salud.
-- El joystick solo mueve el personaje dentro del juego.
+## Notas
 - Three.js se descarga desde jsDelivr; la primera carga requiere Internet.

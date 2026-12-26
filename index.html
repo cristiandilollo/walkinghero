@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#101827">
   <title>WalkHero 3D</title>
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=07">
+  <link rel="stylesheet" href="styles.css?v=08">
 </head>
 <body>
   <main class="app">
@@ -28,17 +28,9 @@
       <div class="status" id="status">Modo juego · explorá el sendero</div>
     </section>
     <section class="controls">
-      <div class="mode-row">
-        <button class="mode active" id="gameMode">Modo juego</button>
-        <button class="mode" id="gpsMode">Modo GPS</button>
-      </div>
       <div class="play-row">
         <div class="stick-area" id="stickArea" aria-label="Joystick táctil"><div class="stick" id="stick"></div></div>
         <div class="rounds"><button class="jump spell" id="spellButton">HECHIZO</button><button class="jump" id="jumpButton">SALTAR</button></div>
-        <div class="actions">
-          <button class="primary" id="gpsButton">Iniciar GPS</button>
-          <button class="secondary" id="stopButton">Detener GPS</button>
-        </div>
       </div>
       <p class="hint" id="hint">Trotás solo. Joystick o flechas para doblar y cambiar el ritmo.</p>
     </section>
@@ -47,9 +39,8 @@
       <div><span>Experiencia</span><strong id="totalXp">0 XP</strong></div>
       <div><span>Monedas totales</span><strong id="totalCoins">0</strong></div>
     </section>
-    <footer>El GPS mide cambios de ubicación para el juego. No genera pasos ni actividad ficticia en Apple Salud.</footer>
   </main>
-  <script type="module" src="app.js?v=07"></script>
+  <script type="module" src="app.js?v=08"></script>
   <script>
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       navigator.serviceWorker.register('./sw.js').catch(()=>{});
