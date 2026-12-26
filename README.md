@@ -1,4 +1,7 @@
-# WalkHero 3D — versión 0.6
+# WalkHero 3D — versión 0.7
+
+## Nuevo en 0.7
+- Enemigos por nivel, hechizos (botón o tecla F), 5 vidas, una poción por nivel, camino ancho y héroe enano.
 
 ## Nuevo en 0.6
 - Niveles de 500 m con 4 mundos, héroe hechicero, obstáculos encantados, retroceso y audio corregido en iPhone.
