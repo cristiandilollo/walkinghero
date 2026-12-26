@@ -60,7 +60,7 @@ function moveStick(e){const r=area.getBoundingClientRect(),cx=r.left+r.width/2,c
 area.addEventListener('pointerdown',e=>{unlockAudio();pointer=e.pointerId;area.setPointerCapture(pointer);moveStick(e);});area.addEventListener('pointermove',e=>{if(pointer===e.pointerId)moveStick(e);});function release(){pointer=null;joy.x=0;joy.y=0;stick.style.transform='translate(0,0)';}area.addEventListener('pointerup',release);area.addEventListener('pointercancel',release);
 
 function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-prev)/1000,.05);prev=now;const manual=Math.abs(joy.x)+Math.abs(joy.y)>.12,moving=manual;
- if(manual){hero.position.x+=joy.x*dt*2.5;hero.position.z+=joy.y*dt*2.5;hero.position.x=THREE.MathUtils.clamp(hero.position.x,-1.55,1.55);hero.rotation.y=Math.atan2(joy.x,-joy.y)+Math.PI;}
+ if(manual){hero.position.x+=joy.x*dt*2.5;hero.position.z+=joy.y*dt*2.5;hero.position.x=THREE.MathUtils.clamp(hero.position.x,-1.55,1.55);hero.rotation.y=Math.atan2(joy.x,joy.y);}
  phase+=dt*(moving?10:2);arms.forEach(o=>o.obj.rotation.x=moving?Math.sin(phase+o.phase)*.7:Math.sin(phase+o.phase)*.025);legs.forEach(o=>o.obj.rotation.x=moving?Math.sin(phase+o.phase)*.75:0);hero.position.y=moving?Math.abs(Math.sin(phase*2))*.045:0;
  for(const c of coins){if(!c.userData.taken){c.rotation.y+=dt*1.8;c.position.y=.95+Math.sin(now*.002+c.position.z)*.09;if(Math.hypot(hero.position.x-c.position.x,hero.position.z-c.position.z)<.82){c.userData.taken=true;c.visible=false;coinCount++;xp+=15;localStorage.whCoins=coinCount;localStorage.whXp=xp;refresh();playCoinSound();$('status').textContent='¡Moneda recogida! +15 XP';}}}
  // Reutilizar decoración y monedas por delante del jugador para que el sendero no termine.
