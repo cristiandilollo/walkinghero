@@ -1,4 +1,5 @@
-import {createGraphics,gradeShader} from './graphics.js?v=48';
+import {loadKayKit} from './kaykit.js?v=49';
+import {createGraphics,gradeShader} from './graphics.js?v=49';
 // WalkHero 3D v1.22 — diagnóstico y carga robusta del protagonista GLB.
 // Carga resiliente de Three.js: si un CDN no responde, prueba proveedores alternativos.
 async function loadThree(){
@@ -1264,6 +1265,16 @@ const heroes=[makeHero(0),makeHero(1)];heroes.forEach(h=>{h.g.scale.setScalar(.7
 // Protagonista 1: modelo GLB con materiales mejorados y clips Idle/Walk/Run.
 let archmageVisual=null,archmageMixer=null,archmageActions={},archmageActionName='';
 let archmageLoaded=false,archmageLoadError=null;
+async function useKayKit(){
+ try{
+  const kit=await loadKayKit(THREE);
+  archmageVisual=kit.mage.group;archmageMixer=kit.mage.mixer;archmageActions=kit.mage.actions;archmageActionName='idle';
+  fireMageVisual=kit.ranger.group;fireMageMixer=kit.ranger.mixer;fireMageActions=kit.ranger.actions;fireMageActionName='idle';
+  hero.add(archmageVisual,fireMageVisual);archmageLoaded=fireMageLoaded=true;
+  foes.forEach((foe,i)=>{const slot=foe.children[0];slot.clear();slot.add(kit.enemy(i));foe.userData.enemyKind='rogue';foe.userData.customGLB=true;});
+  build(0);boss.children[0].clear();boss.children[0].add(kit.boss());
+ }catch(error){console.warn('No se pudieron cargar los personajes KayKit.',error);$('status').textContent='Personajes no cargados: '+error.message;}
+}
 async function loadArchmageModel(){
  const status=document.querySelector('#loadText');
  try{
@@ -1760,6 +1771,7 @@ function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-prev)/
  locks.forEach((l,i)=>{l.rotation.x=(moving?.3:.04)+Math.sin(phase*(moving?1:.6)+i)*.1;l.rotation.z=l.userData.x*.35;});
  cape.rotation.x=(moving?.35:.08)+Math.sin(phase*.9)*.09;
  const activeHero=heroes[Number(localStorage.whHero)===1?1:0];if(activeHero?.g)activeHero.g.rotation.z=Math.sin(phase*.5)*.018;
+ const motion=jumpY>0?'jump':moving?'run':'idle';setArchmageMotion(motion);setFireMageMotion(motion);archmageMixer?.update(dt);fireMageMixer?.update(dt);
  hero.position.y=jumpY>0?jumpY:moving?Math.abs(Math.sin(phase))*.08:0;shadow.position.y=(.012-hero.position.y);
  if(jumpY>0){arms.forEach(o=>o.obj.rotation.x=-2.3);legs.forEach((o,i)=>o.obj.rotation.x=i?.5:-.7);}
  const step=Math.floor(phase/Math.PI);lastStep=step;
@@ -1780,9 +1792,8 @@ function draw(){if(composer)composer.render();else renderer.render(scene,camera)
 requestAnimationFrame(animate);
 (async()=>{
  const loadText=$('loadText');if(loadText)loadText.textContent='Cargando protagonista 3D…';
- await loadArchmageModel();
- try{await loadFireMageModel();}catch(error){console.warn('Fire Mage no disponible; se conserva el personaje alternativo.',error);}
  await loadMarketEnemies();
+ await useKayKit();
  pickHero(Number(localStorage.whHero)===1?1:0,true);
  requestAnimationFrame(()=>requestAnimationFrame(()=>{const b=$('playButton');b.disabled=false;b.innerHTML='<span>ENTRAR AL PORTAL</span><b>➜</b>';$('loadText').textContent=archmageLoaded?'¡Personaje 3D profesional cargado!':'Portal listo · personaje alternativo';b.onclick=()=>{unlockAudio();startCampaignClock();pickHero(Number(localStorage.whHero)===1?1:0,false);portal.visible=false;$('start').hidden=true;document.body.classList.remove('start-mode');paused=false;safeUntil=performance.now()+2000;banner('Nivel '+level+' · '+theme.name);};}));
 })();
