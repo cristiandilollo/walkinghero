@@ -1,25 +1,21 @@
-# WalkHero 3D — prototipo PWA
+# WalkHero 3D — versión 0.2
 
-## Qué incluye
-- Escenario 3D y personaje con animación de caminata.
-- Joystick táctil para mover al personaje en modo juego.
-- Modo GPS con permiso del navegador, medición aproximada de distancia y guardado local de XP/progreso.
-- Interfaz adaptable a iPhone.
+## Novedades
+- Personaje 3D con rostro, pelo, mochila y extremidades articuladas.
+- Cámara de seguimiento en tercera persona.
+- Sendero, árboles, rocas y entorno con niebla/iluminación.
+- Monedas coleccionables que suman 15 XP.
+- GPS registra distancia aproximada para el juego y mueve al personaje a lo largo del sendero.
+- Progreso local: XP, monedas y distancia.
 
-## Importante
-- El GPS necesita que la app esté publicada en una dirección HTTPS y que el usuario autorice la ubicación.
-- El GPS no demuestra que una persona haya caminado ni genera pasos en Apple Salud. El modo GPS de este prototipo solo mide cambios de ubicación para el juego.
-- El joystick mueve al personaje dentro del juego, pero no crea actividad física.
-- Este prototipo no se integra con HealthKit. Una PWA no puede escribir datos en Apple Salud.
+## Publicar en GitHub Pages
+Reemplazá los archivos de la carpeta `walkinghero` del repositorio por estos archivos (manteniendo la carpeta raíz del sitio), hacé commit y push. Esperá a que GitHub Pages termine el deploy y recargá la web en Safari.
 
-## Cómo probarlo gratis
-1. Subí el contenido de esta carpeta a un repositorio público de GitHub.
-2. En el repositorio, abrí Settings → Pages.
-3. En "Build and deployment", elegí "Deploy from a branch", rama `main`, carpeta `/root`, y guardá.
-4. Esperá a que GitHub Pages publique la URL HTTPS.
-5. Abrí esa URL en Safari del iPhone → botón Compartir → "Agregar a pantalla de inicio".
+Si la app ya estaba agregada a la pantalla de inicio, cerrala completamente y volvé a abrirla. Si sigue mostrando la versión anterior, recargá la página en Safari; el service worker puede tardar en actualizar.
 
-El módulo Three.js se carga desde jsDelivr, por lo que la primera carga necesita conexión a Internet.
-
-## Siguiente etapa
-Mejorar el modelo 3D, añadir objetivos/coleccionables y probar la precisión del GPS en exteriores.
+## Límites
+- GPS requiere HTTPS y permiso de ubicación.
+- El GPS mide desplazamiento aproximado, no verifica pasos.
+- No se escribe actividad en Apple Salud.
+- El joystick solo mueve el personaje dentro del juego.
+- Three.js se descarga desde jsDelivr; la primera carga requiere Internet.
