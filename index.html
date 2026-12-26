@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#101827">
   <title>WalkHero 3D</title>
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=20">
+  <link rel="stylesheet" href="styles.css?v=21">
 </head>
 <body>
   <div class="card" id="start"><h2>WalkHero 3D</h2><p id="loadText">Cargando…</p><p class="preview-label">PREVISUALIZÁ LOS PERSONAJES 3D</p><div class="picks" aria-label="Elegí tu personaje">
@@ -49,11 +49,11 @@
   </main>
   <div class="card" id="card" hidden><h2 id="cardDone"></h2><p id="cardNext"></p><button id="cardButton">Continuar</button></div>
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
-  <script type="module" src="app.js?v=20"></script>
+  <script type="module" src="app.js?v=21"></script>
 <script>
-  window.addEventListener('error', () => {
+  window.addEventListener('error', (event) => {
     const b=document.getElementById('playButton'), t=document.getElementById('loadText');
-    if(b && b.disabled && t) t.textContent='No se pudo iniciar el motor 3D. Revisá la conexión y recargá la página.';
+    if(b && b.disabled && t) t.textContent='Error al iniciar el juego: '+(event.message||'falló un componente 3D')+'.';
   });
   window.addEventListener('unhandledrejection', () => {
     const b=document.getElementById('playButton'), t=document.getElementById('loadText');
@@ -65,6 +65,6 @@
       navigator.serviceWorker.register('./sw.js').catch(()=>{});
     }
   </script>
-<script>setTimeout(()=>{if(document.getElementById('playButton').disabled)document.getElementById('loadText').textContent='La carga está tardando. Revisá la conexión y recargá.'},20000)</script>
+<script>setTimeout(()=>{if(document.getElementById('playButton').disabled)document.getElementById('loadText').textContent='La conexión con el motor 3D sigue pendiente. Probando servidores alternativos…'},45000)</script>
 </body>
 </html>

@@ -1,4 +1,27 @@
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+// Carga resiliente de Three.js: si un CDN no responde, prueba proveedores alternativos.
+async function loadThree(){
+ const sources=[
+  'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js',
+  'https://unpkg.com/three@0.160.0/build/three.module.js',
+  'https://esm.sh/three@0.160.0'
+ ];
+ let lastError;
+ for(let i=0;i<sources.length;i++){
+  const label=document.querySelector('#loadText');
+  if(label)label.textContent=`Conectando al motor 3D (${i+1}/${sources.length})…`;
+  try{
+   const mod=await Promise.race([
+    import(sources[i]),
+    new Promise((_,reject)=>setTimeout(()=>reject(new Error('Tiempo de conexión agotado')),12000))
+   ]);
+   return mod;
+  }catch(error){lastError=error;console.warn('No respondió el CDN de Three.js:',sources[i],error);}
+ }
+ const message='No se pudo descargar Three.js desde los servidores disponibles. Comprobá Internet o probá otra red.';
+ const label=document.querySelector('#loadText');if(label)label.textContent=message;
+ throw new Error(message+(lastError?` Detalle: ${lastError.message}`:''));
+}
+const THREE=await loadThree();
 
 const root=document.querySelector('#scene');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bd9eb);scene.fog=new THREE.Fog(0x9bd9eb,17,72);
@@ -136,28 +159,7 @@ function animateFoe(m,t,c){for(const a of m.userData.anim||[])a.q.rotation[a.ax]
  const w=Math.sin(c*3),f=Math.sin(c*1.3);
  m.position.y=[Math.abs(w)*.1,0,Math.max(0,w)*.08,.18+f*.14,0,.22+f*.15,0,Math.abs(Math.sin(c*5))*.07,.05+Math.abs(f)*.1,.35+Math.sin(c*2)*.18][t];
  m.rotation.z=[0,0,w*.12,0,f*.06,f*.1,0,Math.sin(c*5)*.2,0,w*.14][t];m.rotation.x=[0,.05,0,f*.08,w*.08,0,Math.abs(w)*.12,0,f*.15,f*.12][t];m.rotation.y=Math.sin(c*.9)*(t===4?.6:.25);}
-function makeFoe(t){if([0,1,2,3,6,8,9].includes(t)){const g=rig(t);g.scale.set(.95,t===3?1.08:1.12,.95);return g;}const g=shaped(t);g.scale.set(.88,1.14,.9);return g;const g=new THREE.Group(),[c1,c2]=foeColors[t],a=mat(c1),b=mat(c2);
- const put=(geo,m,x,y,z,rz=0,rx=0)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.rotation.set(rx,0,rz);o.castShadow=true;g.add(o);return o;};
- const S=(r)=>new THREE.SphereGeometry(r,40,28),C=(r,h,n=10)=>new THREE.ConeGeometry(r,h,n);
- if(t===2){put(new THREE.IcosahedronGeometry(.45,0),a,0,.55,0);put(new THREE.IcosahedronGeometry(.3,0),b,0,1.12,0);for(const x of [-.55,.55]){put(new THREE.IcosahedronGeometry(.19,0),a,x,.55,0);put(C(.09,.45,5),a,x*.6,1.05,0,-x);}}
- else{put(S(.42),a,0,.55,0);put(S(.3),a,0,1.1,.05);for(const x of [-.48,.48])put(S(.15),a,x,.55,.05);
-  if(t===0)for(const x of [-.36,.36])put(C(.09,.4),a,x,1.2,0,-x*4);
-  if(t===1){for(const x of [-.12,.12])put(C(.05,.17),white2,x,1.03,.33);put(new THREE.CylinderGeometry(.13,.07,.8),b,.62,.8,.1,-.4);}
-  if(t===3){for(const x of [-.16,.16])put(C(.07,.3),b,x,1.42,0,-x*2);for(const x of [-.6,.6])put(C(.3,.75,3),b,x,.9,-.2,x*2.4);put(C(.16,.7),a,0,.35,-.6,0,-1.7);}
-  if(t===4){for(const x of [-1,1]){const ear=put(new THREE.ConeGeometry(.11,.48,5),b,x*.34,1.14,.02,-x*.75);ear.scale.z=.55;}put(new THREE.TorusGeometry(.25,.035,7,20),gold,0,.28,.02,0,Math.PI/2);put(new THREE.ConeGeometry(.12,.34,6),b,0,1.48,-.02);}
-  if(t===5){put(new THREE.ConeGeometry(.42,.72,7),b,0,1.48,0);put(new THREE.CylinderGeometry(.035,.045,.72,8),gold,.48,.52,.05,-.3);put(new THREE.OctahedronGeometry(.13),gold,.48,.91,.05);put(new THREE.TorusGeometry(.43,.035,7,24),b,0,1.18,0);}
-  if(t===6){for(const x of [-1,1]){const ear=put(new THREE.ConeGeometry(.14,.34,5),b,x*.38,1.13,.02,-x*.9);ear.scale.z=.7;}put(new THREE.SphereGeometry(.12,12,8),gold,0,.2,.35);}
-  if(t===7){put(new THREE.BoxGeometry(.62,.12,.12),white2,0,1.34,.28);for(const x of [-.18,.18])put(new THREE.SphereGeometry(.09,10,8),new THREE.MeshBasicMaterial({color:0xff4d6d}),x,.55,.39);put(new THREE.TorusGeometry(.24,.045,8,24),white2,0,.98,.27);}}
- for(const x of [-.11,.11]){put(S(.08),white2,x,1.17,.29);put(S(.038),black,x,1.16,.365).userData.noInk=true;}
- for(const x of [-.2,.2])put(S(.14),b,x,.12,.08);
- for(const x of [-.12,.12]){put(new THREE.BoxGeometry(.17,.045,.05),black,x,1.28,.34,x*3.2).userData.noInk=true;put(S(.014),white2,x+.012,1.175,.4).userData.noInk=true;}
- put(new THREE.TorusGeometry(.11,.025,8,20,Math.PI),black,0,.98,.33).userData.noInk=true;for(const x of [-.06,.06])put(C(.028,.09,6),white2,x,1.06,.35,0,Math.PI);
- if(t!==2){put(new THREE.TorusGeometry(.38,.05,8,32),b,0,.45,0,0,Math.PI/2);put(S(.06),gold,0,.45,.42);put(S(.07),a,0,1.06,.34);for(const x of [-.5,.5]){put(S(.11),a,x*1.15,.34,.14);for(const k of [-.06,0,.06])put(C(.025,.1,5),white2,x*1.15+k,.3,.25,0,1.7);}}
- else for(let k=0;k<7;k++)put(new THREE.OctahedronGeometry(.11),b,Math.cos(k)*.38,.75+Math.sin(k*3)*.3,-.22-Math.sin(k)*.1,k).scale.y=2;
-  const crest=put(new THREE.OctahedronGeometry(.105,1),gold,0,.66,.405);crest.scale.set(.78,1.18,.48);
-  for(const x of [-.47,.47]){const cuff=put(new THREE.TorusGeometry(.13,.022,8,18),b,x,.43,.03,Math.PI/2);cuff.scale.set(.9,1,.9);}
-  for(let k=0;k<3;k++)put(new THREE.OctahedronGeometry(.035,0),b,(k-1)*.12,.83,.37);
-  outline(g,.026);return g;}
+function makeFoe(t){if([0,1,2,3,6,8,9].includes(t)){const g=rig(t);g.scale.set(.95,t===3?1.08:1.12,.95);return g;}const g=shaped(t);g.scale.set(.88,1.14,.9);return g;}
 const foes=[];for(let i=0;i<9;i++){const g=new THREE.Group();for(let t=0;t<10;t++)g.add(new THREE.Group());g.position.set(0,0,-15-i*16.1);Object.assign(g.userData,{foe:true,hp:1,x:(i%3-1)*1.4,p:i*2});scene.add(g);foes.push(g);scenery.push(g);}
 const potion=new THREE.Group();{const red=mat(0xff2d55),glass=mat(0xdffaff),cork=mat(0x9a5a2e);for(const [geo,m,y] of [[new THREE.SphereGeometry(.27,16,12),red,0],[new THREE.CylinderGeometry(.09,.09,.22),glass,.33],[new THREE.CylinderGeometry(.11,.11,.09),cork,.48]]){const o=new THREE.Mesh(geo,m);o.position.y=y;potion.add(o);}outline(potion,.035);}potion.visible=false;scene.add(potion);
 const spells=[],spellGeo=new THREE.SphereGeometry(.17,24,16),spellMat=new THREE.MeshBasicMaterial({color:0x7ff9ff});
