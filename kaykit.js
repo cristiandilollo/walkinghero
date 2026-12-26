@@ -5,8 +5,8 @@ export async function loadKayKit(THREE) {
     import(base + 'loaders/GLTFLoader.js'), import(base + 'utils/SkeletonUtils.js')]);
   const loader = new GLTFLoader();
   const load = name => loader.loadAsync(new URL('./assets/heroes/' + name + '.glb', document.baseURI).href);
-  const [general, movement, mage, ranger, barbarian, knight, ...skeletons] = await Promise.all(
-    ['Rig_Medium_General', 'Rig_Medium_MovementBasic', 'Mage', 'Ranger', 'Barbarian', 'Knight', 'Skeleton_Minion', 'Skeleton_Warrior', 'Skeleton_Rogue', 'Skeleton_Mage'].map(load));
+  const [general, movement, mage, ranger, barbarian, knight, rogueFull, ...skeletons] = await Promise.all(
+    ['Rig_Medium_General', 'Rig_Medium_MovementBasic', 'Mage', 'Ranger', 'Barbarian', 'Knight', 'Rogue', 'Skeleton_Minion', 'Skeleton_Warrior', 'Skeleton_Rogue', 'Skeleton_Mage'].map(load));
   const clips = [...general.animations, ...movement.animations];
 
   function make(gltf, height, names) {
@@ -48,7 +48,34 @@ export async function loadKayKit(THREE) {
       };
   }
   const hero = {idle: 'Idle_A', walk: 'Walking_A', run: 'Running_A', jump: 'Jump_Idle'};
+  // Personajes propios armados sobre los modelos base.
+  const solid = color => new THREE.MeshStandardMaterial({color, roughness: .8, flatShading: true});
+  function dress(c, {tint, parts, beard, mohawk, axe}) {
+    c.group.traverse(o => {
+      if (o.name.includes('BearHat')) o.visible = false;
+      if (o.isMesh && parts.some(p => o.name.includes(p))) { o.material = o.material.clone(); o.material.color.set(tint); }
+    });
+    const add = (bone, geo, color, x, y, z, rx = 0) => {
+      const m = new THREE.Mesh(geo, solid(color)); m.position.set(x, y, z); m.rotation.x = rx;
+      c.group.getObjectByName(bone)?.add(m);
+    };
+    if (beard) { add('head', new THREE.ConeGeometry(.34, .75, 7), beard, 0, -.08, .47, Math.PI); add('head', new THREE.BoxGeometry(.56, .13, .14), beard, 0, .28, .53); }
+    if (mohawk) for (let i = 0; i < 5; i++) add('head', new THREE.ConeGeometry(.13, .45, 5), mohawk, 0, 1.02 - Math.abs(i - 2) * .07, .36 - i * .18, (2 - i) * .25);
+    if (axe) { add('handslotr', new THREE.CylinderGeometry(.05, .05, 1.1, 6), 0x7a4a2a, 0, .3, 0); add('handslotr', new THREE.BoxGeometry(.55, .36, .07), 0xaab4c0, 0, .75, 0); }
+    return c.group;
+  }
+  const foeAnims = {idle: 'Idle_A', hit: 'Hit_A', die: 'Death_A'};
+  function foe(kind, height) {
+    const dwarf = kind === 'dwarf';
+    const c = make(dwarf ? barbarian : rogueFull, height, foeAnims); c.tick(); react(c);
+    dress(c, dwarf ? {tint: 0x8fb8ff, parts: ['Body', 'Leg'], beard: 0xc9ced6, axe: true}
+      : {tint: 0x86d63a, parts: ['Head', 'Arm', 'Leg'], mohawk: 0xe5352b, axe: true});
+    if (dwarf) c.group.scale.set(1.2, .82, 1.2);
+    return c.group;
+  }
   return {
+    foe,
+    ally: () => { const c = make(mage, 1.5, {idle: 'Idle_A', run: 'Running_A'}); dress(c, {tint: 0x5f8dff, parts: ['Hat', 'Cape', 'Body'], beard: 0xffffff}); return c; },
     mage: make(mage, 1.7, hero),
     ranger: make(ranger, 1.65, hero),
     boss: () => { const b = make(barbarian, 2.3, {idle: 'Idle_B', hit: 'Hit_B', die: 'Death_B'}); b.tick(); react(b); return b.group; },
