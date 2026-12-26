@@ -1,4 +1,7 @@
-# WalkHero 3D — versión 0.4
+# WalkHero 3D — versión 0.5
+
+## Nuevo en 0.5
+- Estilo anime (colores planos y contornos), héroe scout de pelo largo y trote automático.
 
 ## Nuevo en 0.4
 - Salto (botón o espacio), troncos para saltar y monedas en altura.

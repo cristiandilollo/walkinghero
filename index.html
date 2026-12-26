@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#101827">
   <title>WalkHero 3D</title>
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=04">
+  <link rel="stylesheet" href="styles.css?v=05">
 </head>
 <body>
   <main class="app">
@@ -37,7 +37,7 @@
           <button class="secondary" id="stopButton">Detener GPS</button>
         </div>
       </div>
-      <p class="hint" id="hint">Joystick o flechas para moverte. SALTAR o espacio para saltar.</p>
+      <p class="hint" id="hint">Trotás solo. Joystick o flechas para doblar y cambiar el ritmo.</p>
     </section>
     <section class="stats">
       <div><span>Recorrido acumulado</span><strong id="totalDistance">0 m</strong></div>
@@ -46,7 +46,7 @@
     </section>
     <footer>El GPS mide cambios de ubicación para el juego. No genera pasos ni actividad ficticia en Apple Salud.</footer>
   </main>
-  <script type="module" src="app.js?v=04"></script>
+  <script type="module" src="app.js?v=05"></script>
   <script>
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       navigator.serviceWorker.register('./sw.js').catch(()=>{});
