@@ -1,5 +1,7 @@
-import {loadKayKit} from './kaykit.js?v=49';
-import {createGraphics,gradeShader} from './graphics.js?v=49';
+import {loadDungeon} from './dungeon.js?v=50';
+let dungeonTick=null;
+import {loadKayKit} from './kaykit.js?v=50';
+import {createGraphics,gradeShader} from './graphics.js?v=50';
 // WalkHero 3D v1.22 — diagnóstico y carga robusta del protagonista GLB.
 // Carga resiliente de Three.js: si un CDN no responde, prueba proveedores alternativos.
 async function loadThree(){
@@ -845,7 +847,7 @@ for(let i=0;i<12;i++){
 const props=[],dead=mat(0x241530),water=new THREE.MeshBasicMaterial({color:0x5cff9a,transparent:true,opacity:.55}),ice=mat(0x9fe8ff),lava=new THREE.MeshBasicMaterial({color:0xff6a10}),basalt=mat(0x35181c),elfStone=mat(0x7bd6a2),wizardStone=mat(0x39245c),goblinWood=mat(0x8b5a2b),cookieMat=mat(0xb8753d),icing=mat(0xfff0d1);
 for(let i=0;i<16;i++){const g=new THREE.Group(),v=Array.from({length:21},()=>{const q=new THREE.Group();g.add(q);return q;});
  const put=(p,geo,m,x,y,z,rz=0)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.rotation.z=rz;p.add(o);return o;};
- // Mundo 1 anterior: estructuras arcanas (se ocultan durante el piloto del Mercado de la Ciudadela).
+ // Mundo 1 anterior: estructuras arcanas (se ocultan durante el piloto del Mazmorra de la Ciudadela).
  for(const d of [-1,1]){put(v[0],new THREE.CylinderGeometry(.2,.34,2.8,8),wizardStone,d*.72,1.4,0);put(v[0],new THREE.CylinderGeometry(.3,.22,.18,8),gold,d*.72,2.65,0);put(v[0],new THREE.ConeGeometry(.42,.72,6),elfStone,d*.72,3.38,0);put(v[0],new THREE.TorusGeometry(.42,.045,7,24),gold,d*.72,2.18,0);}
  put(v[0],new THREE.TorusGeometry(1.03,.09,10,40),elfStone,0,2.25,0);put(v[0],new THREE.OctahedronGeometry(.38,1),new THREE.MeshBasicMaterial({color:0x9cf5ff}),0,2.25,.12);for(let k=0;k<5;k++)put(v[0],new THREE.OctahedronGeometry(.14),new THREE.MeshBasicMaterial({color:k%2?0xffd77c:0x8feaff}),Math.cos(k*1.256)*1.2,1.45+Math.sin(k*1.256)*.75,.2);
  put(v[1],new THREE.CylinderGeometry(.06,.24,2.8,7),dead,0,1.4,0);for(const d of [-1,1])put(v[1],new THREE.CylinderGeometry(.03,.09,1.3,6),dead,d*.45,1.9+d*.3,0,-d*.9);put(v[1],new THREE.CircleGeometry(.9,28),water,0,.02,0).rotation.x=-Math.PI/2;
@@ -1408,6 +1410,7 @@ async function loadMarketEnemies(){
  }catch(error){console.warn('No se pudieron cargar los enemigos GLB; se mantienen los enemigos originales.',error);}
 }
 function updateMarketModels(now,dt){
+ if(level===1)dungeonTick?.(now,hero.position.z);
  for(const item of marketModelMotion){
   const {holder,kind,baseY,phase}=item;
   if(kind==='spellbook'){holder.position.y=baseY+Math.sin(now*.002+phase)*.16;holder.rotation.y+=dt*.55;holder.rotation.z=Math.sin(now*.0015+phase)*.08;}
@@ -1485,7 +1488,7 @@ for(let i=0;i<18;i++){const c=new THREE.Mesh(coinGeo,gold);c.userData.h=i%3===2?
 const $=id=>document.getElementById(id);function fmt(m){return m>=1000?(m/1000).toFixed(2)+' km':Math.round(m)+' m';}
 const LEVEL_M=300;if(!localStorage.whRun3)localStorage.whRun3=Math.floor(Number(localStorage.whRun||0)/500)*300;let run=Number(localStorage.whRun3),farZ=0;
 const themes=[
- {name:'Mercado de la Ciudadela',sky:['#477eaa','#b8cbd1','#f1d6a7'],fog:0xb7c4c6,ground:0x8c887d,path:0x76716a,a:0x5b594f,b:0x9b8465,hill:0x69747a,fly:0xffd58a,light:2.5,obs:[0,5,4,1],pitch:1.08,speed:2.8},
+ {name:'Mazmorra de la Ciudadela',sky:['#477eaa','#b8cbd1','#f1d6a7'],fog:0xb7c4c6,ground:0x8c887d,path:0x76716a,a:0x5b594f,b:0x9b8465,hill:0x69747a,fly:0xffd58a,light:2.5,obs:[0,5,4,1],pitch:1.08,speed:2.8},
  {name:'Pantano embrujado',sky:['#08041c','#3a1668','#a0489c'],fog:0x4a2a70,ground:0x35564a,path:0x7a6390,a:0x3d2163,b:0x6b35a0,hill:0x24124a,fly:0x7dff6a,light:1.4,obs:[1,2,3],pitch:.75,speed:3.1},
  {name:'Cumbres heladas',sky:['#3565b8','#a9d8ff','#ffffff'],fog:0xd6ecff,ground:0xeaf6ff,path:0xa9c4de,a:0xffffff,b:0x8fd0e8,hill:0xbcd9f5,fly:0xffffff,light:2.2,obs:[0,4,2],pitch:1.25,speed:3.4},
  {name:'Valle del dragón',sky:['#2a0610','#c2341f','#ffc04d'],fog:0xa04530,ground:0x4a2b2b,path:0xc47a45,a:0x8c1f18,b:0xe8641c,hill:0x3a1018,fly:0xff8a1f,light:1.8,obs:[2,4,3,0],pitch:.6,speed:3.7},
@@ -1659,6 +1662,8 @@ function applyTheme(){diff=Math.min(5,1+.2*Math.floor((level-1)/5));pace=Math.sq
  logs.forEach((g,i)=>{const t=theme.obs[i%theme.obs.length];g.userData.w=[1.3,.7,.95,.6,.95,1.1,1.2,1.0][t];obstacleVariants[i].forEach((v,k)=>v.visible=k===t);});
  const t=enemyType();build(t);if(level===1)tuneMarketPBR();shotColor=t===9?0x6dff2e:t===20?0xa77cff:0xff2bd6;hostileMat.color.setHex(shotColor);foes.forEach(f=>{f.children.forEach((c,k)=>c.visible=k===t);f.userData.hp=enemyHP(t);f.userData.shotAt=0;f.visible=true;f.userData.dead=false;});potion.visible=false;bossOn=bossDead=boss.visible=false;boss.rotation.set(0,0,0);boss.scale.setScalar(bossBaseScale());boss.children.forEach((c,k)=>c.visible=k===t);finalMinions.forEach(o=>o.m.visible=false);finalAttackAt=0;portal.visible=false;hearts();
  marketModelMotion.forEach(({holder})=>{holder.visible=level===1;});
+ sky.visible=!(level===1&&dungeonTick);path.visible=!(level===1&&dungeonTick);
+ if(level===1&&dungeonTick){props.forEach(g=>g.visible=false);ground.material=new THREE.MeshStandardMaterial({color:0x2a2530,roughness:1});gfx.setTheme(['#0c0a18','#231d36','#3d2c3a'],0xff9a3c);scene.fog.color.set(0x191420);scene.fog.near=22;scene.fog.far=72;hemi.intensity=1.15;sun.intensity=1.9;moteMat.opacity=.3;}
  banner('Nivel '+level+' · '+theme.name);}
 function banner(text){const el=$('banner');el.textContent=text;el.hidden=false;clearTimeout(bannerTimer);bannerTimer=setTimeout(()=>el.hidden=true,3500);}
 function progress(m){run+=m;totalMeters+=m;sessionMeters+=m;localStorage.whMeters=totalMeters;if(!bossDead)run=Math.min(run,level===21?20*LEVEL_M:level*LEVEL_M-1);localStorage.whRun3=run;const l=Math.min(21,1+Math.floor(run/LEVEL_M));if(l!==level){level=l;applyTheme();levelCard(l-1);[523,659,784,1047].forEach((f,i)=>tone(f,f,.35,.2,'square',i*.13));}refresh();}
@@ -1794,6 +1799,7 @@ requestAnimationFrame(animate);
  const loadText=$('loadText');if(loadText)loadText.textContent='Cargando protagonista 3D…';
  await loadMarketEnemies();
  await useKayKit();
+ try{dungeonTick=await loadDungeon(THREE,marketDistrict,glow);applyTheme();}catch(error){console.warn('No se pudo cargar la mazmorra.',error);$('status').textContent='Escenario no cargado: '+error.message;}
  pickHero(Number(localStorage.whHero)===1?1:0,true);
  requestAnimationFrame(()=>requestAnimationFrame(()=>{const b=$('playButton');b.disabled=false;b.innerHTML='<span>ENTRAR AL PORTAL</span><b>➜</b>';$('loadText').textContent=archmageLoaded?'¡Personaje 3D profesional cargado!':'Portal listo · personaje alternativo';b.onclick=()=>{unlockAudio();startCampaignClock();pickHero(Number(localStorage.whHero)===1?1:0,false);portal.visible=false;$('start').hidden=true;document.body.classList.remove('start-mode');paused=false;safeUntil=performance.now()+2000;banner('Nivel '+level+' · '+theme.name);};}));
 })();

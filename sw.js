@@ -1,5 +1,5 @@
-const CACHE='walkhero-v49';
-const CORE=['./','./index.html','./styles.css?v=49','./app.js?v=49','./kaykit.js?v=49','./graphics.js?v=49','./manifest.webmanifest','./assets/heroes/Mage.glb','./assets/heroes/Ranger.glb','./assets/heroes/Barbarian.glb','./assets/heroes/Rogue_Hooded.glb','./assets/heroes/Rig_Medium_General.glb','./assets/heroes/Rig_Medium_MovementBasic.glb'];
+const CACHE='walkhero-v50';
+const CORE=['./','./index.html','./styles.css?v=50','./app.js?v=50','./graphics.js?v=50','./dungeon.js?v=50','./kaykit.js?v=50','./manifest.webmanifest','./assets/dungeon/wall.gltf.glb','./assets/dungeon/wallDecorationA.gltf.glb','./assets/dungeon/pillar.gltf.glb','./assets/dungeon/torchWall.gltf.glb','./assets/dungeon/banner.gltf.glb','./assets/dungeon/barrel.gltf.glb','./assets/dungeon/crate.gltf.glb','./assets/dungeon/floorDecoration_tilesLarge.gltf.glb','./assets/heroes/Mage.glb','./assets/heroes/Ranger.glb','./assets/heroes/Barbarian.glb','./assets/heroes/Rogue_Hooded.glb','./assets/heroes/Rig_Medium_General.glb','./assets/heroes/Rig_Medium_MovementBasic.glb'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==CACHE).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{
