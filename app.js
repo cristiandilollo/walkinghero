@@ -1,10 +1,10 @@
-import {loadIceFoe} from './icefoe.js?v=61';
-import {loadYetis} from './yeti.js?v=61';
-import {makeOutdoor} from './outdoor.js?v=61';
-import {loadDungeon,loadObstacles} from './dungeon.js?v=61';
+import {loadIceFoe} from './icefoe.js?v=62';
+import {loadYetis} from './yeti.js?v=62';
+import {makeOutdoor,forestObstacles} from './outdoor.js?v=62';
+import {loadDungeon,loadObstacles} from './dungeon.js?v=62';
 let kit=null,ally=null,outdoors={},dungeonTick=null,cryptTick=null,cryptDistrict=null;
-import {loadKayKit} from './kaykit.js?v=61';
-import {createGraphics,gradeShader} from './graphics.js?v=61';
+import {loadKayKit} from './kaykit.js?v=62';
+import {createGraphics,gradeShader} from './graphics.js?v=62';
 // WalkHero 3D v1.22 — diagnóstico y carga robusta del protagonista GLB.
 // Carga resiliente de Three.js: si un CDN no responde, prueba proveedores alternativos.
 async function loadThree(){
@@ -1288,7 +1288,7 @@ async function useKayKit(){
  try{
   kit=await loadKayKit(THREE);
   
-  const snowy=makeOutdoor(THREE,scene,true),meadow=makeOutdoor(THREE,scene,false);outdoors={3:snowy,4:snowy};for(let l=6;l<=15;l++)outdoors[l]=meadow;
+  const snowy=makeOutdoor(THREE,scene,true),meadow=makeOutdoor(THREE,scene,false);outdoors={3:snowy,4:snowy};for(let l=6;l<=15;l++)outdoors[l]=[9,10,13].includes(l)?snowy:meadow;forestObstacles(THREE,logs);
   [['skeleton','skeleton','dwarf'],['skeleton','dwarf','goblin'],['goblin','dwarf','bandit'],['skeleton','goblin','bandit']].forEach((kinds,n)=>{const t=n+2;build(t);
    foes.forEach((f,i)=>{const kind=kinds[i%kinds.length];f.children[t].clear();f.children[t].add(kind==='skeleton'?kit.enemy(i+n):kit.foe(kind,kind==='dwarf'?1.5:1.35));});
    const big=n===0?kit.foe('dwarf',2.4):n===1?kit.boss():n===2?kit.foe('goblin',2.4):kit.enemy(1);
@@ -1698,7 +1698,7 @@ function applyTheme(){FOREST.forEach((v,i)=>{themes[i+5].name=v[4];bossNames[i+5
  if(level===2&&cryptTick){[...worldDress.flatMap(w=>w.variants),...themedDistricts,...forestTrees,...forestRocks,...forestFlowers,...distantHills,...props,tufts,orb,sky,path,...edgeMeshes].forEach(o=>o.visible=false);ground.material=new THREE.MeshStandardMaterial({color:0x1c2a26,roughness:1});gfx.setTheme(['#06120f','#12302a','#1f4a3a'],0x4dff8a);scene.fog.color.set(0x0f201c);scene.fog.near=18;scene.fog.far=64;hemi.intensity=1.1;sun.intensity=1.5;moteMat.color.setHex(0x7dffb0);moteMat.opacity=.55;}
  else{tufts.visible=level!==1;sky.visible=!(level===1&&dungeonTick);path.visible=!(level===1&&dungeonTick);}
  for(const o of new Set(Object.values(outdoors)))o.show(false);
- if(level>=3&&level<=15){const snow=level<5,inside=level<6&&!!dungeonTick;
+ if(level>=3&&level<=15){const snow=[3,4,9,10,13].includes(level),inside=level<6&&!!dungeonTick;
   [...worldDress.flatMap(w=>w.variants),...themedDistricts,...forestTrees,...forestRocks,...forestFlowers,...distantHills,...props,tufts,orb,sky,path,...edgeMeshes].forEach(o=>o.visible=false);
   marketDistrict.visible=inside;outdoors[level]?.show(true,!inside);snowFloor.visible=snow&&inside;
   ground.material=new THREE.MeshStandardMaterial({color:snow?0xdfe9f5:inside?0x2a2530:0x3f8f3a,roughness:1});
@@ -1706,6 +1706,7 @@ function applyTheme(){FOREST.forEach((v,i)=>{themes[i+5].name=v[4];bossNames[i+5
   scene.fog.color.set(snow?0xbccde2:0xcdebff);scene.fog.near=24;scene.fog.far=80;hemi.intensity=snow?.9:1.1;sun.intensity=snow?1.4:2.2;moteMat.opacity=0;}
  else snowFloor.visible=false;
  if(level>=6&&level<=15)dressForest();
+ logs.forEach((g,i)=>{const k=g.userData.forest;if(!k)return;k.visible=level>=6&&level<=15;if(k.visible){obstacleVariants[i].forEach(v=>v.visible=false);if(g.userData.kit)g.userData.kit.visible=false;g.userData.w=g.userData.forestW;}else if(g.userData.kit)g.userData.kit.visible=true;});
  banner('Nivel '+level+' · '+theme.name);}
 function banner(text){const el=$('banner');el.textContent=text;el.hidden=false;clearTimeout(bannerTimer);bannerTimer=setTimeout(()=>el.hidden=true,3500);}
 function progress(m){run+=m;totalMeters+=m;sessionMeters+=m;localStorage.whMeters=totalMeters;if(!bossDead)run=Math.min(run,level===21?20*LEVEL_M:level*LEVEL_M-1);localStorage.whRun3=run;const l=Math.min(21,1+Math.floor(run/LEVEL_M));if(l!==level){level=l;applyTheme();levelCard(l-1);[523,659,784,1047].forEach((f,i)=>tone(f,f,.35,.2,'square',i*.13));}refresh();}
@@ -1752,9 +1753,9 @@ function exitGate(){const g=document.createElement('div');g.className='gate';g.i
  setTimeout(()=>{g.remove();paused=false;safeUntil=performance.now()+2000;},3800);}
 const FOREST=[
  ['Puglin',1,1.2,'hop','Bosque de los Saltos','Puglin Brincador'],['Imp',1,1.6,'charge','Sendero Rojo','Imp Embestidor'],
- ['Puglin',2,1.2,'patrol','Claro Azul','Puglin Centinela'],['Imp',2,1.6,'ambush','Raíces Ocultas','Imp Emboscador'],
- ['Puglin',3,1.2,'roll','Ladera Giratoria','Puglin Torbellino'],['Imp',3,1.6,'throw','Bosque de Brasas','Imp Lanzafuego'],
- ['Puglin',1,1.9,'march','Arboleda Gigante','Gran Puglin'],['Imp',2,1.05,'zigzag','Matorral Veloz','Imp Escurridizo'],
+ ['Puglin',2,1.2,'patrol','Claro Azul','Puglin Centinela'],['Imp',2,1.6,'ambush','Raíces Heladas','Imp Emboscador'],
+ ['Puglin',3,1.2,'roll','Ladera Nevada','Puglin Torbellino'],['Imp',3,1.6,'throw','Bosque de Brasas','Imp Lanzafuego'],
+ ['Puglin',1,1.9,'march','Arboleda Gigante','Gran Puglin'],['Imp',2,1.05,'zigzag','Ventisca Veloz','Imp Escurridizo'],
  ['Puglin',2,1.4,'blink','Niebla Fantasma','Puglin Fantasma'],['Imp',3,1.8,'leap','Corazón del Bosque','Rey Imp']];
 let makeForest=[];
 async function loadForest(){makeForest=await Promise.all(FOREST.map(([m,skin,h,move])=>loadIceFoe(THREE,'monsters/'+m,m+'_'+skin,h,move)));}
