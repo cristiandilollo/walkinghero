@@ -5,8 +5,8 @@ export async function loadKayKit(THREE) {
     import(base + 'loaders/GLTFLoader.js'), import(base + 'utils/SkeletonUtils.js')]);
   const loader = new GLTFLoader();
   const load = name => loader.loadAsync(new URL('./assets/heroes/' + name + '.glb', document.baseURI).href);
-  const [general, movement, mage, ranger, barbarian, knight, rogueFull, ...skeletons] = await Promise.all(
-    ['Rig_Medium_General', 'Rig_Medium_MovementBasic', 'Mage', 'Ranger', 'Barbarian', 'Knight', 'Rogue', 'Skeleton_Minion', 'Skeleton_Warrior', 'Skeleton_Rogue', 'Skeleton_Mage'].map(load));
+  const [general, movement, mage, ranger, barbarian, knight, rogueFull, hooded, ...skeletons] = await Promise.all(
+    ['Rig_Medium_General', 'Rig_Medium_MovementBasic', 'Mage', 'Ranger', 'Barbarian', 'Knight', 'Rogue', 'Rogue_Hooded', 'Skeleton_Minion', 'Skeleton_Warrior', 'Skeleton_Rogue', 'Skeleton_Mage'].map(load));
   const clips = [...general.animations, ...movement.animations];
 
   function make(gltf, height, names) {
@@ -67,7 +67,10 @@ export async function loadKayKit(THREE) {
   const foeAnims = {idle: 'Idle_A', hit: 'Hit_A', die: 'Death_A'};
   function foe(kind, height) {
     const dwarf = kind === 'dwarf';
-    const c = make(dwarf ? barbarian : rogueFull, height, foeAnims); c.tick(); react(c);
+    const bandit = kind === 'bandit';
+    const c = make(dwarf ? barbarian : bandit ? hooded : rogueFull, height, {...foeAnims, idle: dwarf ? 'Jump_Idle' : bandit ? 'Running_A' : 'Walking_C'}); c.tick(); react(c);
+    c.group.userData.move = dwarf ? 'hop' : bandit ? 'charge' : 'patrol';
+    if (bandit) return c.group;
     dress(c, dwarf ? {tint: 0x8fb8ff, parts: ['Body', 'Leg'], beard: 0xc9ced6, axe: true}
       : {tint: 0x86d63a, parts: ['Head', 'Arm', 'Leg'], mohawk: 0xe5352b, axe: true});
     if (dwarf) c.group.scale.set(1.2, .82, 1.2);
