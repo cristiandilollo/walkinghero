@@ -1,4 +1,7 @@
-# WalkHero 3D — versión 0.5
+# WalkHero 3D — versión 0.6
+
+## Nuevo en 0.6
+- Niveles de 500 m con 4 mundos, héroe hechicero, obstáculos encantados, retroceso y audio corregido en iPhone.
 
 ## Nuevo en 0.5
 - Estilo anime (colores planos y contornos), héroe scout de pelo largo y trote automático.
