@@ -972,7 +972,7 @@ function tuneMarketPBR(){
 const portal=new THREE.Group(),portalMat=new THREE.MeshBasicMaterial({color:0x8ff6ff,transparent:true,opacity:.65,side:THREE.DoubleSide});
 {const st=mat(0x6a6f8c),arch=new THREE.Mesh(new THREE.TorusGeometry(3.3,.35,18,64,Math.PI),st),disc=new THREE.Mesh(new THREE.CircleGeometry(3,64,0,Math.PI),portalMat);portal.add(arch,disc);for(const x of [-3.3,3.3]){const c=new THREE.Mesh(new THREE.BoxGeometry(.8,1,.8),st);c.position.set(x,.5,0);portal.add(c);}const runeMat=new THREE.MeshBasicMaterial({color:0x9ffcff,transparent:true,opacity:.0,wireframe:true});const runeRing=new THREE.Mesh(new THREE.TorusGeometry(2.55,.035,8,64),runeMat);runeRing.position.y=1.65;portal.add(runeRing);const runeRing2=new THREE.Mesh(new THREE.TorusGeometry(2.05,.025,8,64),new THREE.MeshBasicMaterial({color:0xd7a6ff,transparent:true,opacity:.0}));runeRing2.position.y=1.65;runeRing2.rotation.x=Math.PI/2;portal.add(runeRing2);const energyNodes=[];for(let k=0;k<8;k++){const a=k*Math.PI/4,node=new THREE.Mesh(new THREE.OctahedronGeometry(.13,1),new THREE.MeshBasicMaterial({color:k%2?0xc6a0ff:0xa4ffff,transparent:true,opacity:.0}));node.position.set(Math.cos(a)*2.42,1.65+Math.sin(a)*2.42,0);node.scale.set(.8,1.4,.8);portal.add(node);energyNodes.push(node);glow(k%2?0xc6a0ff:0xa4ffff,.55,node);}portal.userData.runes=[runeRing,runeRing2];portal.userData.energyNodes=energyNodes;}portal.visible=false;scene.add(portal);
 let paused=true,composer=null;
-function levelCard(done){paused=true;release();for(const k in keys)keys[k]=false;$('banner').hidden=true;$('cardDone').textContent='¡Nivel '+done+' superado!';$('cardNext').textContent='El mercader te espera antes del próximo mundo. Monedas disponibles: '+coinCount;$('shopPanel').hidden=false;$('cardButton').textContent='Continuar al nivel '+level;renderShop();$('card').hidden=false;}
+function levelCard(done){if(merchantShopVisual)merchantShopVisual.visible=true;paused=true;release();for(const k in keys)keys[k]=false;$('banner').hidden=true;$('cardDone').textContent='¡Nivel '+done+' superado!';$('cardNext').textContent='El mercader te espera antes del próximo mundo. Monedas disponibles: '+coinCount;$('shopPanel').hidden=false;$('cardButton').textContent='Continuar al nivel '+level;renderShop();$('card').hidden=false;}
 const sparks=[],sparkGeo=new THREE.OctahedronGeometry(.07),sparkMat=new THREE.MeshBasicMaterial({color:0xfff09a});
 function burst(p){for(let i=0;i<10;i++){const m=new THREE.Mesh(sparkGeo,sparkMat);m.position.copy(p);scene.add(m);sparks.push({m,life:.5,v:new THREE.Vector3((Math.random()-.5)*3,Math.random()*3,(Math.random()-.5)*3)});}}
 
@@ -1252,6 +1252,7 @@ async function loadMarketModel(key,file,x,y,z,targetHeight,kind){
 }
 // Los cuatro GLB pasan a ser enemigos reales del nivel 1.
 const marketEnemyFiles=['gargoyle_pro.glb','spellbook_pro.glb','owl_pro.glb'];
+let merchantShopVisual=null;
 async function loadMarketEnemies(){
  try{
   const {GLTFLoader}=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js');
@@ -1273,6 +1274,14 @@ async function loadMarketEnemies(){
    if(index===1)visual.rotation.z=.04;
    if(index===2)visual.rotation.x=.035;
   });
+  const merchantGltf=await new Promise((resolve,reject)=>loader.load(new URL('./assets/heroes/merchant_pro.glb',document.baseURI).href,resolve,undefined,reject));
+  merchantShopVisual=merchantGltf.scene;
+  merchantShopVisual.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material?.map)o.material.map.colorSpace=THREE.SRGBColorSpace;}});
+  const merchantBox=new THREE.Box3().setFromObject(merchantShopVisual),merchantSize=merchantBox.getSize(new THREE.Vector3()),merchantScale=merchantSize.y>0?1.72/merchantSize.y:1;
+  merchantShopVisual.scale.setScalar(merchantScale);merchantShopVisual.updateMatrixWorld(true);
+  const merchantFit=new THREE.Box3().setFromObject(merchantShopVisual),merchantCenter=merchantFit.getCenter(new THREE.Vector3());
+  merchantShopVisual.position.set(-merchantCenter.x,-merchantFit.min.y,-merchantCenter.z);
+  const merchantHolder=new THREE.Group();merchantHolder.add(merchantShopVisual);merchantHolder.position.set(2.2,0,-5.6);merchantHolder.rotation.y=Math.PI;merchantHolder.visible=false;scene.add(merchantHolder);merchantShopVisual=merchantHolder;
   console.info('Enemigos GLB del mercado cargados:',marketEnemyFiles);
  }catch(error){console.warn('No se pudieron cargar los enemigos GLB; se mantienen los enemigos originales.',error);}
 }
@@ -1467,7 +1476,7 @@ function combat(now,dt){fight(now,dt);logs.forEach(l=>l.visible=!bossOn);
  if(level%2===0&&!potion.visible&&Number(localStorage.whPotion||0)!==level&&run%LEVEL_M>=150&&!gpsMode){potion.visible=true;potion.position.set((Math.random()-.5)*4,.55,hero.position.z-25);}
  if(potion.visible){potion.rotation.y+=dt*2;if(potion.position.z>hero.position.z+8){potion.visible=false;localStorage.whPotion=level;}
   if(lives<5&&Math.hypot(hero.position.x-potion.position.x,hero.position.z-potion.position.z)<.8&&hero.position.y<1.2){lives++;hearts();localStorage.whPotion=level;potion.visible=false;burst(potion.position);tone(400,1200,.6,.2,'triangle');$('status').textContent='¡Poción! +1 vida';}}}
-$('cardButton').onclick=()=>{$('card').hidden=true;$('shopPanel').hidden=true;paused=false;safeUntil=performance.now()+2000;banner(theme.name);};
+$('cardButton').onclick=()=>{$('card').hidden=true;$('shopPanel').hidden=true;if(merchantShopVisual)merchantShopVisual.visible=false;paused=false;safeUntil=performance.now()+2000;banner(theme.name);};
 function openMenu(){if(paused)return;paused=true;release();for(const k in keys)keys[k]=false;$('menu').hidden=false;$('resetGame').textContent='Reiniciar juego';}
 $('menuButton').onclick=openMenu;$('resume').onclick=()=>{$('menu').hidden=true;paused=false;safeUntil=performance.now()+1500;};
 $('resetLevel').onclick=()=>{localStorage.whRun3=(level-1)*LEVEL_M;localStorage.whLives=5;location.reload();};
