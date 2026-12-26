@@ -1,7 +1,7 @@
-import {loadDungeon} from './dungeon.js?v=54';
+import {loadDungeon,loadObstacles} from './dungeon.js?v=55';
 let dungeonTick=null;
-import {loadKayKit} from './kaykit.js?v=54';
-import {createGraphics,gradeShader} from './graphics.js?v=54';
+import {loadKayKit} from './kaykit.js?v=55';
+import {createGraphics,gradeShader} from './graphics.js?v=55';
 // WalkHero 3D v1.22 — diagnóstico y carga robusta del protagonista GLB.
 // Carga resiliente de Three.js: si un CDN no responde, prueba proveedores alternativos.
 async function loadThree(){
@@ -1676,6 +1676,7 @@ function applyTheme(){boss.children[0]?.children[0]?.userData.react?.('revive');
  marketModelMotion.forEach(({holder})=>{holder.visible=level===1;});
  sky.visible=!(level===1&&dungeonTick);path.visible=!(level===1&&dungeonTick);
  if(level===1&&dungeonTick){props.forEach(g=>g.visible=false);ground.material=new THREE.MeshStandardMaterial({color:0x2a2530,roughness:1});gfx.setTheme(['#0c0a18','#231d36','#3d2c3a'],0xff9a3c);scene.fog.color.set(0x191420);scene.fog.near=22;scene.fog.far=72;hemi.intensity=1.15;sun.intensity=1.9;moteMat.opacity=.3;}
+ logs.forEach((g,i)=>{if(g.userData.kit){obstacleVariants[i].forEach(v=>v.visible=false);g.userData.w=g.userData.kitW;}});
  banner('Nivel '+level+' · '+theme.name);}
 function banner(text){const el=$('banner');el.textContent=text;el.hidden=false;clearTimeout(bannerTimer);bannerTimer=setTimeout(()=>el.hidden=true,3500);}
 function progress(m){run+=m;totalMeters+=m;sessionMeters+=m;localStorage.whMeters=totalMeters;if(!bossDead)run=Math.min(run,level===21?20*LEVEL_M:level*LEVEL_M-1);localStorage.whRun3=run;const l=Math.min(21,1+Math.floor(run/LEVEL_M));if(l!==level){level=l;applyTheme();levelCard(l-1);[523,659,784,1047].forEach((f,i)=>tone(f,f,.35,.2,'square',i*.13));}refresh();}
@@ -1704,11 +1705,14 @@ area.addEventListener('pointerdown',e=>{unlockAudio();pointer=e.pointerId;area.s
 
 let lives=Number(localStorage.whLives||5),safeUntil=0,lastSpell=0;
 function hearts(){$('lives').innerHTML=Array.from({length:5},(_,i)=>`<span class="life-wand ${i<lives?'is-active':'is-empty'}" aria-hidden="true">🪄</span>`).join('');$('lives').setAttribute('aria-label',`${lives} de 5 varitas de vida`);localStorage.whLives=lives;}
-function kill(f){shake=.12;f.userData.dead=true;f.visible=false;const sk=level===1&&f.children[0].children[0]?.userData.react;if(sk){sk('die');f.userData.dyingUntil=performance.now()+1400;}burst(f.position.clone().setY(.8));xp+=25;localStorage.whXp=xp;refresh();tone(500,90,.25,.2,'sawtooth');}
+function kill(f){shake=.12;f.userData.dead=true;f.visible=false;const sk=level===1&&f.children[0].children[0]?.userData.react;if(sk){sk('die');f.userData.dyingUntil=performance.now()+1400;}burst(f.position.clone().setY(.8));xp+=25;localStorage.whXp=xp;refresh();tone(520,260,.18,.08,'sine');}
 function isArcher(){return Number(localStorage.whHero)===1;}
-const arrowParts=[[new THREE.CylinderGeometry(.025,.025,.7,6),0x8a5a2e,0],[new THREE.ConeGeometry(.08,.2,6),0xdfe6ee,.43],[new THREE.BoxGeometry(.16,.015,.16),0xe4483b,-.33],[new THREE.BoxGeometry(.015,.16,.16),0xe4483b,-.33]].map(([g,color,z],i)=>{if(i<2)g.rotateX(Math.PI/2);return [g,new THREE.MeshStandardMaterial({color,roughness:.5}),z];});
-function makeArrow(dir){const a=new THREE.Group();for(const [g,m,z] of arrowParts){const p=new THREE.Mesh(g,m);p.position.z=z;a.add(p);}a.scale.setScalar(1.25);a.rotation.y=dir>0?0:Math.PI;return a;}
-function shotSound(){if(isArcher()){thud(2600,.45);tone(240,90,.1,.14,'triangle');}else{tone(1500,320,.16,.09,'sine');tone(750,160,.22,.08,'triangle',.02);thud(1400,.2);}}
+const arrowParts=[
+ [new THREE.CylinderGeometry(.07,.07,.75,8),0xa8672f,0],[new THREE.ConeGeometry(.2,.34,4),0xcfd8e3,.52],
+ [new THREE.CylinderGeometry(.095,.095,.09,8),0xffc531,.33],[new THREE.BoxGeometry(.34,.05,.26),0x3fa34d,-.36],[new THREE.BoxGeometry(.05,.34,.26),0x3fa34d,-.36]
+].map(([g,color,z],i)=>{if(i<3)g.rotateX(Math.PI/2);return [g,new THREE.MeshStandardMaterial({color,roughness:.6,flatShading:true}),z];});
+function makeArrow(dir){const a=new THREE.Group();for(const [g,m,z] of arrowParts){const p=new THREE.Mesh(g,m);p.position.z=z;p.castShadow=true;a.add(p);}a.rotation.y=dir>0?0:Math.PI;return a;}
+function shotSound(){if(isArcher()){tone(420,200,.08,.07,'sine');tone(820,780,.05,.02,'triangle',.01);}else{const n=[784,880,1047,1175,1319][Math.floor(Math.random()*5)];tone(n,n,.3,.05,'sine');tone(n*2,n*2,.16,.012,'sine',.03);}}
 function cast(){unlockAudio();const now=performance.now();if(paused||gpsMode||now-lastSpell<350)return;lastSpell=now;const dir=Math.cos(hero.rotation.y)>0?1:-1,m=isArcher()?makeArrow(dir):new THREE.Mesh(spellGeo,spellMat);if(!isArcher())m.scale.setScalar(1+Math.min(spellPowerLevel*.07,.55));m.position.set(hero.position.x,hero.position.y+.7,hero.position.z+dir*.5);scene.add(m);if(!isArcher()){glow(spellColor(),1.5,m);glow(0xffffff,.6,m);flash(m.position,spellColor(),2.2,.18,8);}spells.push({m,dir,life:1});if(perk==='triple')for(const dx of [-.9,.9]){const n=m.clone();n.position.x+=dx;scene.add(n);spells.push({m:n,dir,life:1});}shotSound();}
 function magic(){[1047,1319,1568,2093,2637,3136].forEach((f,i)=>{tone(f,f*1.01,.45,.07,'sine',i*.04);tone(f*1.006,f*1.02,.3,.03,'triangle',i*.04+.02);});tone(400,1800,.35,.05,'triangle');}
 $('spellButton').addEventListener('pointerdown',e=>{e.preventDefault();cast();});
@@ -1822,6 +1826,7 @@ requestAnimationFrame(animate);
  const loadText=$('loadText');if(loadText)loadText.textContent='Cargando protagonista 3D…';
  await loadMarketEnemies();
  await useKayKit();
+ try{await loadObstacles(THREE,logs);applyTheme();}catch(error){console.warn('Sin obstáculos nuevos',error);}
  try{dungeonTick=await loadDungeon(THREE,marketDistrict,glow);applyTheme();}catch(error){console.warn('No se pudo cargar la mazmorra.',error);$('status').textContent='Escenario no cargado: '+error.message;}
  pickHero(Number(localStorage.whHero)===1?1:0,true);startLook();
  requestAnimationFrame(()=>requestAnimationFrame(()=>{const b=$('playButton');b.disabled=false;b.innerHTML='Empezar la aventura';$('loadText').textContent=archmageLoaded?'¡Todo listo!':'Listo · personaje alternativo';b.onclick=()=>{renderer.toneMappingExposure=.98;$('spellButton').textContent=isArcher()?'FLECHA':'HECHIZO';applyTheme();coins.forEach(c=>c.visible=!c.userData.taken);unlockAudio();startCampaignClock();pickHero(Number(localStorage.whHero)===1?1:0,false);portal.visible=false;$('start').hidden=true;document.body.classList.remove('start-mode');paused=false;safeUntil=performance.now()+2000;banner('Nivel '+level+' · '+theme.name);};}));

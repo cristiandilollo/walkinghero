@@ -48,3 +48,32 @@ export async function loadDungeon(THREE, district, makeGlow) {
     flames.forEach((f, i) => f.scale.setScalar(1.6 + Math.sin(now * .011 + i * 2) * .18));
   };
 }
+
+// Obstáculos claros: cajas, barril acostado y pinchos, con un aro de aviso.
+export async function loadObstacles(THREE, logs) {
+  const {GLTFLoader} = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js');
+  const loader = new GLTFLoader();
+  const [crate, barrel, spikes] = await Promise.all(['crate', 'barrel', 'tileSpikes'].map(n =>
+    loader.loadAsync(new URL(`./assets/dungeon/${n}.gltf.glb`, document.baseURI).href).then(g => g.scene)));
+  const ringGeo = new THREE.RingGeometry(.82, 1, 32);
+  const ringMat = new THREE.MeshBasicMaterial({color: 0xffb020, transparent: true, opacity: .7, depthWrite: false});
+  function fit(parts, width) {
+    const inner = new THREE.Group(); inner.add(...parts); inner.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(inner), s = width / (box.max.x - box.min.x), c = box.getCenter(new THREE.Vector3());
+    inner.scale.setScalar(s); inner.position.set(-c.x * s, -box.min.y * s, -c.z * s);
+    inner.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
+    return inner;
+  }
+  logs.forEach((log, i) => {
+    let parts, width;
+    if (i % 3 === 0) {
+      parts = [-.56, .56].map(x => { const c = crate.clone(); c.position.x = x; return c; }); width = 1.6;
+    } else if (i % 3 === 1) {
+      const b = barrel.clone(); b.rotation.z = Math.PI / 2; parts = [b]; width = 1.4;
+    } else { parts = [spikes.clone()]; width = 1.5; }
+    const kit = new THREE.Group(), ring = new THREE.Mesh(ringGeo, ringMat);
+    ring.rotation.x = -Math.PI / 2; ring.position.y = .06; ring.scale.set(width * .68, width * .45, 1);
+    kit.add(fit(parts, width), ring); log.add(kit);
+    log.userData.kit = kit; log.userData.kitW = width / 2 + .12;
+  });
+}
