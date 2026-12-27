@@ -196,3 +196,11 @@ body.start-mode .scene-wrap::after{display:none!important}
 .splash-content button:disabled{cursor:wait}
 .splash-exit{pointer-events:none}
 @media(max-width:600px){.splash-screen{background-position:50% center!important}.splash-content{padding:18px}.splash-kicker{margin-top:12vh}.splash-content h1{font-size:clamp(38px,10vw,58px)}.splash-content p{max-width:29ch;margin-left:auto;margin-right:auto}}
+
+/* v77 — portada original proporcionada por el usuario */
+.splash-screen{background:#080b16 url('./assets/walkhero-cover-original.webp') center center/cover no-repeat!important;z-index:999!important}
+.splash-screen::before,.splash-screen::after{display:none!important}
+.splash-content{display:none!important}
+.splash-vignette{display:none!important}
+.splash-screen.splash-exit{animation:splashOut .52s ease forwards}
+@media(max-aspect-ratio:4/5){.splash-screen{background-size:auto 100%!important;background-position:center center!important}}
