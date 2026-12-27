@@ -184,3 +184,15 @@ body.start-mode .scene-wrap::after{display:none!important}
 .selector-foot{margin-top:10px;color:#d5dced;font-size:8px;font-weight:850;letter-spacing:2px;text-shadow:0 2px 8px #000}
 @media(max-width:600px){#start.start-screen{padding-left:15px;padding-right:15px;padding-bottom:calc(12px + env(safe-area-inset-bottom))}.selector-brand{font-size:11px}.selector-kicker{margin-top:3vh}.selector-top h2{font-size:clamp(34px,10vw,48px)!important}.selector-top p{font-size:11px!important}.selector-bottom{margin-bottom:0}#start .choose{padding:10px}.selector-label{font-size:9px}#start .picks .pick{min-height:82px}#start .picks .pick strong{font-size:10px!important}#start .picks .pick small{font-size:9px}}
 @media(max-height:650px){#start.start-screen{padding-top:calc(10px + env(safe-area-inset-top));gap:8px}.selector-kicker{margin-top:8px}.selector-top h2{font-size:clamp(30px,5vw,46px)!important}.selector-top p{margin-top:4px!important}.selector-bottom{margin-top:auto}.selector-foot{display:none}#start .picks .pick{min-height:68px}}
+
+/* v76 — splash con ilustración estática de acción, independiente del motor 3D */
+.splash-screen{background:#101323 url('./assets/intro-action.svg') center center/cover no-repeat!important}
+.splash-screen::before{background:linear-gradient(180deg,#090d1d55 0%,#0a0d1a12 38%,#05081488 100%)!important}
+.splash-screen::after{background:radial-gradient(ellipse at 50% 42%,transparent 18%,#05071388 100%)!important}
+.splash-content{width:min(900px,92vw);padding:clamp(18px,4vw,42px);text-align:center}
+.splash-content h1{font-size:clamp(40px,7.5vw,92px);margin:clamp(8px,2vh,20px) 0 10px}
+.splash-kicker{margin-top:clamp(10px,3vh,32px)}
+.splash-content button{cursor:pointer;min-height:56px;box-shadow:0 8px 26px #0008}
+.splash-content button:disabled{cursor:wait}
+.splash-exit{pointer-events:none}
+@media(max-width:600px){.splash-screen{background-position:50% center!important}.splash-content{padding:18px}.splash-kicker{margin-top:12vh}.splash-content h1{font-size:clamp(38px,10vw,58px)}.splash-content p{max-width:29ch;margin-left:auto;margin-right:auto}}
