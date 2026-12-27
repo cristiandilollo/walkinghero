@@ -1,9 +1,9 @@
-import {loadForestPack} from './forest.js?v=68';
-import {makeOutdoor,forestObstacles} from './outdoor.js?v=68';
-import {loadDungeon,loadObstacles} from './dungeon.js?v=68';
+import {loadForestPack} from './forest.js?v=69';
+import {makeOutdoor,forestObstacles} from './outdoor.js?v=69';
+import {loadDungeon,loadObstacles} from './dungeon.js?v=69';
 let kit=null,ally=null,outdoors={},dungeonTick=null,cryptTick=null,cryptDistrict=null;
-import {loadKayKit} from './kaykit.js?v=68';
-import {createGraphics,gradeShader} from './graphics.js?v=68';
+import {loadKayKit} from './kaykit.js?v=69';
+import {createGraphics,gradeShader} from './graphics.js?v=69';
 // WalkHero 3D v1.22 — diagnóstico y carga robusta del protagonista GLB.
 // Carga resiliente de Three.js: si un CDN no responde, prueba proveedores alternativos.
 async function loadThree(){
@@ -1291,23 +1291,31 @@ async function useKayKit(){
   // Sustituye todos los enemigos de los 21 niveles por esqueletos y aventureros
   // no seleccionables como protagonistas. Siempre queda al menos un esqueleto.
   const adventurerKinds=['barbarian','knight','rogue','hooded'];
+  const mannequinFallback=[0x8bb6d2,0x8876b6,0x8ec7dc,0xc56a48,0x72a77d,0xb6a06c,0x6c9fa0];
   function setEnemyRoster(t){
    build(t);
    const skeletonSlot=t%foes.length;
+   const worldTint=themes[t]?.b??mannequinFallback[t%mannequinFallback.length];
    foes.forEach((foe,i)=>{
     const slot=foe.children[t];if(!slot)return;
     slot.clear();
-    if(i===skeletonSlot)slot.add(kit.enemy((t+i)%3));
-    else slot.add(kit.foe(adventurerKinds[(t*3+i)%adventurerKinds.length],1.35));
+    let kind='adventurer',model;
+    if(i===skeletonSlot){kind='skeleton';model=kit.enemy((t+i)%3);}
+    else if((i+t)%3===0 || (i+t)%5===0){kind='mannequin';model=kit.foe('mannequin',1.35,worldTint);}
+    else model=kit.foe(adventurerKinds[(t*3+i)%adventurerKinds.length],1.35);
+    slot.add(model);
     slot.userData.walkHeroRoster=true;
-    foe.userData.enemyKind=i===skeletonSlot?'skeleton':'adventurer';
+    foe.userData.enemyKind=kind;
     foe.userData.customGLB=true;
    });
    const bossSlot=boss.children[t];
    if(bossSlot){
     bossSlot.clear();
-    const champion=t%2===0?kit.enemy((t+1)%3):kit.foe(adventurerKinds[(t+1)%adventurerKinds.length],2.05);
-    champion.scale.multiplyScalar(t%2===0?1.65:1.35);
+    let champion;
+    if(t%3===2)champion=kit.foe('mannequin',2.05,worldTint);
+    else if(t%2===0)champion=kit.enemy((t+1)%3);
+    else champion=kit.foe(adventurerKinds[(t+1)%adventurerKinds.length],2.05);
+    champion.scale.multiplyScalar(t%2===0&&t%3!==2?1.65:1.35);
     bossSlot.add(champion);bossSlot.userData.walkHeroRoster=true;
    }
   }
@@ -1315,7 +1323,7 @@ async function useKayKit(){
   // Los esbirros del jefe final también pertenecen al nuevo reparto.
   finalMinions.forEach((entry,i)=>{
    scene.remove(entry.m);
-   const minion=i===1?kit.enemy((i+1)%3):kit.foe(adventurerKinds[(i*2)%adventurerKinds.length],1.3);
+   const minion=i===1?kit.enemy((i+1)%3):i===2?kit.foe('mannequin',1.3,0x8bb6d2):kit.foe(adventurerKinds[(i*2)%adventurerKinds.length],1.3);
    minion.scale.multiplyScalar(1.25);minion.visible=false;scene.add(minion);entry.m=minion;
   });
   archmageVisual=kit.mage.group;archmageMixer=kit.mage.mixer;archmageActions=kit.mage.actions;archmageActionName='idle';
