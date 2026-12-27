@@ -1,9 +1,9 @@
-import {loadForestPack} from './forest.js?v=67';
-import {makeOutdoor,forestObstacles} from './outdoor.js?v=67';
-import {loadDungeon,loadObstacles} from './dungeon.js?v=67';
+import {loadForestPack} from './forest.js?v=68';
+import {makeOutdoor,forestObstacles} from './outdoor.js?v=68';
+import {loadDungeon,loadObstacles} from './dungeon.js?v=68';
 let kit=null,ally=null,outdoors={},dungeonTick=null,cryptTick=null,cryptDistrict=null;
-import {loadKayKit} from './kaykit.js?v=67';
-import {createGraphics,gradeShader} from './graphics.js?v=67';
+import {loadKayKit} from './kaykit.js?v=68';
+import {createGraphics,gradeShader} from './graphics.js?v=68';
 // WalkHero 3D v1.22 — diagnóstico y carga robusta del protagonista GLB.
 // Carga resiliente de Three.js: si un CDN no responde, prueba proveedores alternativos.
 async function loadThree(){
@@ -1755,11 +1755,7 @@ const FOREST=[
  ['forest',1,1,'','Ventisca Veloz','Caballero de la Ventisca'],
  ['forest',1,1,'','Niebla Fantasma','Centinela de la Niebla'],
  ['forest',1,1,'','Corazón del Bosque','Guardián del Corazón']];
-function dressForest(){
- const t=level-1;
- if(!kit||t<5||t>14)return;
- if(!boss.children[t]?.userData.walkHeroRoster)setEnemyRoster(t);
-}
+function dressForest(){ /* El reparto KayKit ya se aplica a los 21 niveles en useKayKit(). */ }
 function isArcher(){return Number(localStorage.whHero)===1;}
 const arrowParts=[
  [new THREE.CylinderGeometry(.07,.07,.75,8),0xa8672f,0],[new THREE.ConeGeometry(.2,.34,4),0xcfd8e3,.52],
