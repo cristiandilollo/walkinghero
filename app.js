@@ -1,10 +1,9 @@
-import {loadForestPack} from './forest.js?v=66';
-import {loadIceFoe} from './icefoe.js?v=66';
-import {makeOutdoor,forestObstacles} from './outdoor.js?v=66';
-import {loadDungeon,loadObstacles} from './dungeon.js?v=66';
+import {loadForestPack} from './forest.js?v=67';
+import {makeOutdoor,forestObstacles} from './outdoor.js?v=67';
+import {loadDungeon,loadObstacles} from './dungeon.js?v=67';
 let kit=null,ally=null,outdoors={},dungeonTick=null,cryptTick=null,cryptDistrict=null;
-import {loadKayKit} from './kaykit.js?v=66';
-import {createGraphics,gradeShader} from './graphics.js?v=66';
+import {loadKayKit} from './kaykit.js?v=67';
+import {createGraphics,gradeShader} from './graphics.js?v=67';
 // WalkHero 3D v1.22 — diagnóstico y carga robusta del protagonista GLB.
 // Carga resiliente de Three.js: si un CDN no responde, prueba proveedores alternativos.
 async function loadThree(){
@@ -1289,36 +1288,36 @@ async function useKayKit(){
   kit=await loadKayKit(THREE);
   
   const snowy=makeOutdoor(THREE,scene,true),meadow=makeOutdoor(THREE,scene,false);outdoors={3:snowy,4:snowy};for(let l=6;l<=15;l++)outdoors[l]=[9,10,13].includes(l)?snowy:meadow;forestObstacles(THREE,logs);try{await loadForestPack(THREE,[snowy,meadow],logs);}catch(error){console.warn('Sin pack de bosque',error);}
-  // Reparto de enemigos para los 21 niveles: siempre hay al menos un esqueleto.
-  // Los demás puestos alternan aventureros KayKit para dar variedad visual.
-  const adventurerKinds=['barbarian','knight','rogue','hooded','mage','ranger'];
-  for(let t=0;t<=20;t++){
+  // Sustituye todos los enemigos de los 21 niveles por esqueletos y aventureros
+  // no seleccionables como protagonistas. Siempre queda al menos un esqueleto.
+  const adventurerKinds=['barbarian','knight','rogue','hooded'];
+  function setEnemyRoster(t){
    build(t);
    const skeletonSlot=t%foes.length;
    foes.forEach((foe,i)=>{
     const slot=foe.children[t];if(!slot)return;
-    if(t===0&&i!==skeletonSlot)return; // conservar las criaturas propias del Mercado.
     slot.clear();
     if(i===skeletonSlot)slot.add(kit.enemy((t+i)%3));
-    else slot.add(kit.foe(adventurerKinds[(t*2+i)%adventurerKinds.length],1.35));
+    else slot.add(kit.foe(adventurerKinds[(t*3+i)%adventurerKinds.length],1.35));
+    slot.userData.walkHeroRoster=true;
     foe.userData.enemyKind=i===skeletonSlot?'skeleton':'adventurer';
     foe.userData.customGLB=true;
    });
+   const bossSlot=boss.children[t];
+   if(bossSlot){
+    bossSlot.clear();
+    const champion=t%2===0?kit.enemy((t+1)%3):kit.foe(adventurerKinds[(t+1)%adventurerKinds.length],2.05);
+    champion.scale.multiplyScalar(t%2===0?1.65:1.35);
+    bossSlot.add(champion);bossSlot.userData.walkHeroRoster=true;
+   }
   }
-  // El demonio de hielo y el lanzador se mantienen como variantes, sin reemplazar
-  // al esqueleto obligatorio de cada nivel.
-  try{
-   const makeIce=await loadIceFoe(THREE);
-   for(const t of [2,3])foes.forEach((f,i)=>{
-    if(i%3===0&&i!==t%foes.length){f.children[t].clear();f.children[t].add(makeIce());}
-   });
-  }catch(error){console.warn('Sin demonio de hielo',error);}
-  try{
-   const makeThrower=await loadIceFoe(THREE,'monsters/Puglin','Puglin_hielo',1.15,'icethrow');
-   for(const t of [2,3])foes.forEach((f,i)=>{
-    if(i%3===1&&i!==t%foes.length){f.children[t].clear();f.children[t].add(makeThrower());}
-   });
-  }catch(error){console.warn('Sin lanzador de hielo',error);}
+  for(let t=0;t<=20;t++)setEnemyRoster(t);
+  // Los esbirros del jefe final también pertenecen al nuevo reparto.
+  finalMinions.forEach((entry,i)=>{
+   scene.remove(entry.m);
+   const minion=i===1?kit.enemy((i+1)%3):kit.foe(adventurerKinds[(i*2)%adventurerKinds.length],1.3);
+   minion.scale.multiplyScalar(1.25);minion.visible=false;scene.add(minion);entry.m=minion;
+  });
   archmageVisual=kit.mage.group;archmageMixer=kit.mage.mixer;archmageActions=kit.mage.actions;archmageActionName='idle';
   fireMageVisual=kit.ranger.group;fireMageMixer=kit.ranger.mixer;fireMageActions=kit.ranger.actions;fireMageActionName='idle';
   hero.add(archmageVisual,fireMageVisual);archmageLoaded=fireMageLoaded=true;
@@ -1415,40 +1414,13 @@ async function loadMarketModel(key,file,x,y,z,targetHeight,kind){
  }catch(error){console.warn('No se pudo cargar modelo ambiental '+file,error);}
 }
 // Los cuatro GLB pasan a ser enemigos reales del nivel 1.
-const marketEnemyFiles=['gargoyle_pro.glb','owl_pro.glb'];
+// Los enemigos del Mercado también usan el reparto KayKit.
 let merchantShopVisual=null;
 async function loadMarketEnemies(){
  try{
   const {GLTFLoader}=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js');
   const loader=new GLTFLoader();loader.setCrossOrigin('anonymous');
-  const templates=await Promise.all(marketEnemyFiles.map(file=>new Promise((resolve,reject)=>loader.load(new URL('./assets/heroes/'+file,document.baseURI).href,g=>resolve(g.scene),undefined,reject))));
-  const heights=[1.32,1.05];
-  templates.forEach((template,index)=>{
-   template.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material?.map)o.material.map.colorSpace=THREE.SRGBColorSpace;}});
-   const box=new THREE.Box3().setFromObject(template),size=box.getSize(new THREE.Vector3()),scale=size.y>0?heights[index]/size.y:1;
-   template.scale.setScalar(scale);template.updateMatrixWorld(true);
-   const fitted=new THREE.Box3().setFromObject(template),center=fitted.getCenter(new THREE.Vector3());
-   template.position.set(-center.x,-fitted.min.y,-center.z);template.updateMatrixWorld(true);
-  });
-  function makeArcaneWisp(){
-   const g=new THREE.Group();
-   const core=new THREE.Mesh(new THREE.IcosahedronGeometry(.34,2),new THREE.MeshStandardMaterial({color:0x8b65d8,emissive:0x5227a8,emissiveIntensity:1.8,roughness:.28,metalness:.18}));
-   core.scale.set(.82,1.12,.72);g.add(core);
-   const eyeMat=new THREE.MeshBasicMaterial({color:0xc9faff});
-   for(const x of [-.13,.13]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.045,12,10),eyeMat);eye.position.set(x,.08,.27);g.add(eye);}
-   for(let k=0;k<3;k++){const tail=new THREE.Mesh(new THREE.ConeGeometry(.11,.42,12),new THREE.MeshStandardMaterial({color:0x6544bd,emissive:0x29115f,emissiveIntensity:.8,roughness:.5}));tail.position.set((k-1)*.16,-.38,-.02);tail.rotation.z=(k-1)*-.25;g.add(tail);}
-   const halo=new THREE.Mesh(new THREE.TorusGeometry(.42,.025,8,32),new THREE.MeshBasicMaterial({color:0x9e83ff,transparent:true,opacity:.75}));halo.position.y=.04;halo.rotation.x=Math.PI/2;g.add(halo);
-   g.scale.setScalar(.72);return g;
-  }
-  foes.forEach((foe,i)=>{
-   const index=i%3,slot=foe.children[0];slot.clear();
-   let visual;
-   if(index===0){visual=templates[0].clone(true);foe.userData.enemyKind='gargoyle';visual.rotation.z=-.035;}
-   else if(index===1){visual=templates[1].clone(true);foe.userData.enemyKind='owl';visual.rotation.x=.035;}
-   else{visual=makeArcaneWisp();foe.userData.enemyKind='wisp';}
-   slot.add(visual);foe.userData.customGLB=true;
-  });
-  const merchantGltf=await new Promise((resolve,reject)=>loader.load(new URL('./assets/heroes/merchant_pro.glb',document.baseURI).href,resolve,undefined,reject));
+  const merchantGltf=await loader.loadAsync(new URL('./assets/heroes/merchant_pro.glb',document.baseURI).href);
   merchantShopVisual=merchantGltf.scene;
   merchantShopVisual.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material?.map)o.material.map.colorSpace=THREE.SRGBColorSpace;}});
   const merchantBox=new THREE.Box3().setFromObject(merchantShopVisual),merchantSize=merchantBox.getSize(new THREE.Vector3()),merchantScale=merchantSize.y>0?1.72/merchantSize.y:1;
@@ -1456,8 +1428,7 @@ async function loadMarketEnemies(){
   const merchantFit=new THREE.Box3().setFromObject(merchantShopVisual),merchantCenter=merchantFit.getCenter(new THREE.Vector3());
   merchantShopVisual.position.set(-merchantCenter.x,-merchantFit.min.y,-merchantCenter.z);
   const merchantHolder=new THREE.Group();merchantHolder.add(merchantShopVisual);merchantHolder.position.set(2.2,0,-5.6);merchantHolder.rotation.y=Math.PI;merchantHolder.visible=false;scene.add(merchantHolder);merchantShopVisual=merchantHolder;
-  console.info('Enemigos GLB del mercado cargados:',marketEnemyFiles);
- }catch(error){console.warn('No se pudieron cargar los enemigos GLB; se mantienen los enemigos originales.',error);}
+ }catch(error){console.warn('No se pudo cargar el comerciante.',error);}
 }
 function updateMarketModels(now,dt){
  if(level===1||(level>=3&&level<=5))dungeonTick?.(now,hero.position.z);if(level===2)cryptTick?.(now,hero.position.z);
@@ -1757,7 +1728,7 @@ area.addEventListener('pointerdown',e=>{unlockAudio();pointer=e.pointerId;area.s
 
 let lives=Number(localStorage.whLives||5),safeUntil=0,lastSpell=0;
 function hearts(){$('lives').innerHTML=Array.from({length:5},(_,i)=>`<span class="life-wand ${i<lives?'is-active':'is-empty'}" aria-hidden="true">🪄</span>`).join('');$('lives').setAttribute('aria-label',`${lives} de 5 varitas de vida`);localStorage.whLives=lives;}
-function kill(f){shake=.12;f.userData.dead=true;f.visible=false;const sk=level<=15&&f.children[level-1]?.children[0]?.userData.react;if(sk){sk('die');f.userData.dyingUntil=performance.now()+1400;}burst(f.position.clone().setY(.8));xp+=25;localStorage.whXp=xp;refresh();tone(520,260,.18,.08,'sine');}
+function kill(f){shake=.12;f.userData.dead=true;f.visible=false;const sk=f.children[level-1]?.children[0]?.userData.react;if(sk){sk('die');f.userData.dyingUntil=performance.now()+1400;}burst(f.position.clone().setY(.8));xp+=25;localStorage.whXp=xp;refresh();tone(520,260,.18,.08,'sine');}
 const balls=[],ballGeo=new THREE.IcosahedronGeometry(.3,2),ballMat=new THREE.MeshStandardMaterial({color:0x2f9bff,emissive:0x0b62e0,emissiveIntensity:.9,roughness:.35});
 const fireMat=new THREE.MeshStandardMaterial({color:0xff7a1a,emissive:0xff4a00,emissiveIntensity:1.4});
 function clearBalls(){for(const b of balls)scene.remove(b.m);balls.length=0;}
@@ -1774,17 +1745,21 @@ function exitGate(){const g=document.createElement('div');g.className='gate';g.i
  paused=true;thud(180,.8);[523,659,784,1047].forEach((n,i)=>tone(n,n,.5,.09,'triangle',.9+i*.18));
  setTimeout(()=>{g.remove();paused=false;safeUntil=performance.now()+2000;},3800);}
 const FOREST=[
- ['Puglin',1,1.15,'hop','Bosque de los Saltos','Puglin Brincador'],['Imp',1,1.3,'charge','Sendero Rojo','Imp Embestidor'],
- ['Puglin',2,1.2,'patrol','Claro Azul','Puglin Centinela'],['Imp',2,1.3,'ambush','Raíces Heladas','Imp Emboscador'],
- ['Puglin',3,1.2,'roll','Ladera Nevada','Puglin Torbellino'],['Imp',3,1.3,'throw','Bosque de Brasas','Imp Lanzafuego'],
- ['Puglin',1,1.5,'march','Arboleda Gigante','Gran Puglin'],['Imp',2,1,'zigzag','Ventisca Veloz','Imp Escurridizo'],
- ['Puglin',2,1.2,'blink','Niebla Fantasma','Puglin Fantasma'],['Imp',3,1.4,'leap','Corazón del Bosque','Rey Imp']];
-let makeForest=[];
-async function loadForest(){makeForest=await Promise.all(FOREST.map(([m,skin,h,move])=>loadIceFoe(THREE,'monsters/'+m,m+'_'+skin,h,move)));}
-function dressForest(){const n=level-6,t=level-1;if(!makeForest[n]||!kit)return;
- for(let u=5;u<15;u++){for(const f of foes)f.children[u]?.clear();boss.children[u]?.clear();}
- foes.forEach((f,i)=>{f.userData.sway=0;f.children[t].add(i%3===2?(n?makeForest[n-1]():kit.enemy(i)):makeForest[n]());f.children[t].visible=true;});
- const big=makeForest[n]();big.scale.setScalar(1.75/FOREST[n][2]);big.userData.move='';boss.children[t].add(big);}
+ ['forest',1,1,'','Bosque de los Saltos','Guardián de las Raíces'],
+ ['forest',1,1,'','Sendero Rojo','Caballero de la Arboleda'],
+ ['forest',1,1,'','Claro Azul','Centinela del Claro'],
+ ['forest',1,1,'','Raíces Heladas','Vigía de las Raíces'],
+ ['forest',1,1,'','Ladera Nevada','Guardián de la Ladera'],
+ ['forest',1,1,'','Bosque de Brasas','Señor de las Brasas'],
+ ['forest',1,1,'','Arboleda Gigante','Titán de la Arboleda'],
+ ['forest',1,1,'','Ventisca Veloz','Caballero de la Ventisca'],
+ ['forest',1,1,'','Niebla Fantasma','Centinela de la Niebla'],
+ ['forest',1,1,'','Corazón del Bosque','Guardián del Corazón']];
+function dressForest(){
+ const t=level-1;
+ if(!kit||t<5||t>14)return;
+ if(!boss.children[t]?.userData.walkHeroRoster)setEnemyRoster(t);
+}
 function isArcher(){return Number(localStorage.whHero)===1;}
 const arrowParts=[
  [new THREE.CylinderGeometry(.07,.07,.75,8),0xa8672f,0],[new THREE.ConeGeometry(.2,.34,4),0xcfd8e3,.52],
@@ -1799,7 +1774,7 @@ addEventListener('keydown',e=>{if(e.code==='KeyF'&&!e.repeat)cast();});
 function haptic(pattern=18){try{if(typeof navigator!=='undefined'&&typeof navigator.vibrate==='function')navigator.vibrate(pattern);}catch{}}
 function hurt(now){haptic([28,35,45]);shake=.3;if(perk==='escudo'){setPerk('');safeUntil=now+1800;banner('¡El escudo te salvó!');return;}safeUntil=now+1800;lives--;thud(250,1);tone(300,80,.4,.25,'square');
  if(lives<=0){lives=5;startLevelCoins();run=(level-1)*LEVEL_M;localStorage.whRun3=run;localStorage.whPotion=0;applyTheme();refresh();banner('¡Sin vidas! Reintentá el nivel '+level);safeUntil=now+3000;}hearts();}
-function hitBoss(damage=1){if(bossDying||bossIntroTimer>0)return;bossHp-=damage;burst(boss.position.clone().setY(1.6));shake=.22;boss.children[level-1]?.children[0]?.userData.react?.(level<=15&&bossHp<=0?'die':'hit');tone(220,70,.25,.25,'square');
+function hitBoss(damage=1){if(bossDying||bossIntroTimer>0)return;bossHp-=damage;burst(boss.position.clone().setY(1.6));shake=.22;boss.children[level-1]?.children[0]?.userData.react?.(bossHp<=0?'die':'hit');tone(220,70,.25,.25,'square');
  if(bossHp>0){$('status').textContent=bossNames[Math.min(level-1,20)]+': faltan '+Math.ceil(bossHp)+' golpes';return;}
  bossHp=0;bossDying=true;bossDeathTimer=0;bossDeathPosition.copy(boss.position);boss.scale.setScalar(bossBaseScale());boss.visible=true;
  for(let k=0;k<9;k++)burst(boss.position.clone().add(new THREE.Vector3((Math.random()-.5)*1.5,.35+Math.random()*1.7,(Math.random()-.5)*1.5)));
