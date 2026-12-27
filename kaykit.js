@@ -7,7 +7,9 @@ export async function loadKayKit(THREE) {
   const load = name => loader.loadAsync(new URL('./assets/heroes/' + name + '.glb', document.baseURI).href);
   const [general, movement, mage, ranger, barbarian, knight, rogueFull, hooded, ...skeletons] = await Promise.all(
     ['Rig_Medium_General', 'Rig_Medium_MovementBasic', 'Mage', 'Ranger', 'Barbarian', 'Knight', 'Rogue', 'Rogue_Hooded', 'Skeleton_Minion', 'Skeleton_Warrior', 'Skeleton_Rogue'].map(load));
-  const clips = [...general.animations, ...movement.animations];
+  const melee = await load('animations/Rig_Medium_CombatMelee').catch(() => null);
+  const clips = [...general.animations, ...movement.animations, ...(melee?.animations || [])];
+  const chop = THREE.AnimationClip.findByName(clips, 'Melee_1H_Attack_Chop') ? 'Melee_1H_Attack_Chop' : 'Throw';
 
   function make(gltf, height, names) {
     const model = SkeletonUtils.clone(gltf.scene);
@@ -34,14 +36,15 @@ export async function loadKayKit(THREE) {
     return {group, mixer, actions, tick};
   }
   function react(e) {
-      const {idle, hit, die} = e.actions;
+      const {idle, hit, die, attack} = e.actions;
       let state = 'idle';
       const play = (next, once) => {
         e.mixer.stopAllAction(); state = once;
         next.reset(); next.setLoop(once === 'idle' ? THREE.LoopRepeat : THREE.LoopOnce); next.clampWhenFinished = true; next.play();
       };
       e.mixer.addEventListener('finished', () => { if (state === 'hit') play(idle, 'idle'); });
-      e.group.userData.react = what => {
+      e.group.userData.attack = () => { if (state === 'idle' && attack) play(attack, 'hit'); };
+    e.group.userData.react = what => {
         if (what === 'die') play(die, 'die');
         else if (what === 'hit') play(hit, 'hit');
         else if (state === 'die') play(idle, 'idle');
@@ -76,7 +79,21 @@ export async function loadKayKit(THREE) {
     if (dwarf) c.group.scale.set(1.2, .82, 1.2);
     return c.group;
   }
+  // Jefe de calabozo: esqueleto gigante rojizo con cuernos, animado por huesos.
+  function demon() {
+    const e = make(skeletons[1], 2.1, {idle: 'Idle_B', hit: 'Hit_B', die: 'Death_B', attack: 'Throw'});
+    e.tick(); react(e);
+    e.group.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.color.set(0xff6a4a); o.material.emissive?.set(0x3a0800); } });
+    const horn = new THREE.MeshStandardMaterial({color: 0x2a1a16, roughness: .6, flatShading: true});
+    for (const s of [-1, 1]) {
+      const m = new THREE.Mesh(new THREE.ConeGeometry(.17, .7, 6), horn);
+      m.position.set(s * .5, .85, 0); m.rotation.z = -s * .65; e.group.getObjectByName('head')?.add(m);
+    }
+    e.group.userData.throw = e.group.userData.attack;
+    return e.group;
+  }
   return {
+    demon,
     foe,
     ally: () => { const c = make(mage, 1.5, {idle: 'Idle_A', run: 'Running_A'}); dress(c, {tint: 0x5f8dff, parts: ['Hat', 'Cape', 'Body'], beard: 0xffffff}); return c; },
     mage: make(mage, 1.7, hero),
@@ -84,9 +101,10 @@ export async function loadKayKit(THREE) {
     boss: () => { const b = make(barbarian, 2.3, {idle: 'Idle_B', hit: 'Hit_B', die: 'Death_B'}); b.tick(); react(b); return b.group; },
     boss2: () => { const b = make(knight, 2.5, {idle: 'Idle_B', hit: 'Hit_B', die: 'Death_B'}); b.tick(); react(b); return b.group; },
     enemy: i => {
-      const e = make(skeletons[i % skeletons.length], 1.35, {idle: i % 2 ? 'Idle_A' : 'Idle_B', hit: 'Hit_A', die: 'Death_A'});
+      const e = make(skeletons[i % skeletons.length], 1.35, {idle: i % 2 ? 'Walking_A' : 'Walking_C', hit: 'Hit_A', die: 'Death_A', attack: chop});
       e.tick();
       react(e);
+      e.group.userData.move = 'march';
       return e.group;
     }
   };
