@@ -65,15 +65,19 @@ export async function loadKayKit(THREE) {
     return c.group;
   }
   const foeAnims = {idle: 'Idle_A', hit: 'Hit_A', die: 'Death_A'};
-  function foe(kind, height) {
+  function foe(kind, height = 1.35) {
     const dwarf = kind === 'dwarf';
-    const bandit = kind === 'bandit';
-    const c = make(dwarf ? barbarian : bandit ? hooded : rogueFull, height, {...foeAnims, idle: dwarf ? 'Jump_Idle' : bandit ? 'Running_A' : 'Walking_C'}); c.tick(); react(c);
+    const bandit = kind === 'bandit' || kind === 'hooded';
+    const adventurer = {
+      barbarian, knight, rogue: rogueFull, hooded, mage, ranger
+    };
+    const model = dwarf ? barbarian : bandit ? hooded : (adventurer[kind] || rogueFull);
+    const idle = dwarf ? 'Jump_Idle' : bandit ? 'Running_A' : 'Idle_A';
+    const c = make(model, height, {...foeAnims, idle}); c.tick(); react(c);
     c.group.userData.move = dwarf ? 'hop' : bandit ? 'charge' : 'patrol';
-    if (bandit) return c.group;
-    dress(c, dwarf ? {tint: 0x8fb8ff, parts: ['Body', 'Leg'], beard: 0xc9ced6, axe: true}
-      : {tint: 0x86d63a, parts: ['Head', 'Arm', 'Leg'], mohawk: 0xe5352b, axe: true});
-    if (dwarf) c.group.scale.set(1.2, .82, 1.2);
+    if (bandit || !dwarf) return c.group;
+    dress(c, {tint: 0x8fb8ff, parts: ['Body', 'Leg'], beard: 0xc9ced6, axe: true});
+    c.group.scale.set(1.2, .82, 1.2);
     return c.group;
   }
   return {
