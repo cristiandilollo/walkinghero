@@ -1429,19 +1429,29 @@ async function loadKnightTestModel(){
 }
 function animateKnightTest(now,moving){
  if(!testMode||!knightTestVisual||!knightTestBones.size)return;
- const stride=moving?Math.sin(phase)*.42:Math.sin(now*.0015)*.025;
+ // La pose de repos del GLB es una T-pose: bajar ambos hombros es imprescindible.
+ const attacking=now-lastSpell<520;
+ const running=moving&&!bossOn;
+ const walking=moving&&bossOn;
+ const stride=running?Math.sin(phase)*.48:walking?Math.sin(phase)*.28:Math.sin(now*.0015)*.018;
+ const knee=running ? .62 : walking ? .38 : 0;
  const drive=(name,x=0,y=0,z=0)=>{
   const entry=knightTestBones.get(name);if(!entry)return;
   const delta=new THREE.Quaternion().setFromEuler(new THREE.Euler(x,y,z,'XYZ'));
   entry.bone.quaternion.copy(entry.rest).multiply(delta);
  };
  drive('upperleg.l',stride);drive('upperleg.r',-stride);
- drive('lowerleg.l',moving?Math.max(0,Math.cos(phase))*.48:0);
- drive('lowerleg.r',moving?Math.max(0,-Math.cos(phase))*.48:0);
- drive('upperarm.l',-stride*.58);drive('upperarm.r',stride*.58);
- drive('lowerarm.l',moving?-.18:0);drive('lowerarm.r',moving?-.18:0);
- drive('spine',0,0,moving?Math.sin(phase*.5)*.025:Math.sin(now*.001)*.012);
- drive('chest',moving?Math.sin(phase)*.035:0);
+ drive('lowerleg.l',moving?Math.max(0,Math.cos(phase))*knee:0);
+ drive('lowerleg.r',moving?Math.max(0,-Math.cos(phase))*knee:0);
+ // Brazos: pose natural hacia abajo, balanceo opuesto a las piernas.
+ const armSwing=running ? .22 : walking ? .13 : .025;
+ const attackLift=attacking ? .82 : 0;
+ drive('upperarm.l',-1.28+stride*armSwing*2);
+ drive('upperarm.r',-1.28-stride*armSwing*2+attackLift);
+ drive('lowerarm.l',-.10);
+ drive('lowerarm.r',attacking?-.58:-.10);
+ drive('spine',0,0,moving?Math.sin(phase*.5)*.035:Math.sin(now*.001)*.012);
+ drive('chest',moving?Math.sin(phase)*.025:0);
 }
 
 // Modelos ambientales del mercado. Se cargan en segundo plano y no bloquean el inicio.
