@@ -1401,6 +1401,49 @@ function setFireMageMotion(name){
  const next=fireMageActions[name],prev=fireMageActions[fireMageActionName];next.reset().play();if(prev)next.crossFadeFrom(prev,.22,true);fireMageActionName=name;
 }
 
+// Knight de prueba: se carga como personaje controlable en el nivel aislado de test.
+let knightTestVisual=null,knightTestLoaded=false,knightTestBones=new Map();
+async function loadKnightTestModel(){
+ const {GLTFLoader}=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js');
+ const loader=new GLTFLoader();loader.setCrossOrigin('anonymous');
+ const url=new URL('./assets/heroes/Knight.glb',document.baseURI).href;
+ const gltf=await new Promise((resolve,reject)=>loader.load(url,resolve,undefined,reject));
+ if(!gltf.scene)throw new Error('Knight.glb no contiene una escena.');
+ const model=gltf.scene,helpers=[];
+ model.traverse(o=>{
+  if(o.isMesh&&/^Icosphere(\.\d+)?$/i.test(o.name)){helpers.push(o);return;}
+  if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material?.map)o.material.map.colorSpace=THREE.SRGBColorSpace;}
+ });
+ helpers.forEach(o=>o.parent?.remove(o));
+ const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3());
+ if(!(size.y>0))throw new Error('No se pudo calcular la altura del Knight.');
+ model.scale.setScalar(1.82/size.y);model.updateMatrixWorld(true);
+ const fitted=new THREE.Box3().setFromObject(model),center=fitted.getCenter(new THREE.Vector3());
+ model.position.set(-center.x,-fitted.min.y,-center.z);model.updateMatrixWorld(true);
+ knightTestBones.clear();
+ model.traverse(o=>{if(o.isBone)knightTestBones.set(o.name.toLowerCase(),{bone:o,rest:o.quaternion.clone()});});
+ knightTestVisual=new THREE.Group();knightTestVisual.name='WalkHero_Knight_Test';
+ knightTestVisual.add(model);knightTestVisual.visible=false;hero.add(knightTestVisual);
+ knightTestLoaded=true;
+ console.info('WalkHero Knight de test cargado',url,{bones:knightTestBones.size});
+}
+function animateKnightTest(now,moving){
+ if(!testMode||!knightTestVisual||!knightTestBones.size)return;
+ const stride=moving?Math.sin(phase)*.42:Math.sin(now*.0015)*.025;
+ const drive=(name,x=0,y=0,z=0)=>{
+  const entry=knightTestBones.get(name);if(!entry)return;
+  const delta=new THREE.Quaternion().setFromEuler(new THREE.Euler(x,y,z,'XYZ'));
+  entry.bone.quaternion.copy(entry.rest).multiply(delta);
+ };
+ drive('upperleg.l',stride);drive('upperleg.r',-stride);
+ drive('lowerleg.l',moving?Math.max(0,Math.cos(phase))*.48:0);
+ drive('lowerleg.r',moving?Math.max(0,-Math.cos(phase))*.48:0);
+ drive('upperarm.l',-stride*.58);drive('upperarm.r',stride*.58);
+ drive('lowerarm.l',moving?-.18:0);drive('lowerarm.r',moving?-.18:0);
+ drive('spine',0,0,moving?Math.sin(phase*.5)*.025:Math.sin(now*.001)*.012);
+ drive('chest',moving?Math.sin(phase)*.035:0);
+}
+
 // Modelos ambientales del mercado. Se cargan en segundo plano y no bloquean el inicio.
 const marketModels={gargoyle:null,spellbook:null,owl:null,merchant:null};
 const marketModelMotion=[];
@@ -1538,7 +1581,7 @@ const themes=[
  {name:'Laberinto de los Espejos',sky:['#181b38','#555c8b','#c3bce0'],fog:0x777b9e,ground:0x555b78,path:0xb8b4ce,a:0x393e66,b:0x9995bd,hill:0x343657,fly:0xdedcff,light:1.7,obs:[1,5,7,3],pitch:.78,speed:4.3},
  {name:'Ciudadela de la Lluvia Estelar',sky:['#090d2c','#263d79','#9877bd'],fog:0x3e4c83,ground:0x343d6d,path:0x8b7fae,a:0x202b5a,b:0x686fb0,hill:0x20254f,fly:0xb9caff,light:1.55,obs:[5,6,3,7],pitch:1.4,speed:4.4},
  {name:'El Umbral del Vacío',sky:['#03040d','#10152c','#39245f'],fog:0x17162f,ground:0x171a2b,path:0x48415f,a:0x1b2341,b:0x55447c,hill:0x090d20,fly:0xc49aff,light:1.25,obs:[5,7,6,3],pitch:.55,speed:3.2}];
-let level=Math.min(21,1+Math.floor(run/LEVEL_M)),theme,bannerTimer;
+let testMode=false;let level=Math.min(21,1+Math.floor(run/LEVEL_M)),theme,bannerTimer;
 let diff=1,pace=1,shotColor=0xff2bd6;function shooter(){return level===21;}function enemyType(){return Math.min(20,level-1);}function enemyHP(t){return t===0?2:t<15?3:t<10?[1,2,2,2,1,2,2,2,2,2][t]:t===20?3:2+Math.floor((t-10)/4);}function bossBaseScale(){return level===21?3.5:1.3;}
 
 // Superficies PBR por mundo: cada nivel tiene suelo y sendero con patrón y relieve propios.
@@ -1711,8 +1754,26 @@ function applyTheme(){kitWorld?.show(level);FOREST.forEach((v,i)=>{themes[i+5].n
  logs.forEach((g,i)=>{const k=g.userData.forest;if(!k)return;k.visible=level>=6&&level<=15;if(k.visible){obstacleVariants[i].forEach(v=>v.visible=false);if(g.userData.kit)g.userData.kit.visible=false;g.userData.w=g.userData.forestW;}else if(g.userData.kit)g.userData.kit.visible=true;});
  kitWorld?.show(level);banner('Nivel '+level+' · '+theme.name);}
 function banner(text){const el=$('banner');el.textContent=text;el.hidden=false;clearTimeout(bannerTimer);bannerTimer=setTimeout(()=>el.hidden=true,3500);}
-function progress(m){run+=m;totalMeters+=m;sessionMeters+=m;localStorage.whMeters=totalMeters;if(!bossDead)run=Math.min(run,level===21?20*LEVEL_M:level*LEVEL_M-1);localStorage.whRun3=run;const l=Math.min(21,1+Math.floor(run/LEVEL_M));if(l!==level){level=l;applyTheme();levelCard(l-1);[523,659,784,1047].forEach((f,i)=>tone(f,f,.35,.2,'square',i*.13));}refresh();}
-function refresh(){$('toNext').textContent=level===21?'¡JEFE FINAL!':run>=level*LEVEL_M-1?'¡JEFE!':Math.floor(run%LEVEL_M)+' / '+LEVEL_M+' m';$('distance').textContent=fmt(sessionMeters);$('totalDistance').textContent=fmt(totalMeters);$('xp').textContent=xp;$('totalXp').textContent=xp+' XP';$('coins').textContent=coinCount;$('totalCoins').textContent=coinCount;$('level').textContent=level;if($('spellPower'))$('spellPower').textContent='x'+spellDamage.toFixed(2);}
+function progress(m){if(testMode){sessionMeters+=m;refresh();return;}run+=m;totalMeters+=m;sessionMeters+=m;localStorage.whMeters=totalMeters;if(!bossDead)run=Math.min(run,level===21?20*LEVEL_M:level*LEVEL_M-1);localStorage.whRun3=run;const l=Math.min(21,1+Math.floor(run/LEVEL_M));if(l!==level){level=l;applyTheme();levelCard(l-1);[523,659,784,1047].forEach((f,i)=>tone(f,f,.35,.2,'square',i*.13));}refresh();}
+function refresh(){$('toNext').textContent=level===21?'¡JEFE FINAL!':run>=level*LEVEL_M-1?'¡JEFE!':Math.floor(run%LEVEL_M)+' / '+LEVEL_M+' m';$('distance').textContent=fmt(sessionMeters);$('totalDistance').textContent=fmt(totalMeters);$('xp').textContent=xp;$('totalXp').textContent=xp+' XP';$('coins').textContent=coinCount;$('totalCoins').textContent=coinCount;$('level').textContent=testMode?'TEST':level;if(testMode)$('toNext').textContent='MODO DE PRUEBA';if($('spellPower'))$('spellPower').textContent='x'+spellDamage.toFixed(2);}
+function startKnightTest(){
+ if(!knightTestLoaded||!knightTestVisual){$('status').textContent='No se pudo cargar Knight.glb.';return;}
+ testMode=true;run=0;level=1;farZ=0;sessionMeters=0;
+ hero.position.set(0,0,0);hero.rotation.set(0,Math.PI,0);hero.visible=true;
+ heroes.forEach(h=>h.g.visible=false);
+ if(archmageVisual)archmageVisual.visible=false;
+ if(fireMageVisual)fireMageVisual.visible=false;
+ knightTestVisual.visible=true;
+ applyTheme();
+ coins.forEach(c=>{c.visible=false;c.userData.taken=true;});
+ potion.visible=false;powerPotionDrops.forEach(p=>p.visible=false);
+ boss.visible=false;bossOn=false;bossDead=false;bossDying=false;portal.visible=false;
+ $('start').hidden=true;$('menu').hidden=true;$('finalCard').hidden=true;$('card').hidden=true;$('shopPanel').hidden=true;
+ document.body.classList.remove('start-mode');paused=false;safeUntil=performance.now()+2200;
+ $('status').textContent='Modo de prueba · Knight + esqueletos';
+ $('level').textContent='TEST';refresh();banner('NIVEL DE TEST · KNIGHT');unlockAudio();draw();
+}
+
 let joy={x:0,y:0},gpsActive=false,watchId=null,lastPos=null,prev=performance.now(),phase=0;
 let audioCtx=null,master=null,noise=null,muted=false,note=0;
 function unlockAudio(){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;if(!audioCtx){audioCtx=new AC();master=audioCtx.createGain();master.gain.value=muted?0:1;const comp=audioCtx.createDynamicsCompressor(),vol=audioCtx.createGain();vol.gain.value=2.2;master.connect(vol);vol.connect(comp);comp.connect(audioCtx.destination);noise=audioCtx.createBuffer(1,audioCtx.sampleRate*.2,audioCtx.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);setInterval(music,320);}if(audioCtx.state!=='running'){audioCtx.resume().catch(()=>{});const b=audioCtx.createBufferSource();b.buffer=audioCtx.createBuffer(1,1,22050);b.connect(audioCtx.destination);b.start();}}
@@ -1833,6 +1894,7 @@ addEventListener('keydown',e=>{if(e.code==='Escape'||e.code==='KeyP')$('menu').h
 addEventListener('visibilitychange',()=>{if(document.hidden)openMenu();});
 function markHero(){const i=Number(localStorage.whHero||0);for(const k of [0,1]){const b=$('hero'+k);b.className='pick'+(k===i?' on':'');b.setAttribute('aria-pressed',String(k===i));const state=b.querySelector('.pick-state');if(state)state.textContent=k===i?'SELECCIONADO':'SELECCIONAR';}$('swapHero').textContent='Personaje: '+(i?'Mago':'Hechicero');}
 for(const k of [0,1])$('hero'+k).onclick=()=>{pickHero(k,true);markHero();draw();};
+$('testLevelButton').onclick=startKnightTest;
 $('swapHero').onclick=()=>{pickHero(Number(localStorage.whHero||0)?0:1);markHero();draw();};markHero();
 $('finalReplay').onclick=()=>{localStorage.whRun3=0;localStorage.whLives=5;localStorage.whPotion=0;localStorage.whCampaignStartedAt=Date.now();localStorage.whCampaignCoinsStart=coinCount;location.reload();};
 updateSpellAppearance();applyTheme();refresh();
@@ -1855,14 +1917,14 @@ function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-prev)/
  locks.forEach((l,i)=>{l.rotation.x=(moving?.3:.04)+Math.sin(phase*(moving?1:.6)+i)*.1;l.rotation.z=l.userData.x*.35;});
  cape.rotation.x=(moving?.35:.08)+Math.sin(phase*.9)*.09;
  const activeHero=heroes[Number(localStorage.whHero)===1?1:0];if(activeHero?.g)activeHero.g.rotation.z=Math.sin(phase*.5)*.018;
- const motion=jumpY>0?'jump':moving?'run':'idle';setArchmageMotion(motion);setFireMageMotion(motion);archmageMixer?.update(dt);fireMageMixer?.update(dt);
+ const motion=jumpY>0?'jump':moving?'run':'idle';setArchmageMotion(motion);setFireMageMotion(motion);archmageMixer?.update(dt);fireMageMixer?.update(dt);animateKnightTest(now,moving);
  hero.position.y=jumpY>0?jumpY:moving?Math.abs(Math.sin(phase))*.08:0;shadow.position.y=(.012-hero.position.y);
  if(jumpY>0){arms.forEach(o=>o.obj.rotation.x=-2.3);legs.forEach((o,i)=>o.obj.rotation.x=i?.5:-.7);}
  const step=Math.floor(phase/Math.PI);lastStep=step;
  sun.position.set(-7,12,hero.position.z+7);sun.target.position.set(0,0,hero.position.z-4);sky.position.z=hero.position.z;
  for(let i=sparks.length-1;i>=0;i--){const p=sparks[i];p.life-=dt;p.v.y-=7*dt;p.m.position.addScaledVector(p.v,dt);if(p.life<=0){scene.remove(p.m);sparks.splice(i,1);}}
- for(const c of coins){if(!c.userData.taken){c.rotation.y+=dt*1.8;const pull=perk==='iman'&&Math.hypot(hero.position.x-c.position.x,hero.position.z-c.position.z)<4;if(pull){const k=1-Math.exp(-dt*9);c.position.x+=(hero.position.x-c.position.x)*k;c.position.z+=(hero.position.z-c.position.z)*k;}c.position.y=c.userData.h+Math.sin(now*.002+c.position.z)*.09;if(Math.hypot(hero.position.x-c.position.x,hero.position.z-c.position.z)<.82&&(pull||Math.abs(hero.position.y+.6-c.position.y)<.85)){burst(c.position);c.userData.taken=true;c.visible=false;coinCount++;xp+=15;localStorage.whCoins=coinCount;localStorage.whXp=xp;refresh();playCoinSound();$('status').textContent='¡Moneda recogida! +15 XP';}}}
- for(let i=powerPotionDrops.length-1;i>=0;i--){const p=powerPotionDrops[i];p.rotation.y+=dt*1.8;if(p.userData.drop){p.position.y=Math.max(.43,p.position.y-dt*3.4);if(p.position.y<=.43)p.userData.drop=false;}else p.position.y=.43+Math.sin(now*.003+i)*.11;
+ if(!testMode)for(const c of coins){if(!c.userData.taken){c.rotation.y+=dt*1.8;const pull=perk==='iman'&&Math.hypot(hero.position.x-c.position.x,hero.position.z-c.position.z)<4;if(pull){const k=1-Math.exp(-dt*9);c.position.x+=(hero.position.x-c.position.x)*k;c.position.z+=(hero.position.z-c.position.z)*k;}c.position.y=c.userData.h+Math.sin(now*.002+c.position.z)*.09;if(Math.hypot(hero.position.x-c.position.x,hero.position.z-c.position.z)<.82&&(pull||Math.abs(hero.position.y+.6-c.position.y)<.85)){burst(c.position);c.userData.taken=true;c.visible=false;coinCount++;xp+=15;localStorage.whCoins=coinCount;localStorage.whXp=xp;refresh();playCoinSound();$('status').textContent='¡Moneda recogida! +15 XP';}}}
+ if(!testMode)for(let i=powerPotionDrops.length-1;i>=0;i--){const p=powerPotionDrops[i];p.rotation.y+=dt*1.8;if(p.userData.drop){p.position.y=Math.max(.43,p.position.y-dt*3.4);if(p.position.y<=.43)p.userData.drop=false;}else p.position.y=.43+Math.sin(now*.003+i)*.11;
   if(Math.hypot(hero.position.x-p.position.x,hero.position.z-p.position.z)<1.05&&hero.position.y<1.35){burst(p.position.clone().setY(1));scene.remove(p);powerPotionDrops.splice(i,1);spellPowerLevel++;spellDamage*=1.25;haptic([12,24,18]);localStorage.whSpellLevel=spellPowerLevel;localStorage.whSpellDamage=spellDamage;updateSpellAppearance();refresh();playCoinSound();tone(659,1318,.42,.18,'triangle',.08);$('status').textContent='¡Poción de poder! Hechizos x'+spellDamage.toFixed(2);banner('¡PODER AUMENTADO! x'+spellDamage.toFixed(2));}}
  combat(now,dt);
  yetis(now,dt);
@@ -1896,6 +1958,7 @@ setSplashProgress(5,'Preparando el mundo…');
  const loadText=$('loadText');if(loadText)loadText.textContent='Cargando protagonista 3D…';
  setSplashProgress(14,'Cargando protagonistas…');
  await loadMarketEnemies();
+ try{await loadKnightTestModel();const testButton=$('testLevelButton');if(testButton)testButton.disabled=!knightTestLoaded;}catch(error){console.warn('No se pudo cargar Knight para el nivel de test.',error);const testButton=$('testLevelButton');if(testButton)testButton.disabled=true;}
  setSplashProgress(30,'Preparando enemigos…');
  await useKayKit();
  setSplashProgress(48,'Cargando modelos de héroes…');
