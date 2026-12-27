@@ -1,7 +1,8 @@
-import {loadForestPack} from './forest.js?v=69';
+import {loadForestPack} from './forest.js?v=70';
+import {loadKitWorld} from './kitworld.js?v=70';
 import {makeOutdoor,forestObstacles} from './outdoor.js?v=69';
 import {loadDungeon,loadObstacles} from './dungeon.js?v=69';
-let kit=null,ally=null,outdoors={},dungeonTick=null,cryptTick=null,cryptDistrict=null;
+let kit=null,ally=null,outdoors={},dungeonTick=null,cryptTick=null,cryptDistrict=null,kitWorld=null;
 import {loadKayKit} from './kaykit.js?v=69';
 import {createGraphics,gradeShader} from './graphics.js?v=69';
 // WalkHero 3D v1.22 — diagnóstico y carga robusta del protagonista GLB.
@@ -1287,7 +1288,7 @@ async function useKayKit(){
  try{
   kit=await loadKayKit(THREE);
   
-  const snowy=makeOutdoor(THREE,scene,true),meadow=makeOutdoor(THREE,scene,false);outdoors={3:snowy,4:snowy};for(let l=6;l<=15;l++)outdoors[l]=[9,10,13].includes(l)?snowy:meadow;forestObstacles(THREE,logs);try{await loadForestPack(THREE,[snowy,meadow],logs);}catch(error){console.warn('Sin pack de bosque',error);}
+  const snowy=makeOutdoor(THREE,scene,true),meadow=makeOutdoor(THREE,scene,false);outdoors={3:snowy,4:snowy};for(let l=6;l<=15;l++)outdoors[l]=[9,10,13].includes(l)?snowy:meadow;forestObstacles(THREE,logs);try{await loadForestPack(THREE,[snowy,meadow],logs);}catch(error){console.warn('Sin pack de bosque',error);}try{kitWorld=await loadKitWorld(THREE,scene);kitWorld.show(level);}catch(error){console.warn('No se pudo cargar el kit Terrain/Village',error);}
   // Sustituye todos los enemigos de los 21 niveles por esqueletos y aventureros
   // no seleccionables como protagonistas. Siempre queda al menos un esqueleto.
   const adventurerKinds=['barbarian','knight','rogue','hooded'];
@@ -1708,7 +1709,7 @@ function applyTheme(){FOREST.forEach((v,i)=>{themes[i+5].name=v[4];bossNames[i+5
  else snowFloor.visible=false;
  if(level>=6&&level<=15)dressForest();
  logs.forEach((g,i)=>{const k=g.userData.forest;if(!k)return;k.visible=level>=6&&level<=15;if(k.visible){obstacleVariants[i].forEach(v=>v.visible=false);if(g.userData.kit)g.userData.kit.visible=false;g.userData.w=g.userData.forestW;}else if(g.userData.kit)g.userData.kit.visible=true;});
- banner('Nivel '+level+' · '+theme.name);}
+ kitWorld?.show(level);banner('Nivel '+level+' · '+theme.name);}
 function banner(text){const el=$('banner');el.textContent=text;el.hidden=false;clearTimeout(bannerTimer);bannerTimer=setTimeout(()=>el.hidden=true,3500);}
 function progress(m){run+=m;totalMeters+=m;sessionMeters+=m;localStorage.whMeters=totalMeters;if(!bossDead)run=Math.min(run,level===21?20*LEVEL_M:level*LEVEL_M-1);localStorage.whRun3=run;const l=Math.min(21,1+Math.floor(run/LEVEL_M));if(l!==level){level=l;applyTheme();levelCard(l-1);[523,659,784,1047].forEach((f,i)=>tone(f,f,.35,.2,'square',i*.13));}refresh();}
 function refresh(){$('toNext').textContent=level===21?'¡JEFE FINAL!':run>=level*LEVEL_M-1?'¡JEFE!':Math.floor(run%LEVEL_M)+' / '+LEVEL_M+' m';$('distance').textContent=fmt(sessionMeters);$('totalDistance').textContent=fmt(totalMeters);$('xp').textContent=xp;$('totalXp').textContent=xp+' XP';$('coins').textContent=coinCount;$('totalCoins').textContent=coinCount;$('level').textContent=level;if($('spellPower'))$('spellPower').textContent='x'+spellDamage.toFixed(2);}
@@ -1866,7 +1867,7 @@ function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-prev)/
  combat(now,dt);
  yetis(now,dt);
  snowFloor.position.z=hero.position.z-60;
- outdoors[level]?.tick(now,dt,hero.position.z);
+ outdoors[level]?.tick(now,dt,hero.position.z);kitWorld?.tick(hero.position.z);
  if(now-lastSpell<300){arms[0].obj.rotation.x=-1;arms[0].low.rotation.x=.3;}
  for(let i=fx.length-1;i>=0;i--){const e=fx[i];e.life-=dt;e.o.material.opacity=Math.max(0,e.life/e.max);e.o.scale.addScalar(e.grow*dt);if(e.life<=0){scene.remove(e.o);e.o.material.dispose();fx.splice(i,1);}}
  tufts.position.z=Math.floor(hero.position.z/30)*30;
