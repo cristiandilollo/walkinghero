@@ -12,7 +12,7 @@ export function createGraphics(THREE, renderer, scene) {
       float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
       float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
         return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
-      float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*n(p);p*=2.1;a*=.5;}return v;}
+      float fbm(vec2 p){float v=90.,a=.5;for(int i=0;i<4;i++){v+=a*n(p);p*=2.1;a*=.5;}return v;}
       void main(){
         float y=max(d.y,0.);
         vec3 c=mix(low,mid,smoothstep(0.,.18,y));c=mix(c,top,smoothstep(.15,.65,y));

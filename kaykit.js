@@ -5,15 +5,9 @@ export async function loadKayKit(THREE) {
     import(base + 'loaders/GLTFLoader.js'), import(base + 'utils/SkeletonUtils.js')]);
   const loader = new GLTFLoader();
   const load = name => loader.loadAsync(new URL('./assets/heroes/' + name + '.glb', document.baseURI).href);
-  const [general, movement, melee, ranged, advanced, special, mannequin, mage, ranger, barbarian, knight, rogueFull, hooded, ...skeletons] = await Promise.all([
-    ...['Rig_Medium_General', 'Rig_Medium_MovementBasic'].map(load),
-    ...['Rig_Medium_CombatMelee', 'Rig_Medium_CombatRanged', 'Rig_Medium_MovementAdvanced', 'Rig_Medium_Special'].map(name =>
-      loader.loadAsync(new URL('./assets/heroes/animations/' + name + '.glb', document.baseURI).href)),
-    load('Mannequin_Medium'), load('Mage'), load('Ranger'), load('Barbarian'), load('Knight'), load('Rogue'), load('Rogue_Hooded'),
-    load('Skeleton_Minion'), load('Skeleton_Warrior'), load('Skeleton_Rogue')
-  ]);
-  const clips = [...general.animations, ...movement.animations, ...melee.animations, ...ranged.animations, ...advanced.animations, ...special.animations]
-    .filter((clip, index, all) => clip.name !== 'T-Pose' && all.findIndex(other => other.name === clip.name) === index);
+  const [general, movement, mage, ranger, barbarian, knight, rogueFull, hooded, ...skeletons] = await Promise.all(
+    ['Rig_Medium_General', 'Rig_Medium_MovementBasic', 'Mage', 'Ranger', 'Barbarian', 'Knight', 'Rogue', 'Rogue_Hooded', 'Skeleton_Minion', 'Skeleton_Warrior', 'Skeleton_Rogue'].map(load));
+  const clips = [...general.animations, ...movement.animations];
 
   function make(gltf, height, names) {
     const model = SkeletonUtils.clone(gltf.scene);
@@ -71,53 +65,15 @@ export async function loadKayKit(THREE) {
     return c.group;
   }
   const foeAnims = {idle: 'Idle_A', hit: 'Hit_A', die: 'Death_A'};
-  function foe(kind, height = 1.35, tint = 0x78909c) {
-    if (kind === 'mannequin') {
-      const c = make(mannequin, height, {idle: 'Idle_A', hit: 'Hit_A', die: 'Death_A', attack: 'Melee_1H_Attack_Slice_Horizontal', ranged: 'Ranged_Bow_Release', dodge: 'Dodge_Backward'});
-      c.tick(); react(c);
-      c.group.traverse(o => {
-        if (!o.isMesh || !o.material) return;
-        const recolor = m => { const clone = m.clone(); clone.color?.set(tint); clone.roughness = .72; return clone; };
-        o.material = Array.isArray(o.material) ? o.material.map(recolor) : recolor(o.material);
-      });
-      // Rostro fantástico sobre el hueso de la cabeza: acompaña las animaciones.
-      const head = c.group.getObjectByName('head');
-      if (head) {
-        const socket = new THREE.MeshStandardMaterial({color:0x211b25,roughness:.95});
-        const bone = new THREE.MeshStandardMaterial({color:0xd8c5a5,roughness:.82,flatShading:true});
-        const iris = new THREE.MeshStandardMaterial({color:0xffd58a,emissive:0x8b4b12,emissiveIntensity:.38,roughness:.28});
-        const detail = (geo, material, x, y, z, sx=1, sy=1, sz=1, rz=0) => {
-          const m = new THREE.Mesh(geo, material); m.position.set(x,y,z); m.scale.set(sx,sy,sz); m.rotation.z=rz;
-          m.castShadow=true; m.userData.faceDetail=true; head.add(m); return m;
-        };
-        for (const side of [-1,1]) {
-          detail(new THREE.SphereGeometry(.083,16,12),socket,side*.105,.055,.205,1.12,.82,.42,side*.12);
-          detail(new THREE.SphereGeometry(.043,16,12),iris,side*.105,.055,.235,.9,.9,.5);
-          detail(new THREE.BoxGeometry(.17,.035,.045),socket,side*.105,.145,.205,1,.8,.8,-side*.18);
-        }
-        detail(new THREE.SphereGeometry(.055,14,10),bone,0,-.005,.225,.72,1.35,.55);
-        detail(new THREE.BoxGeometry(.17,.025,.035),socket,0,-.145,.215,1,.75,.7);
-        for (const side of [-1,1]) detail(new THREE.ConeGeometry(.025,.085,7),bone,side*.055,-.17,.225,1,1,1,Math.PI);
-      }
-      c.group.userData.move = 'patrol';
-      c.group.userData.playAnimation = name => {
-        const next = c.actions[name]; if (!next) return;
-        c.mixer.stopAllAction(); next.reset(); next.setLoop(name === 'idle' ? THREE.LoopRepeat : THREE.LoopOnce); next.clampWhenFinished = name !== 'idle'; next.play();
-      };
-      return c.group;
-    }
+  function foe(kind, height) {
     const dwarf = kind === 'dwarf';
-    const bandit = kind === 'bandit' || kind === 'hooded';
-    const adventurer = {
-      barbarian, knight, rogue: rogueFull, hooded, mage, ranger
-    };
-    const model = dwarf ? barbarian : bandit ? hooded : (adventurer[kind] || rogueFull);
-    const idle = dwarf ? 'Jump_Idle' : bandit ? 'Running_A' : 'Idle_A';
-    const c = make(model, height, {...foeAnims, idle}); c.tick(); react(c);
+    const bandit = kind === 'bandit';
+    const c = make(dwarf ? barbarian : bandit ? hooded : rogueFull, height, {...foeAnims, idle: dwarf ? 'Jump_Idle' : bandit ? 'Running_A' : 'Walking_C'}); c.tick(); react(c);
     c.group.userData.move = dwarf ? 'hop' : bandit ? 'charge' : 'patrol';
-    if (bandit || !dwarf) return c.group;
-    dress(c, {tint: 0x8fb8ff, parts: ['Body', 'Leg'], beard: 0xc9ced6, axe: true});
-    c.group.scale.set(1.2, .82, 1.2);
+    if (bandit) return c.group;
+    dress(c, dwarf ? {tint: 0x8fb8ff, parts: ['Body', 'Leg'], beard: 0xc9ced6, axe: true}
+      : {tint: 0x86d63a, parts: ['Head', 'Arm', 'Leg'], mohawk: 0xe5352b, axe: true});
+    if (dwarf) c.group.scale.set(1.2, .82, 1.2);
     return c.group;
   }
   return {
