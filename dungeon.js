@@ -13,7 +13,7 @@ export async function loadDungeon(THREE, district, makeGlow, crypt = false) {
     dummy.position.set(x, y, z); dummy.rotation.set(0, ry, 0); dummy.scale.set(sx, sx, sz);
     dummy.updateMatrix(); places[name].push(dummy.matrix.clone());
   };
-  for (let z = 16; z > -96; z -= 16) {
+  for (let z = 32; z > -96; z -= 16) {
     for (const side of [-1, 1]) {
       const inward = -side * Math.PI / 2;
       for (let k = 0; k < 4; k++) put(crypt && k % 2 ? 'wall_broken' : k === 2 ? 'wallDecorationA' : 'wall', side * 7, 0, z - k * 4, inward);

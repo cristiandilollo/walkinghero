@@ -1,5 +1,5 @@
 // Demonio de hielo (modelo de Quaternius recoloreado), animado por código.
-export async function loadIceFoe(THREE, path = 'heroes/DemonioHielo', skin = null, height = 1.6, move = 'ice') {
+export async function loadIceFoe(THREE, path = 'heroes/DemonioHielo', skin = null, height = 1.2, move = 'ice') {
   const base = 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/';
   const [{GLTFLoader}, SkeletonUtils] = await Promise.all([import(base + 'loaders/GLTFLoader.js'), import(base + 'utils/SkeletonUtils.js')]);
   const file = await new GLTFLoader().loadAsync(new URL(`./assets/${path}.glb`, document.baseURI).href);
@@ -8,8 +8,9 @@ export async function loadIceFoe(THREE, path = 'heroes/DemonioHielo', skin = nul
   const V = (x, y, z) => new THREE.Vector3(x, y, z).normalize();
   return () => {
     const model = SkeletonUtils.clone(file.scene), root = new THREE.Group(), group = new THREE.Group();
-    const box = new THREE.Box3().setFromObject(model);
-    model.scale.multiplyScalar(height / (box.max.y - box.min.y || height)); root.add(model); group.add(root);
+    model.updateMatrixWorld(true);
+    const headY = model.getObjectByName('Head')?.getWorldPosition(new THREE.Vector3()).y;
+    model.scale.multiplyScalar(height * .78 / (headY || height * .78)); root.add(model); group.add(root);
     let mesh;
     model.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; if (o.isSkinnedMesh) mesh ||= o; if (map) { o.material = o.material.clone(); o.material.map = map; } } });
     const bone = n => model.getObjectByName(n), bones = {};

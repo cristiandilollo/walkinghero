@@ -34,8 +34,8 @@ export function makeOutdoor(THREE, scene, snow) {
     many(new THREE.OctahedronGeometry(1), 0xff6f91, flowers.filter((_, i) => !(i % 2)));
   }
   // Sendero de tierra, matas, arbustos, hongos y sierras al fondo.
-  const trail = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 128), mat(snow ? 0xc9d8ea : 0xb98a55));
-  trail.rotation.x = -Math.PI / 2; trail.position.set(0, -.03, -48); trail.receiveShadow = true; group.add(trail);
+  const trail = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 160), mat(snow ? 0xc9d8ea : 0xb98a55));
+  trail.rotation.x = -Math.PI / 2; trail.position.set(0, -.03, -32); trail.receiveShadow = true; group.add(trail);
   const tufts = [], bushes = [], caps = [], stems = [], hills = [], edges = [];
   for (let z = 16; z > -112; z -= 16) {
     for (let i = 0; i < 26; i++) tufts.push([(i % 2 ? 1 : -1) * (4.8 + rnd(i + 60) * 5), .15, z - rnd(i + 90) * 16, .6 + rnd(i) * .7]);

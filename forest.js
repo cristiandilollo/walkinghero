@@ -33,7 +33,7 @@ export async function loadForestPack(THREE, worlds, logs) {
     layout.forEach(([name, count, x0, dx, h0, dh], n) => {
       const model = models[name], box = new THREE.Box3().setFromObject(model), tall = box.max.y - box.min.y || 1;
       const list = [];
-      for (let z = 16; z > -112; z -= 16) for (let i = 0; i < count; i++) {
+      for (let z = 32; z > -112; z -= 16) for (let i = 0; i < count; i++) {
         const s = i + n * 31; // mismo patrón en cada tramo
         dummy.position.set((i % 2 === n % 2 ? 1 : -1) * (x0 + rnd(s + 1) * dx), 0, z - rnd(s + 2) * 16);
         dummy.rotation.set(0, rnd(s + 3) * 6.3, 0); dummy.scale.setScalar((h0 + rnd(s + 4) * dh) / tall); dummy.updateMatrix();
