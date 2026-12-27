@@ -217,7 +217,7 @@ body.start-mode .scene-wrap::after{display:none!important}
 @media (orientation:portrait) and (max-width:700px){
  .splash-screen{
   background-image:url('./assets/a_high_detail_3d_cartoon_game_poster_scene_no_loa.png')!important;
-  background-size:100% 100%!important;
+  background-size:auto 100%!important;
   background-position:center center!important;
   background-color:#07101d!important;
  }
