@@ -17,22 +17,18 @@ const L=[
 ['zombie','march','sun','Plaza del Pueblo','Alcalde Zombi'],['zombie','patrol','rain','Calle Mojada','Zombi Mayor'],['robot','charge','sun','Mercado','Autómata Cargador'],['robot','zigzag','snow','Pueblo Nevado','Autómata de Nieve'],['bicho','march','rain','Taller','Gigante de Lata'],
 ['zombie','ambush','rain','Cementerio','Rey Zombi'],['bicho','patrol','snow','Tejados Blancos','Coloso de Cobre'],['robot','hop','sun','Feria','Autómata Saltarín'],['bicho','charge','rain','Puente Viejo','Máquina Furiosa'],['bicho','march','sun','La Última Plaza','Señor de la Corona']];
 
-export async function makeCampaign(THREE,scene){
+export async function makeCampaign(THREE,scene,makeSkeletonActor){
   const {GLTFLoader}=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js');
   const loader=new GLTFLoader(),models={};
-  await Promise.all(Object.keys(H).map(async n=>{models[n]=(await loader.loadAsync(new URL(`./assets/chars/${n}.glb`,document.baseURI).href)).scene;}));
+  // Solo se conserva el modelo infernal usado por la rutina procedural de demon().
+  // Los seis GLB rígidos de campaña dejan de descargarse: sus apariciones usan Skeletons.
+  models.infernal=(await loader.loadAsync(new URL('./assets/chars/infernal.glb',document.baseURI).href)).scene;
   const clock=()=>performance.now()/1000;
-  // Modelos sin esqueleto: se animan moviendo el cuerpo entero.
-  function actor(name,height,move){
-    const group=new THREE.Group(),root=new THREE.Group(),model=models[name].clone();
-    model.scale.setScalar(height);if(name==='robot')model.rotation.y=Math.PI/2;root.add(model);group.add(root);
-    let dead=0,hit=-9,mesh;model.traverse(o=>{if(o.isMesh){o.castShadow=true;mesh||=o;}});
-    mesh.onBeforeRender=()=>{const t=clock()+group.id,s=Math.sin(t*5);
-      root.position.y=Math.abs(s)*.07;root.rotation.z=s*.07;root.scale.y=1+Math.sin(t*10)*.025;
-      root.rotation.x=dead?-Math.min(1,(clock()-dead)*2.5)*1.45:clock()-hit<.25?-.35:Math.max(0,Math.sin(t*2))**6*.4;};
-    group.userData.move=move;
-    group.userData.react=w=>{if(w==='die')dead=clock();else if(w==='hit')hit=clock();else dead=0;};
-    return group;
+  // Actores de campaña: se instancian desde los Skeletons riggeados cargados por KayKit.
+  // height conserva la escala relativa de cada enemigo original.
+  function actor(name,height,move,variant=0){
+    if(typeof makeSkeletonActor!=='function')throw new Error('No se configuró el generador de Skeletons para la campaña.');
+    return makeSkeletonActor(name,height,move,variant);
   }
   // Demonio: se corta la malla en cuerpo, brazos y piernas para articularlo.
   function demon(height){

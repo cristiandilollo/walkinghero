@@ -1,4 +1,4 @@
-import {makeCampaign} from './world30.js?v=95';
+import {makeCampaign} from './world30.js?v=96';
 import {loadForestPack} from './forest.js?v=95';
 import {loadIceFoe} from './icefoe.js?v=95';
 import {makeOutdoor,forestObstacles} from './outdoor.js?v=95';
@@ -1712,7 +1712,7 @@ function applyTheme(){FOREST.forEach((v,i)=>{themes[i+5].name=v[4];bossNames[i+5
 function banner(text){const el=$('banner');el.textContent=text;el.hidden=false;clearTimeout(bannerTimer);bannerTimer=setTimeout(()=>el.hidden=true,3500);}
 function progress(m){run+=m;totalMeters+=m;sessionMeters+=m;localStorage.whMeters=totalMeters;if(!bossDead)run=Math.min(run,level===99?20*LEVEL_M:level*LEVEL_M-1);localStorage.whRun3=run;const l=Math.min(30,1+Math.floor(run/LEVEL_M));if(l!==level){level=l;applyTheme();levelCard(l-1);[523,659,784,1047].forEach((f,i)=>tone(f,f,.35,.2,'square',i*.13));}refresh();}
 function refresh(){$('toNext').textContent=level===99?'¡JEFE FINAL!':run>=level*LEVEL_M-1?'¡JEFE!':Math.floor(run%LEVEL_M)+' / '+LEVEL_M+' m';$('distance').textContent=fmt(sessionMeters);$('totalDistance').textContent=fmt(totalMeters);$('xp').textContent=xp;$('totalXp').textContent=xp+' XP';$('coins').textContent=coinCount;$('totalCoins').textContent=coinCount;$('level').textContent=level;if($('spellPower'))$('spellPower').textContent='x'+spellDamage.toFixed(2);}
-let joy={x:0,y:0},gpsActive=false,watchId=null,lastPos=null,prev=performance.now(),phase=0;
+let joy={x:0,y:0},gpsActive=false,watchId=null,lastPos=null,prev=performance.now(),phase=0,moveVelocityX=0,moveVelocityZ=0;
 let audioCtx=null,master=null,noise=null,muted=false,note=0;
 function unlockAudio(){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;if(!audioCtx){audioCtx=new AC();master=audioCtx.createGain();master.gain.value=muted?0:1;const comp=audioCtx.createDynamicsCompressor(),vol=audioCtx.createGain();vol.gain.value=2.2;master.connect(vol);vol.connect(comp);comp.connect(audioCtx.destination);noise=audioCtx.createBuffer(1,audioCtx.sampleRate*.2,audioCtx.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);setInterval(music,320);}if(audioCtx.state!=='running'){audioCtx.resume().catch(()=>{});const b=audioCtx.createBufferSource();b.buffer=audioCtx.createBuffer(1,1,22050);b.connect(audioCtx.destination);b.start();}}
 try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch{}
@@ -1765,10 +1765,17 @@ function dressForest(){const n=level-6,t=level-1;if(!makeForest[n]||!kit)return;
  foes.forEach((f,i)=>{f.userData.sway=0;f.children[t].add(i%3===2?(n?makeForest[n-1]():kit.enemy(i)):makeForest[n]());f.children[t].visible=true;});
  const big=makeForest[n]();big.scale.setScalar(1.75/FOREST[n][2]);big.userData.move='';boss.children[t].add(big);}
 let campaign=null;
+const createCampaignSkeleton=(name,height,move,variant=0)=>{
+ const skeleton=kit.enemy(variant);
+ skeleton.scale.setScalar(height/1.35);
+ skeleton.userData.move=move;
+ return skeleton;
+};
 function campaignLook(){if(!campaign||!kit)return;const c=campaign.level(level),t=enemyType(),forest=level>10&&level<=20,village=level>20;
  foes.forEach((f,i)=>{f.userData.sway=0;f.userData.hp=enemyHP(t);f.children[t].clear();
-  f.children[t].add(level<=10||i%3===0?kit.enemy(i+level):campaign.actor(i%3===1?c.main:c.prev,campaign.H[i%3===1?c.main:c.prev],c.move));f.children[t].visible=true;});
- const big=level<=10?kit.demon():campaign.actor(c.main,level===30?2.3:1.85,'');boss.children[t].clear();boss.children[t].add(big);boss.children[t].visible=true;
+  const enemyName=i%3===1?c.main:c.prev;
+  f.children[t].add(level<=10?kit.enemy(i+level):campaign.actor(enemyName,campaign.H[enemyName],c.move,i+level));f.children[t].visible=true;});
+ const big=level<=10?kit.demon():campaign.actor(c.main,level===30?2.3:1.85,'',level+1000);boss.children[t].clear();boss.children[t].add(big);boss.children[t].visible=true;
  [...worldDress.flatMap(w=>w.variants),...themedDistricts,...forestTrees,...forestRocks,...forestFlowers,...distantHills,...props,tufts,orb,sky,path,...edgeMeshes].forEach(o=>o.visible=false);
  const snow=c.weather==='snow',fire=c.weather==='ember',rain=c.weather==='rain';
  marketDistrict.visible=level<=10;if(cryptDistrict)cryptDistrict.visible=false;
@@ -1857,16 +1864,38 @@ for(const k of [0,1])$('hero'+k).onclick=()=>{pickHero(k,true);markHero();draw()
 $('swapHero').onclick=()=>{pickHero(Number(localStorage.whHero||0)?0:1);markHero();draw();};markHero();
 $('finalReplay').onclick=()=>{localStorage.whRun3=0;localStorage.whLives=5;localStorage.whPotion=0;localStorage.whCampaignStartedAt=Date.now();localStorage.whCampaignCoinsStart=coinCount;location.reload();};
 updateSpellAppearance();applyTheme();refresh();
-function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-prev)/1000,.05);prev=now;if(bossDying)dt*=.72;else if(bossIntroTimer>0)dt*=.9; if(paused){if(archmageMixer){setArchmageMotion('idle');archmageMixer.update(dt);}if(fireMageMixer){setFireMageMotion('idle');fireMageMixer.update(dt);}if(!$('start').hidden){heroes.forEach((h,i)=>{h.g.rotation.z=Math.sin(now*.00115+i*1.7)*.012;h.cape.rotation.x=.035+Math.sin(now*.0013+i)*.018;});hero.rotation.y=Math.sin(now*.0009)*.7;camera.position.set(0,1.8,hero.position.z+5.3);camera.fov=camera.aspect<.7?62:51;camera.updateProjectionMatrix();camera.lookAt(0,.75,hero.position.z);portal.visible=true;portal.position.set(0,.12,hero.position.z-3.4);portal.scale.setScalar(.72+.025*Math.sin(now*.0012));portal.rotation.y=Math.sin(now*.00045)*.1;for(const [i,r] of (portal.userData.runes||[]).entries()){r.material.opacity=.38+.16*Math.sin(now*.001+i);r.rotation.z+=dt*(i?-.18:.13);}for(const [i,n] of (portal.userData.energyNodes||[]).entries()){n.material.opacity=.55+.25*Math.sin(now*.002+i);n.rotation.y+=dt*(.5+i*.025);}}draw();return;}const k=(a,b)=>keys[a]||keys[b]?1:0;let ix=joy.x+k('ArrowRight','KeyD')-k('ArrowLeft','KeyA'),iy=joy.y+k('ArrowDown','KeyS')-k('ArrowUp','KeyW');const len=Math.hypot(ix,iy);if(len>1){ix/=len;iy/=len;}const moving=!bossOn||len>.12;if(archmageMixer&&Number(localStorage.whHero||0)===0){setArchmageMotion(!moving?'idle':(iy<-.55?'run':'walk'));archmageMixer.update(dt);}if(fireMageMixer){setFireMageMotion(Number(localStorage.whHero||0)===1?(moving?(iy<-.55?'run':'walk'):'idle'):'idle');fireMageMixer.update(dt);}
+function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-prev)/1000,.05);prev=now;if(bossDying)dt*=.72;else if(bossIntroTimer>0)dt*=.9; if(paused){moveVelocityX=0;moveVelocityZ=0;if(archmageMixer){setArchmageMotion('idle');archmageMixer.update(dt);}if(fireMageMixer){setFireMageMotion('idle');fireMageMixer.update(dt);}if(!$('start').hidden){heroes.forEach((h,i)=>{h.g.rotation.z=Math.sin(now*.00115+i*1.7)*.012;h.cape.rotation.x=.035+Math.sin(now*.0013+i)*.018;});hero.rotation.y=Math.sin(now*.0009)*.7;camera.position.set(0,1.8,hero.position.z+5.3);camera.fov=camera.aspect<.7?62:51;camera.updateProjectionMatrix();camera.lookAt(0,.75,hero.position.z);portal.visible=true;portal.position.set(0,.12,hero.position.z-3.4);portal.scale.setScalar(.72+.025*Math.sin(now*.0012));portal.rotation.y=Math.sin(now*.00045)*.1;for(const [i,r] of (portal.userData.runes||[]).entries()){r.material.opacity=.38+.16*Math.sin(now*.001+i);r.rotation.z+=dt*(i?-.18:.13);}for(const [i,n] of (portal.userData.energyNodes||[]).entries()){n.material.opacity=.55+.25*Math.sin(now*.002+i);n.rotation.y+=dt*(.5+i*.025);}}draw();return;}const k=(a,b)=>keys[a]||keys[b]?1:0;
+ let ix=joy.x+k('ArrowRight','KeyD')-k('ArrowLeft','KeyA'),iy=joy.y+k('ArrowDown','KeyS')-k('ArrowUp','KeyW');
+ const len=Math.hypot(ix,iy);if(len>1){ix/=len;iy/=len;}
+ const hasInput=len>.12;if(!hasInput){ix=0;iy=0;}
  if(jumpY>0){vy-=16*dt;jumpY+=vy*dt;if(jumpY<=0){jumpY=0;vy=0;thud(350,.5);}}
-// Trota solo. Joystick abajo: se da vuelta (se le ve la cara) y vuelve.
- const trip=now-lastBump<700,back=iy>.35;
- if(!gpsMode){const v=bossOn?-3.2*iy:(back?-3.2*iy:theme.speed-Math.min(0,iy)*1.8)*(trip?.35:1);
-  const lateralLimit=level===99?5.75:level<=30?4.35:2.6;hero.position.x=THREE.MathUtils.clamp(hero.position.x+ix*dt*(level===99?4.1:level<=30?3.65:3.2),-lateralLimit,lateralLimit);hero.position.z-=v*dt;
-  if(bossOn)hero.position.z=level===99?THREE.MathUtils.clamp(hero.position.z,arenaZ-6,arenaZ+3):THREE.MathUtils.clamp(hero.position.z,arenaZ-1.5,arenaZ+2);
-  hero.rotation.y=back&&!bossOn?ix*.45:Math.PI-ix*.45;
+// El protagonista permanece en reposo sin controles y corre en cualquier dirección.
+ const trip=now-lastBump<700;
+ const sideSpeed=level===99?4.1:level<=30?3.65:3.2;
+ const forwardSpeed=bossOn?3.2:theme.speed+1.8;
+ const backwardSpeed=3.2;
+ const targetVX=hasInput&&!gpsMode?ix*sideSpeed:0;
+ const targetVZ=hasInput&&!gpsMode?iy*(iy<0?forwardSpeed:backwardSpeed)*(trip?.35:1):0;
+ moveVelocityX=THREE.MathUtils.damp(moveVelocityX,targetVX,16,dt);
+ moveVelocityZ=THREE.MathUtils.damp(moveVelocityZ,targetVZ,16,dt);
+ const moving=Math.hypot(moveVelocityX,moveVelocityZ)>.18;
+ if(!gpsMode){
+  const lateralLimit=level===99?5.75:level<=30?4.35:2.6;
+  hero.position.x=THREE.MathUtils.clamp(hero.position.x+moveVelocityX*dt,-lateralLimit,lateralLimit);
+  if(bossOn)hero.position.z=THREE.MathUtils.clamp(hero.position.z+moveVelocityZ*dt,level===99?arenaZ-6:arenaZ-1.5,level===99?arenaZ+3:arenaZ+2);
+  else hero.position.z+=moveVelocityZ*dt;
+  if(moving){
+   const targetRotation=Math.atan2(moveVelocityX,moveVelocityZ);
+   const rotationDelta=THREE.MathUtils.euclideanModulo(targetRotation-hero.rotation.y+Math.PI,Math.PI*2)-Math.PI;
+   hero.rotation.y+=rotationDelta*(1-Math.exp(-dt*12));
+  }
   if(!bossOn&&!trip&&jumpY<.4&&logs.some(l=>Math.abs(hero.position.x-l.position.x)<l.userData.w&&Math.abs(hero.position.z-l.position.z)<.3)){lastBump=now;thud(180,.9);$('status').textContent='¡Tropezaste! Saltá los obstáculos';}
-  if(hero.position.z<farZ)progress(farZ-hero.position.z);}
+  if(hero.position.z<farZ)progress(farZ-hero.position.z);
+ }
+ const motion=jumpY>0?'jump':moving?'run':'idle';
+ const selectedHero=Number(localStorage.whHero)===1?1:0;
+ if(archmageMixer){setArchmageMotion(selectedHero===0?motion:'idle');archmageMixer.update(dt);}
+ if(fireMageMixer){setFireMageMotion(selectedHero===1?motion:'idle');fireMageMixer.update(dt);}
  farZ=Math.min(farZ,hero.position.z);
  flies.position.z=hero.position.z;flies.children.forEach((f,i)=>f.position.y=f.userData.y+Math.sin(now*.002+i)*.25);
  const mp=moteGeo.attributes.position.array;for(let i=0;i<moteCount;i++){const j=i*3;mp[j+1]+=(Math.sin(now*.0008+i)*.12)*dt;mp[j+2]+=moteSpeeds[i]*dt;if(mp[j+2]>hero.position.z+9){mp[j]=(Math.random()-.5)*13;mp[j+1]=Math.random()*5.5+.2;mp[j+2]=hero.position.z-34-Math.random()*8;}}moteGeo.attributes.position.needsUpdate=true;motes.position.z=hero.position.z;
@@ -1876,7 +1905,7 @@ function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-prev)/
  locks.forEach((l,i)=>{l.rotation.x=(moving?.3:.04)+Math.sin(phase*(moving?1:.6)+i)*.1;l.rotation.z=l.userData.x*.35;});
  cape.rotation.x=(moving?.35:.08)+Math.sin(phase*.9)*.09;
  const activeHero=heroes[Number(localStorage.whHero)===1?1:0];if(activeHero?.g)activeHero.g.rotation.z=Math.sin(phase*.5)*.018;
- const motion=jumpY>0?'jump':moving?'run':'idle';setArchmageMotion(motion);setFireMageMotion(motion);archmageMixer?.update(dt);fireMageMixer?.update(dt);
+
  hero.position.y=jumpY>0?jumpY:moving?Math.abs(Math.sin(phase))*.08:0;shadow.position.y=(.012-hero.position.y);
  if(jumpY>0){arms.forEach(o=>o.obj.rotation.x=-2.3);legs.forEach((o,i)=>o.obj.rotation.x=i?.5:-.7);}
  const step=Math.floor(phase/Math.PI);lastStep=step;
@@ -1912,7 +1941,7 @@ requestAnimationFrame(animate);
  const loadText=$('loadText');if(loadText)loadText.textContent='Cargando protagonista 3D…';
  await loadMarketEnemies();
  await useKayKit();
- try{campaign=await makeCampaign(THREE,scene);applyTheme();}catch(error){console.warn('Sin campaña de 30 niveles',error);$('status').textContent='No cargaron los personajes nuevos: '+error.message;}
+ try{campaign=await makeCampaign(THREE,scene,createCampaignSkeleton);applyTheme();}catch(error){console.warn('Sin campaña de 30 niveles',error);$('status').textContent='No cargaron los personajes nuevos: '+error.message;}
  try{await loadForest();applyTheme();}catch(error){console.warn('Sin monstruos del bosque',error);}
  try{await loadObstacles(THREE,logs);applyTheme();}catch(error){console.warn('Sin obstáculos nuevos',error);}
  try{cryptDistrict=new THREE.Group();cryptDistrict.visible=false;scene.add(cryptDistrict);cryptTick=await loadDungeon(THREE,cryptDistrict,glow,true);dungeonTick=await loadDungeon(THREE,marketDistrict,glow);applyTheme();}catch(error){console.warn('No se pudo cargar la mazmorra.',error);$('status').textContent='Escenario no cargado: '+error.message;}
