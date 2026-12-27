@@ -1,10 +1,10 @@
-import {loadForestPack} from './forest.js?v=64';
-import {loadIceFoe} from './icefoe.js?v=64';
-import {makeOutdoor,forestObstacles} from './outdoor.js?v=64';
-import {loadDungeon,loadObstacles} from './dungeon.js?v=64';
+import {loadForestPack} from './forest.js?v=66';
+import {loadIceFoe} from './icefoe.js?v=66';
+import {makeOutdoor,forestObstacles} from './outdoor.js?v=66';
+import {loadDungeon,loadObstacles} from './dungeon.js?v=66';
 let kit=null,ally=null,outdoors={},dungeonTick=null,cryptTick=null,cryptDistrict=null;
-import {loadKayKit} from './kaykit.js?v=64';
-import {createGraphics,gradeShader} from './graphics.js?v=64';
+import {loadKayKit} from './kaykit.js?v=66';
+import {createGraphics,gradeShader} from './graphics.js?v=66';
 // WalkHero 3D v1.22 — diagnóstico y carga robusta del protagonista GLB.
 // Carga resiliente de Three.js: si un CDN no responde, prueba proveedores alternativos.
 async function loadThree(){
@@ -1289,19 +1289,42 @@ async function useKayKit(){
   kit=await loadKayKit(THREE);
   
   const snowy=makeOutdoor(THREE,scene,true),meadow=makeOutdoor(THREE,scene,false);outdoors={3:snowy,4:snowy};for(let l=6;l<=15;l++)outdoors[l]=[9,10,13].includes(l)?snowy:meadow;forestObstacles(THREE,logs);try{await loadForestPack(THREE,[snowy,meadow],logs);}catch(error){console.warn('Sin pack de bosque',error);}
-  [['skeleton','skeleton','dwarf'],['skeleton','dwarf','skeleton'],['skeleton','dwarf','bandit'],['skeleton','skeleton','bandit']].forEach((kinds,n)=>{const t=n+2;build(t);
-   foes.forEach((f,i)=>{const kind=kinds[i%kinds.length];f.children[t].clear();f.children[t].add(kind==='skeleton'?kit.enemy(i+n):kit.foe(kind,kind==='dwarf'?1.5:1.35));});
-   const big=n===0?kit.foe('dwarf',1.9):n===1?kit.boss():kit.enemy(1);
-   if(n===1)big.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.color.set(0x8fd0ff);}});
-   if(n>=2)big.scale.setScalar(1.35);big.userData.move='';boss.children[t].clear();boss.children[t].add(big);});
-  try{const makeIce=await loadIceFoe(THREE);for(const t of [2,3])foes.forEach((f,i)=>{if(i%3===0){f.children[t].clear();f.children[t].add(makeIce());}});}catch(error){console.warn('Sin demonio de hielo',error);}
-  try{const makeThrower=await loadIceFoe(THREE,'monsters/Puglin','Puglin_hielo',1.15,'icethrow');for(const t of [2,3])foes.forEach((f,i)=>{if(i%3===1){f.children[t].clear();f.children[t].add(makeThrower());}});}catch(error){console.warn('Sin lanzador de hielo',error);}
+  // Reparto de enemigos para los 21 niveles: siempre hay al menos un esqueleto.
+  // Los demás puestos alternan aventureros KayKit para dar variedad visual.
+  const adventurerKinds=['barbarian','knight','rogue','hooded','mage','ranger'];
+  for(let t=0;t<=20;t++){
+   build(t);
+   const skeletonSlot=t%foes.length;
+   foes.forEach((foe,i)=>{
+    const slot=foe.children[t];if(!slot)return;
+    if(t===0&&i!==skeletonSlot)return; // conservar las criaturas propias del Mercado.
+    slot.clear();
+    if(i===skeletonSlot)slot.add(kit.enemy((t+i)%3));
+    else slot.add(kit.foe(adventurerKinds[(t*2+i)%adventurerKinds.length],1.35));
+    foe.userData.enemyKind=i===skeletonSlot?'skeleton':'adventurer';
+    foe.userData.customGLB=true;
+   });
+  }
+  // El demonio de hielo y el lanzador se mantienen como variantes, sin reemplazar
+  // al esqueleto obligatorio de cada nivel.
+  try{
+   const makeIce=await loadIceFoe(THREE);
+   for(const t of [2,3])foes.forEach((f,i)=>{
+    if(i%3===0&&i!==t%foes.length){f.children[t].clear();f.children[t].add(makeIce());}
+   });
+  }catch(error){console.warn('Sin demonio de hielo',error);}
+  try{
+   const makeThrower=await loadIceFoe(THREE,'monsters/Puglin','Puglin_hielo',1.15,'icethrow');
+   for(const t of [2,3])foes.forEach((f,i)=>{
+    if(i%3===1&&i!==t%foes.length){f.children[t].clear();f.children[t].add(makeThrower());}
+   });
+  }catch(error){console.warn('Sin lanzador de hielo',error);}
   archmageVisual=kit.mage.group;archmageMixer=kit.mage.mixer;archmageActions=kit.mage.actions;archmageActionName='idle';
   fireMageVisual=kit.ranger.group;fireMageMixer=kit.ranger.mixer;fireMageActions=kit.ranger.actions;fireMageActionName='idle';
   hero.add(archmageVisual,fireMageVisual);archmageLoaded=fireMageLoaded=true;
-  foes.forEach((foe,i)=>{const slot=foe.children[0];slot.clear();slot.add(kit.enemy(i));foe.userData.enemyKind='skeleton';foe.userData.customGLB=true;});
+  // Los jefes de los dos primeros niveles conservan sus modelos originales.
   build(0);boss.children[0].clear();boss.children[0].add(kit.boss());
-  build(1);foes.forEach((foe,i)=>{const slot=foe.children[1];slot.clear();slot.add(kit.enemy(i+1));});boss.children[1].clear();boss.children[1].add(kit.boss2());
+  build(1);boss.children[1].clear();boss.children[1].add(kit.boss2());
  }catch(error){console.warn('No se pudieron cargar los personajes KayKit.',error);$('status').textContent='Personajes no cargados: '+error.message;}
 }
 async function loadArchmageModel(){
