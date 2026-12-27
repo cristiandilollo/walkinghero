@@ -212,3 +212,18 @@ body.start-mode .scene-wrap::after{display:none!important}
 @keyframes progressShine{to{transform:translateX(180%)}}
 .splash-progress-text{position:absolute;z-index:1001;left:50%;top:86.5%;transform:translateX(-50%);width:80%;text-align:center;color:#fff;font:900 clamp(11px,1.5vw,18px) Nunito,system-ui,sans-serif;text-shadow:0 2px 5px #000,0 0 12px #000;letter-spacing:.3px}
 @media(max-aspect-ratio:4/5){.splash-progress-track{left:23%;width:54%;top:89.45%;height:2.6%}.splash-progress-text{top:86.3%;font-size:clamp(10px,3vw,15px)}}
+
+/* v80 — portada vertical aprobada; solo afecta la pantalla de precarga */
+@media (orientation:portrait) and (max-width:700px){
+ .splash-screen{
+  background-image:url('./assets/a_high_detail_3d_cartoon_game_poster_scene_no_loa.png')!important;
+  background-size:100% 100%!important;
+  background-position:center center!important;
+  background-color:#07101d!important;
+ }
+ .splash-progress-text{top:auto!important;bottom:10.5%!important;font-size:clamp(12px,3.2vw,16px)!important}
+ .splash-progress-track{top:auto!important;bottom:6.2%!important;left:13%!important;width:74%!important;height:2.2%!important}
+}
+@media (orientation:landscape) and (max-width:950px){
+ .splash-screen{background-image:url('./assets/walkhero-cover-original.webp')!important;background-size:cover!important;background-position:center center!important}
+}
