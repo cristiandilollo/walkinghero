@@ -13,16 +13,17 @@ export async function loadDungeon(THREE, district, makeGlow, crypt = false) {
     dummy.position.set(x, y, z); dummy.rotation.set(0, ry, 0); dummy.scale.set(sx, sx, sz);
     dummy.updateMatrix(); places[name].push(dummy.matrix.clone());
   };
-  for (let z = 32; z > -96; z -= 16) {
+  // Decoración lateral: se mantienen aproximadamente 30% de cajas y barriles.
+  for (let row = 0, z = 32; z > -96; z -= 16, row++) {
     for (const side of [-1, 1]) {
       const inward = -side * Math.PI / 2;
       for (let k = 0; k < 4; k++) put(crypt && k % 2 ? 'wall_broken' : k === 2 ? 'wallDecorationA' : 'wall', side * 7, 0, z - k * 4, inward);
       put('pillar', side * 6.3, 0, z + 2, 0, 1.1);
       put('torchWall', side * 6.2, 2.2, z - 2, inward);
       if (!crypt) put('banner', side * 6.1, 3.7, z - 10, inward);
-      put('barrel', side * 5.6, .45, z - 4.5, 0, 1.1);
-      put('barrel', side * 5.7, .45, z - 5.6, 1, 1);
-      put('crate', side * 5.6, .55, z - 13, side * .4);
+      if ([0, 3, 6].includes(row)) put('barrel', side * 5.6, .45, z - 4.5, 0, 1.1);
+      if ([1, 4].includes(row)) put('barrel', side * 5.7, .45, z - 5.6, 1, 1);
+      if ([2, 5].includes(row)) put('crate', side * 5.6, .55, z - 13, side * .4);
       const flame = makeGlow(fire, 1.6, district);
       flame.position.set(side * 5.65, 3.2, z - 2); flames.push(flame);
     }
@@ -55,7 +56,7 @@ export async function loadDungeon(THREE, district, makeGlow, crypt = false) {
 export async function loadObstacles(THREE, logs) {
   const {GLTFLoader} = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js');
   const loader = new GLTFLoader();
-  const [crate, barrel, spikes] = await Promise.all(['crate', 'barrel', 'tileSpikes'].map(n =>
+  const [crate, barrel, brokenPillar] = await Promise.all(['crate', 'barrel', 'pillar_broken'].map(n =>
     loader.loadAsync(new URL(`./assets/dungeon/${n}.gltf.glb`, document.baseURI).href).then(g => g.scene)));
   const ringGeo = new THREE.RingGeometry(.82, 1, 32);
   const ringMat = new THREE.MeshBasicMaterial({color: 0xffb020, transparent: true, opacity: .7, depthWrite: false});
@@ -72,10 +73,14 @@ export async function loadObstacles(THREE, logs) {
       parts = [-.56, .56].map(x => { const c = crate.clone(); c.position.x = x; return c; }); width = 1.6;
     } else if (i % 3 === 1) {
       const b = barrel.clone(); b.rotation.z = Math.PI / 2; parts = [b]; width = 1.4;
-    } else { parts = [spikes.clone()]; width = 1.5; }
+    } else {
+      const fallenPillar = brokenPillar.clone();
+      fallenPillar.rotation.z = Math.PI / 2;
+      parts = [fallenPillar]; width = 1.5;
+    }
     const kit = new THREE.Group(), ring = new THREE.Mesh(ringGeo, ringMat);
     ring.rotation.x = -Math.PI / 2; ring.position.y = .06; ring.scale.set(width * .68, width * .45, 1);
     kit.add(fit(parts, width), ring); log.add(kit);
-    log.userData.kit = kit; log.userData.kitW = width / 2 + .12; log.userData.kitD = [.62,.58,.62][i%3]; log.userData.kitClearance = [1.18,.92,1.34][i%3];
+    log.userData.kit = kit; log.userData.kitW = width / 2 + .12; log.userData.kitD = [.62,.58,.62][i%3]; log.userData.kitClearance = [1.18,.92,.95][i%3];
   });
 }
