@@ -77,9 +77,8 @@ export async function loadKayKit(THREE) {
       c.tick(); react(c);
       c.group.traverse(o => {
         if (!o.isMesh || !o.material) return;
-        const mats = Array.isArray(o.material) ? o.material : [o.material];
-        o.material = Array.isArray(o.material) ? mats : mats[0];
-        for (const m of mats) { m = m.clone(); m.color?.set(tint); m.roughness = .72; }
+        const recolor = m => { const clone = m.clone(); clone.color?.set(tint); clone.roughness = .72; return clone; };
+        o.material = Array.isArray(o.material) ? o.material.map(recolor) : recolor(o.material);
       });
       c.group.userData.move = 'patrol';
       c.group.userData.playAnimation = name => {
