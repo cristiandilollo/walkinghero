@@ -204,3 +204,11 @@ body.start-mode .scene-wrap::after{display:none!important}
 .splash-vignette{display:none!important}
 .splash-screen.splash-exit{animation:splashOut .52s ease forwards}
 @media(max-aspect-ratio:4/5){.splash-screen{background-size:auto 100%!important;background-position:center center!important}}
+
+/* v79 — progreso real por etapas de carga sobre la barra de la portada */
+.splash-progress-track{position:absolute;z-index:1001;left:33.35%;top:89.45%;width:33.35%;height:3.15%;overflow:hidden;border-radius:999px;background:linear-gradient(180deg,#111b30,#071426);border:2px solid #b78b4e;box-shadow:0 0 8px #000b,inset 0 1px 4px #000}
+.splash-progress-fill{height:100%;width:0%;border-radius:999px;background:linear-gradient(180deg,#9af4ff 0%,#35bdf5 45%,#0874d6 100%);box-shadow:0 0 12px #39c9ff;transition:width .55s cubic-bezier(.22,.8,.25,1);position:relative}
+.splash-progress-fill::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 20%,#ffffff99 48%,transparent 70%);transform:translateX(-100%);animation:progressShine 1.6s linear infinite}
+@keyframes progressShine{to{transform:translateX(180%)}}
+.splash-progress-text{position:absolute;z-index:1001;left:50%;top:86.5%;transform:translateX(-50%);width:80%;text-align:center;color:#fff;font:900 clamp(11px,1.5vw,18px) Nunito,system-ui,sans-serif;text-shadow:0 2px 5px #000,0 0 12px #000;letter-spacing:.3px}
+@media(max-aspect-ratio:4/5){.splash-progress-track{left:23%;width:54%;top:89.45%;height:2.6%}.splash-progress-text{top:86.3%;font-size:clamp(10px,3vw,15px)}}
