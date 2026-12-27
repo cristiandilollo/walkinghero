@@ -101,10 +101,13 @@ export async function loadKayKit(THREE) {
     boss: () => { const b = make(barbarian, 2.3, {idle: 'Idle_B', hit: 'Hit_B', die: 'Death_B'}); b.tick(); react(b); return b.group; },
     boss2: () => { const b = make(knight, 2.5, {idle: 'Idle_B', hit: 'Hit_B', die: 'Death_B'}); b.tick(); react(b); return b.group; },
     enemy: i => {
-      const e = make(skeletons[i % skeletons.length], 1.35, {idle: i % 2 ? 'Walking_A' : 'Walking_C', hit: 'Hit_A', die: 'Death_A', attack: chop});
+      const rogue = i % skeletons.length === 2; // Skeleton_Rogue
+      const e = make(skeletons[i % skeletons.length], 1.35, {idle: i % 2 ? 'Walking_A' : 'Walking_C', hit: 'Hit_A', die: 'Death_A', attack: rogue ? 'Throw' : chop});
       e.tick();
       react(e);
       e.group.userData.move = 'march';
+      e.group.userData.canThrowBones = rogue;
+      if(rogue)e.group.userData.throw=e.group.userData.attack;
       return e.group;
     }
   };

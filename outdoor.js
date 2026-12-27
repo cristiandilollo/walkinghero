@@ -103,6 +103,6 @@ export function forestObstacles(THREE, logs) {
     }
     const width = [1.9, 1.6, 1.25][kind], r = add(ring, ringMat, 0, .07, 0, width * .65, width * .45, 1);
     r.rotation.x = -Math.PI / 2; r.castShadow = false;
-    kit.visible = false; log.add(kit); log.userData.forest = kit; log.userData.forestW = width / 2 + .1;
+    kit.visible = false; log.add(kit); log.userData.forest = kit; log.userData.forestW = width / 2 + .1; log.userData.forestD = [.58,.62,.56][kind]; log.userData.forestClearance = [.98,.9,.84][kind];
   });
 }

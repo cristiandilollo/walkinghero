@@ -76,6 +76,6 @@ export async function loadObstacles(THREE, logs) {
     const kit = new THREE.Group(), ring = new THREE.Mesh(ringGeo, ringMat);
     ring.rotation.x = -Math.PI / 2; ring.position.y = .06; ring.scale.set(width * .68, width * .45, 1);
     kit.add(fit(parts, width), ring); log.add(kit);
-    log.userData.kit = kit; log.userData.kitW = width / 2 + .12;
+    log.userData.kit = kit; log.userData.kitW = width / 2 + .12; log.userData.kitD = [.62,.58,.62][i%3]; log.userData.kitClearance = [1.18,.92,1.34][i%3];
   });
 }
