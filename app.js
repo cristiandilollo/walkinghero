@@ -3,7 +3,7 @@ import {loadKitWorld} from './kitworld.js?v=71';
 import {makeOutdoor,forestObstacles} from './outdoor.js?v=69';
 import {loadDungeon,loadObstacles} from './dungeon.js?v=69';
 let kit=null,ally=null,outdoors={},dungeonTick=null,cryptTick=null,cryptDistrict=null,kitWorld=null;
-import {loadKayKit} from './kaykit.js?v=69';
+import {loadKayKit} from './kaykit.js?v=72';
 import {createGraphics,gradeShader} from './graphics.js?v=69';
 // WalkHero 3D v1.22 — diagnóstico y carga robusta del protagonista GLB.
 // Carga resiliente de Three.js: si un CDN no responde, prueba proveedores alternativos.
@@ -1295,13 +1295,13 @@ async function useKayKit(){
   const mannequinFallback=[0x8bb6d2,0x8876b6,0x8ec7dc,0xc56a48,0x72a77d,0xb6a06c,0x6c9fa0];
   function setEnemyRoster(t){
    build(t);
-   const skeletonSlot=t%foes.length;
+   const skeletonSlots=new Set([t%foes.length,(t+1)%foes.length]);
    const worldTint=themes[t]?.b??mannequinFallback[t%mannequinFallback.length];
    foes.forEach((foe,i)=>{
     const slot=foe.children[t];if(!slot)return;
     slot.clear();
     let kind='adventurer',model;
-    if(i===skeletonSlot){kind='skeleton';model=kit.enemy((t+i)%3);}
+    if(skeletonSlots.has(i)){kind='skeleton';model=kit.enemy((t+i)%3);}
     else if((i+t)%3===0 || (i+t)%5===0){kind='mannequin';model=kit.foe('mannequin',1.35,worldTint);}
     else model=kit.foe(adventurerKinds[(t*3+i)%adventurerKinds.length],1.35);
     slot.add(model);
