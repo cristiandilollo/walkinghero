@@ -4,6 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101827">
+  <script>
+  // Reintenta las descargas cortadas y, si no hay caso, dice qué archivo falló.
+  (()=>{const real=window.fetch.bind(window);window.fetch=async(input,init)=>{
+    const url=typeof input==='string'?input:input.url||String(input);
+    for(let i=0;;i++){
+      try{const r=await real(typeof input==='string'?input:input.clone(),init);
+        if(r.ok||r.type==='opaque'||i>=2){if(!r.ok&&r.type!=='opaque')report(url,'código '+r.status);return r;}}
+      catch(e){if(i>=2){report(url,e.message);throw e;}}
+      await new Promise(done=>setTimeout(done,700*(i+1)));}};
+   function report(url,why){let box=document.getElementById('failBox');
+    if(!box){box=document.createElement('button');box.id='failBox';box.style.cssText='position:fixed;left:10px;right:10px;top:10px;z-index:999;padding:12px;border-radius:10px;background:#8b1e1e;color:#fff;border:0;font:13px system-ui';box.onclick=()=>location.reload();(document.body||document.documentElement).append(box);}
+    box.textContent='No se pudo descargar: '+url.split('/').slice(-2).join('/').split('?')[0]+' ('+why+'). Tocá para reintentar.';}})();
+  </script>
   <title>WalkHero 3D</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

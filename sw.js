@@ -1,13 +1,12 @@
-const CACHE='walkhero-v92';
-const CORE=['./','./assets/portada.webp','./world30.js?v=92','./assets/chars/zombie.glb','./assets/chars/robot.glb','./assets/chars/bicho.glb','./assets/chars/duende.glb','./assets/chars/hongo.glb','./assets/chars/infernal.glb','./assets/chars/caballero.glb','./assets/chars/extra.glb','./assets/monsters/Puglin_hielo.jpg','./forest.js?v=92','./assets/forest/Tree_1_A_Color1.gltf','./assets/forest/Tree_1_A_Color1.bin','./assets/forest/forest_texture.png','./assets/forest/Tree_2_A_Color1.gltf','./assets/forest/Tree_2_A_Color1.bin','./assets/forest/Tree_3_A_Color1.gltf','./assets/forest/Tree_3_A_Color1.bin','./assets/forest/Tree_4_A_Color1.gltf','./assets/forest/Tree_4_A_Color1.bin','./assets/forest/Tree_Bare_1_A_Color1.gltf','./assets/forest/Tree_Bare_1_A_Color1.bin','./assets/forest/Bush_1_A_Color1.gltf','./assets/forest/Bush_1_A_Color1.bin','./assets/forest/Bush_2_A_Color1.gltf','./assets/forest/Bush_2_A_Color1.bin','./assets/forest/Grass_1_A_Color1.gltf','./assets/forest/Grass_1_A_Color1.bin','./assets/forest/Grass_2_A_Color1.gltf','./assets/forest/Grass_2_A_Color1.bin','./assets/forest/Rock_1_A_Color1.gltf','./assets/forest/Rock_1_A_Color1.bin','./assets/forest/Rock_2_A_Color1.gltf','./assets/forest/Rock_2_A_Color1.bin','./assets/forest/Rock_3_A_Color1.gltf','./assets/forest/Rock_3_A_Color1.bin','./assets/monsters/Imp.glb','./assets/monsters/Puglin.glb','./assets/monsters/Imp_1.jpg','./assets/monsters/Imp_2.jpg','./assets/monsters/Imp_3.jpg','./assets/monsters/Puglin_1.jpg','./assets/monsters/Puglin_2.jpg','./assets/monsters/Puglin_3.jpg','./icefoe.js?v=92','./assets/heroes/DemonioHielo.glb','./assets/heroes/Rogue_Hooded.glb','./outdoor.js?v=92','./assets/heroes/Rogue.glb','./assets/dungeon/wall_broken.gltf.glb','./assets/dungeon/pillar_broken.gltf.glb','./assets/dungeon/barrelDark.gltf.glb','./assets/dungeon/crateDark.gltf.glb','./assets/heroes/Knight.glb','./assets/dungeon/tileSpikes.gltf.glb','./assets/heroes/Skeleton_Minion.glb','./assets/heroes/Skeleton_Warrior.glb','./assets/heroes/Skeleton_Rogue.glb','./index.html','./styles.css?v=92','./app.js?v=92','./graphics.js?v=92','./dungeon.js?v=92','./kaykit.js?v=92','./manifest.webmanifest','./assets/dungeon/wall.gltf.glb','./assets/dungeon/wallDecorationA.gltf.glb','./assets/dungeon/pillar.gltf.glb','./assets/dungeon/torchWall.gltf.glb','./assets/dungeon/banner.gltf.glb','./assets/dungeon/barrel.gltf.glb','./assets/dungeon/crate.gltf.glb','./assets/dungeon/floorDecoration_tilesLarge.gltf.glb','./assets/heroes/Mage.glb','./assets/heroes/Ranger.glb','./assets/heroes/Barbarian.glb','./assets/heroes/Rig_Medium_General.glb','./assets/heroes/Rig_Medium_MovementBasic.glb'];
-self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting())));
+const CACHE='walkhero-v93';
+// Solo la portada se guarda de entrada; el resto se guarda a medida que se usa.
+const CORE=['./','./index.html','./assets/portada.webp'];
+self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>Promise.allSettled(CORE.map(u=>c.add(u)))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==CACHE).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{
- const u=new URL(e.request.url);
- if(e.request.method==='GET'&&u.origin===location.origin){
-  e.respondWith(fetch(e.request,{cache:'no-cache'}).then(r=>{
-   if(r.ok){const copy=r.clone();caches.open(CACHE).then(c=>c.put(e.request,copy));}
-   return r;
-  }).catch(()=>caches.match(e.request,{ignoreSearch:true})));
- }
+ if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return;
+ e.respondWith(fetch(e.request,{cache:'no-cache'}).then(r=>{
+  if(r.ok){const copy=r.clone();caches.open(CACHE).then(c=>c.put(e.request,copy));}
+  return r;
+ }).catch(async()=>await caches.match(e.request)||Response.error()));
 });
