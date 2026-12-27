@@ -133,3 +133,6 @@ body.start-mode .scene-wrap::after{display:none}
 .gate strong{position:absolute;left:16px;right:16px;top:38%;text-align:center;color:#ffd23f;font:400 clamp(30px,9vw,60px)/1.1 "Lilita One",Impact,sans-serif;-webkit-text-stroke:6px #23304a;paint-order:stroke fill}
 .gate small{display:block;margin-top:10px;font-size:.5em;color:#fff}
 @keyframes openL{to{transform:translateX(-101%)}}@keyframes openR{to{transform:translateX(101%)}}
+/* Mientras carga, tapa el escenario para que no se vean los modelos anteriores */
+body.start-mode #start:has(#playButton:disabled){background:#8fd0ff}
+#start:has(#playButton:disabled) .picks{visibility:hidden}
