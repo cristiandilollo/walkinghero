@@ -227,3 +227,9 @@ body.start-mode .scene-wrap::after{display:none!important}
 @media (orientation:landscape) and (max-width:950px){
  .splash-screen{background-image:url('./assets/walkhero-cover-original.webp')!important;background-size:cover!important;background-position:center center!important}
 }
+
+
+/* Nivel de prueba Knight: acceso separado de la campaña. */
+#start #testLevelButton{width:min(260px,100%);margin:2px auto 7px;padding:11px 16px;border:1px solid #7fb6cf;border-radius:8px;background:linear-gradient(180deg,#172b43,#0b1425);color:#bcecff;font-size:11px;font-weight:850;letter-spacing:1.1px;box-shadow:inset 0 1px 0 #ffffff20,0 4px 14px #0007}
+#start #testLevelButton:disabled{opacity:.42;cursor:wait}
+#start #testLevelButton:not(:disabled):active{transform:translateY(1px);background:#203c59}
