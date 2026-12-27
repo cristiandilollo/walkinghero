@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#18233e"/><stop offset=".55" stop-color="#55466c"/><stop offset="1" stop-color="#d18a54"/></linearGradient>
+ <linearGradient id="floor" x2="0" y2="1"><stop stop-color="#62536a"/><stop offset="1" stop-color="#171b2d"/></linearGradient>
+ <linearGradient id="stone" x2="0" y2="1"><stop stop-color="#8b8192"/><stop offset="1" stop-color="#39384f"/></linearGradient>
+ <linearGradient id="robe" x2="0" y2="1"><stop stop-color="#4969b5"/><stop offset="1" stop-color="#1d2b60"/></linearGradient>
+ <linearGradient id="cape" x2="0" y2="1"><stop stop-color="#c04d88"/><stop offset="1" stop-color="#64234e"/></linearGradient>
+ <radialGradient id="torch"><stop stop-color="#fff1ad"/><stop offset=".3" stop-color="#ffb45a" stop-opacity=".8"/><stop offset="1" stop-color="#ff9a4a" stop-opacity="0"/></radialGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="18"/></filter>
+ <filter id="shadow"><feGaussianBlur stdDeviation="12"/></filter>
+</defs>
+<rect width="1600" height="900" fill="url(#sky)"/>
+<circle cx="800" cy="360" r="250" fill="#ffcc8b" opacity=".16" filter="url(#glow)"/>
+<!-- dungeon vault -->
+<path d="M0 0H1600L1190 500H410Z" fill="#25273d"/>
+<path d="M0 0L410 500V0Z" fill="#454258"/><path d="M1600 0L1190 500V0Z" fill="#454258"/>
+<g stroke="#171b2c" stroke-width="10" fill="url(#stone)">
+ <path d="M0 0H410V500H0Z" opacity=".8"/><path d="M1190 0H1600V500H1190Z" opacity=".8"/>
+ <path d="M0 130H410M0 260H410M0 390H410M1190 130H1600M1190 260H1600M1190 390H1600"/>
+ <path d="M100 0V500M220 0V500M330 0V500M1270 0V500M1380 0V500M1500 0V500" opacity=".65"/>
+</g>
+<path d="M410 500L1190 500L1600 900H0Z" fill="url(#floor)"/>
+<g stroke="#25263a" stroke-width="8" opacity=".9">
+ <path d="M800 500L0 900M800 500L250 900M800 500L520 900M800 500L1080 900M800 500L1350 900M800 500L1600 900"/>
+ <path d="M360 570H1240M250 650H1350M130 755H1470M0 865H1600"/>
+</g>
+<!-- torches -->
+<g><circle cx="210" cy="290" r="90" fill="url(#torch)"/><circle cx="1390" cy="290" r="90" fill="url(#torch)"/><path d="M200 320v-75m-10 0h20m-20-8q10-55 20 0" stroke="#4b3029" stroke-width="13" fill="none"/><path d="M1380 320v-75m-10 0h20m-20-8q10-55 20 0" stroke="#4b3029" stroke-width="13" fill="none"/><path d="M200 250q-30-40 0-62q28 30 0 62M1380 250q-30-40 0-62q28 30 0 62" fill="#ffcb67"/></g>
+<!-- rubble and chains -->
+<g fill="#aaa0a3" opacity=".75"><path d="M40 500l80-42 48 40-25 28H55zM1450 480l75-34 60 42-25 35h-100zM480 540l44-24 30 30-55 20zM1110 535l60-35 40 36-45 22z"/></g>
+<g stroke="#c3a67a" stroke-width="5" opacity=".55" fill="none"><path d="M570 0v130q0 28 25 28t25-28V0M1000 0v120q0 30 24 30t24-30V0"/></g>
+<!-- skeleton enemies in rear -->
+<g stroke="#252238" stroke-width="13" stroke-linecap="round" stroke-linejoin="round">
+ <g transform="translate(1130 420) scale(1.1)"><path d="M0 65l-28 90m28-90 42 85M0 20v65M-5 90l-45 25m45-25 42 30" fill="none" stroke="#d9d1bd" stroke-width="18"/><path d="M-32 5q-4-50 35-48q45 0 42 48q-4 42-40 40q-38 0-37-40" fill="#e5dcc8"/><circle cx="-10" cy="-6" r="10" fill="#30263c"/><circle cx="17" cy="-6" r="10" fill="#30263c"/><path d="M-8 20h30" stroke="#30263c" stroke-width="8"/><path d="M42 75l55-70" stroke="#b7a58b" stroke-width="12"/><path d="M92 8l24-18" stroke="#d8d0bd" stroke-width="7"/></g>
+ <g transform="translate(460 440) scale(.85)"><path d="M0 65l-28 90m28-90 42 85M0 20v65M-5 90l-45 25m45-25 42 30" fill="none" stroke="#d9d1bd" stroke-width="18"/><path d="M-32 5q-4-50 35-48q45 0 42 48q-4 42-40 40q-38 0-37-40" fill="#e5dcc8"/><circle cx="-10" cy="-6" r="10" fill="#30263c"/><circle cx="17" cy="-6" r="10" fill="#30263c"/><path d="M-8 20h30" stroke="#30263c" stroke-width="8"/></g>
+</g>
+<!-- hero mage: cape, robe, hat, wand, face -->
+<ellipse cx="665" cy="790" rx="180" ry="35" fill="#080b17" opacity=".55" filter="url(#shadow)"/>
+<path d="M590 510q-120 120-72 265l130-40 42-180z" fill="url(#cape)" stroke="#30203f" stroke-width="12"/>
+<path d="M585 505q75-45 145 8l48 225q-83 50-178 0l-35-170z" fill="url(#robe)" stroke="#17213e" stroke-width="13"/>
+<path d="M575 570q-40-95 55-135q100-15 126 90q-20 80-112 72q-55-5-69-27" fill="#e8c9a9" stroke="#392c3a" stroke-width="13"/>
+<path d="M550 495q-40-110 58-165q88-42 145 65l-8 22q-88-30-174 80z" fill="#2b3976" stroke="#151c3d" stroke-width="15"/>
+<path d="M590 358q20-120 90-120q80 0 82 145q-72-40-172-25z" fill="#354b9a" stroke="#171d43" stroke-width="14"/>
+<path d="M548 495q100-55 195-5" stroke="#e6a54e" stroke-width="18" fill="none"/>
+<path d="M595 465q20-15 37 0M663 465q20-15 37 0" stroke="#252034" stroke-width="10" fill="none"/>
+<circle cx="625" cy="485" r="9" fill="#17192b"/><circle cx="683" cy="485" r="9" fill="#17192b"/>
+<path d="M640 520q22 14 43 0" stroke="#9b5148" stroke-width="8" fill="none"/>
+<path d="M590 565l-85 75m205-80 55 62" stroke="#e8c9a9" stroke-width="25" stroke-linecap="round"/>
+<path d="M490 635l-28-105" stroke="#8e5d39" stroke-width="12"/><path d="M460 532l15-45 15 45" fill="#8eeaff" stroke="#d4f7ff" stroke-width="7"/>
+<!-- ranger -->
+<ellipse cx="930" cy="800" rx="180" ry="34" fill="#080b17" opacity=".55" filter="url(#shadow)"/>
+<path d="M860 530q-70 110-45 230l110 20 70-230z" fill="#2776ad" stroke="#1d3550" stroke-width="13"/>
+<path d="M855 535q85-55 160 5l35 195q-88 42-180-2l-32-155z" fill="#e6d6b9" stroke="#4a3b3a" stroke-width="13"/>
+<path d="M850 505q5-95 94-108q93 8 107 100q-20 88-105 82q-85-5-96-74" fill="#d6a77f" stroke="#4a3433" stroke-width="13"/>
+<path d="M845 455q18-85 99-90q83 0 108 80l-25 25q-70-45-180 10z" fill="#824d3c" stroke="#49313a" stroke-width="12"/>
+<circle cx="892" cy="485" r="10" fill="#171b2b"/><circle cx="969" cy="485" r="10" fill="#171b2b"/>
+<path d="M899 530q42 24 75-4" stroke="#6d3836" stroke-width="13" fill="none"/>
+<path d="M840 580l-90 90m255-95 78 90" stroke="#d6a77f" stroke-width="27" stroke-linecap="round"/>
+<path d="M747 666q-45-115 5-215q55 95 0 215" fill="none" stroke="#b88d4e" stroke-width="12"/>
+<path d="M747 450q-50 80-38 170" fill="none" stroke="#f0d79d" stroke-width="7"/>
+<!-- sparks -->
+<g fill="#ffd98a"><circle cx="300" cy="200" r="5"/><circle cx="1300" cy="190" r="6"/><circle cx="780" cy="150" r="5"/><circle cx="1060" cy="350" r="4"/><circle cx="520" cy="300" r="4"/><circle cx="1210" cy="560" r="5"/><circle cx="380" cy="650" r="4"/></g>
+<rect width="1600" height="900" fill="#080d1c" opacity=".12"/>
+</svg>
