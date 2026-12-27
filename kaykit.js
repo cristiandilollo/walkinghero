@@ -80,6 +80,25 @@ export async function loadKayKit(THREE) {
         const recolor = m => { const clone = m.clone(); clone.color?.set(tint); clone.roughness = .72; return clone; };
         o.material = Array.isArray(o.material) ? o.material.map(recolor) : recolor(o.material);
       });
+      // Rostro fantástico sobre el hueso de la cabeza: acompaña las animaciones.
+      const head = c.group.getObjectByName('head');
+      if (head) {
+        const socket = new THREE.MeshStandardMaterial({color:0x211b25,roughness:.95});
+        const bone = new THREE.MeshStandardMaterial({color:0xd8c5a5,roughness:.82,flatShading:true});
+        const iris = new THREE.MeshStandardMaterial({color:0xffd58a,emissive:0x8b4b12,emissiveIntensity:.38,roughness:.28});
+        const detail = (geo, material, x, y, z, sx=1, sy=1, sz=1, rz=0) => {
+          const m = new THREE.Mesh(geo, material); m.position.set(x,y,z); m.scale.set(sx,sy,sz); m.rotation.z=rz;
+          m.castShadow=true; m.userData.faceDetail=true; head.add(m); return m;
+        };
+        for (const side of [-1,1]) {
+          detail(new THREE.SphereGeometry(.083,16,12),socket,side*.105,.055,.205,1.12,.82,.42,side*.12);
+          detail(new THREE.SphereGeometry(.043,16,12),iris,side*.105,.055,.235,.9,.9,.5);
+          detail(new THREE.BoxGeometry(.17,.035,.045),socket,side*.105,.145,.205,1,.8,.8,-side*.18);
+        }
+        detail(new THREE.SphereGeometry(.055,14,10),bone,0,-.005,.225,.72,1.35,.55);
+        detail(new THREE.BoxGeometry(.17,.025,.035),socket,0,-.145,.215,1,.75,.7);
+        for (const side of [-1,1]) detail(new THREE.ConeGeometry(.025,.085,7),bone,side*.055,-.17,.225,1,1,1,Math.PI);
+      }
       c.group.userData.move = 'patrol';
       c.group.userData.playAnimation = name => {
         const next = c.actions[name]; if (!next) return;
