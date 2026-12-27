@@ -5,9 +5,15 @@ export async function loadKayKit(THREE) {
     import(base + 'loaders/GLTFLoader.js'), import(base + 'utils/SkeletonUtils.js')]);
   const loader = new GLTFLoader();
   const load = name => loader.loadAsync(new URL('./assets/heroes/' + name + '.glb', document.baseURI).href);
-  const [general, movement, mage, ranger, barbarian, knight, rogueFull, hooded, ...skeletons] = await Promise.all(
-    ['Rig_Medium_General', 'Rig_Medium_MovementBasic', 'Mage', 'Ranger', 'Barbarian', 'Knight', 'Rogue', 'Rogue_Hooded', 'Skeleton_Minion', 'Skeleton_Warrior', 'Skeleton_Rogue'].map(load));
-  const clips = [...general.animations, ...movement.animations];
+  const [general, movement, melee, ranged, advanced, special, mannequin, mage, ranger, barbarian, knight, rogueFull, hooded, ...skeletons] = await Promise.all([
+    ...['Rig_Medium_General', 'Rig_Medium_MovementBasic'].map(load),
+    ...['Rig_Medium_CombatMelee', 'Rig_Medium_CombatRanged', 'Rig_Medium_MovementAdvanced', 'Rig_Medium_Special'].map(name =>
+      loader.loadAsync(new URL('./assets/heroes/animations/' + name + '.glb', document.baseURI).href)),
+    load('Mannequin_Medium'), load('Mage'), load('Ranger'), load('Barbarian'), load('Knight'), load('Rogue'), load('Rogue_Hooded'),
+    load('Skeleton_Minion'), load('Skeleton_Warrior'), load('Skeleton_Rogue')
+  ]);
+  const clips = [...general.animations, ...movement.animations, ...melee.animations, ...ranged.animations, ...advanced.animations, ...special.animations]
+    .filter((clip, index, all) => clip.name !== 'T-Pose' && all.findIndex(other => other.name === clip.name) === index);
 
   function make(gltf, height, names) {
     const model = SkeletonUtils.clone(gltf.scene);
@@ -65,7 +71,23 @@ export async function loadKayKit(THREE) {
     return c.group;
   }
   const foeAnims = {idle: 'Idle_A', hit: 'Hit_A', die: 'Death_A'};
-  function foe(kind, height = 1.35) {
+  function foe(kind, height = 1.35, tint = 0x78909c) {
+    if (kind === 'mannequin') {
+      const c = make(mannequin, height, {idle: 'Idle_A', hit: 'Hit_A', die: 'Death_A', attack: 'Melee_1H_Attack_Slice_Horizontal', ranged: 'Ranged_Bow_Release', dodge: 'Dodge_Backward'});
+      c.tick(); react(c);
+      c.group.traverse(o => {
+        if (!o.isMesh || !o.material) return;
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        o.material = Array.isArray(o.material) ? mats : mats[0];
+        for (const m of mats) { m = m.clone(); m.color?.set(tint); m.roughness = .72; }
+      });
+      c.group.userData.move = 'patrol';
+      c.group.userData.playAnimation = name => {
+        const next = c.actions[name]; if (!next) return;
+        c.mixer.stopAllAction(); next.reset(); next.setLoop(name === 'idle' ? THREE.LoopRepeat : THREE.LoopOnce); next.clampWhenFinished = name !== 'idle'; next.play();
+      };
+      return c.group;
+    }
     const dwarf = kind === 'dwarf';
     const bandit = kind === 'bandit' || kind === 'hooded';
     const adventurer = {
