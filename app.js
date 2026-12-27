@@ -1,11 +1,11 @@
-import {makeCampaign} from './world30.js?v=91';
-import {loadForestPack} from './forest.js?v=91';
-import {loadIceFoe} from './icefoe.js?v=91';
-import {makeOutdoor,forestObstacles} from './outdoor.js?v=91';
-import {loadDungeon,loadObstacles} from './dungeon.js?v=91';
+import {makeCampaign} from './world30.js?v=92';
+import {loadForestPack} from './forest.js?v=92';
+import {loadIceFoe} from './icefoe.js?v=92';
+import {makeOutdoor,forestObstacles} from './outdoor.js?v=92';
+import {loadDungeon,loadObstacles} from './dungeon.js?v=92';
 let kit=null,ally=null,outdoors={},dungeonTick=null,cryptTick=null,cryptDistrict=null;
-import {loadKayKit} from './kaykit.js?v=91';
-import {createGraphics,gradeShader} from './graphics.js?v=91';
+import {loadKayKit} from './kaykit.js?v=92';
+import {createGraphics,gradeShader} from './graphics.js?v=92';
 // WalkHero 3D v1.22 — diagnóstico y carga robusta del protagonista GLB.
 // Carga resiliente de Three.js: si un CDN no responde, prueba proveedores alternativos.
 async function loadThree(){
@@ -108,7 +108,7 @@ function terrainTexture(kind){
    for(let i=0;i<190;i++){const x=Math.random()*512,y=Math.random()*512,rx=2+Math.random()*7,ry=1+Math.random()*3;g.globalAlpha=.32;g.fillStyle=i%2?'#80684e':'#efe0bd';g.beginPath();g.ellipse(x,y,rx,ry,Math.random()*.6,0,Math.PI*2);g.fill();}
    g.globalAlpha=.3;for(let i=0;i<45;i++){const x=Math.random()*512,y=Math.random()*512;g.strokeStyle='#765b43';g.lineWidth=.8;g.beginPath();g.moveTo(x,y);g.lineTo(x+3+Math.random()*8,y-2-Math.random()*5);g.stroke();}
   }else{
-   g.fillStyle='#929292';g.fillRect(0,0,512,512);for(let i=0;i<9000;i++){const v=91+Math.random()*100;g.fillStyle=`rgb(${v},${v},${v})`;g.globalAlpha=.25;g.fillRect(Math.random()*512,Math.random()*512,1+Math.random()*2,1+Math.random()*2);}
+   g.fillStyle='#929292';g.fillRect(0,0,512,512);for(let i=0;i<9000;i++){const v=92+Math.random()*100;g.fillStyle=`rgb(${v},${v},${v})`;g.globalAlpha=.25;g.fillRect(Math.random()*512,Math.random()*512,1+Math.random()*2,1+Math.random()*2);}
   }
   g.globalAlpha=1;
  });
@@ -899,9 +899,9 @@ function makeMarketTileMaps(){
   cx.beginPath();pts.forEach((p,i)=>i?cx.lineTo(p[0],p[1]):cx.moveTo(p[0],p[1]));cx.closePath();
   cx.fillStyle=shades[(x*3+y*5)%shades.length];cx.fill();cx.strokeStyle='#252a2e';cx.lineWidth=4;cx.stroke();
   cx.beginPath();cx.moveTo(px+j+3,py+j+4);cx.lineTo(px+tw-j-5,py+j+4);cx.strokeStyle='rgba(220,224,219,.18)';cx.lineWidth=2;cx.stroke();
-  bx.beginPath();pts.forEach((p,i)=>i?bx.lineTo(p[0],p[1]):bx.moveTo(p[0],p[1]));bx.closePath();const bv=91+((x*17+y*23)%70);bx.fillStyle=`rgb(${bv},${bv},${bv})`;bx.fill();bx.strokeStyle='#333';bx.lineWidth=5;bx.stroke();
+  bx.beginPath();pts.forEach((p,i)=>i?bx.lineTo(p[0],p[1]):bx.moveTo(p[0],p[1]));bx.closePath();const bv=92+((x*17+y*23)%70);bx.fillStyle=`rgb(${bv},${bv},${bv})`;bx.fill();bx.strokeStyle='#333';bx.lineWidth=5;bx.stroke();
  }
- for(let i=0;i<2600;i++){const x=Math.random()*512,y=Math.random()*512,v=91+Math.random()*90;cx.fillStyle=`rgba(${v},${v},${v},.12)`;cx.fillRect(x,y,1.5,1.5);}
+ for(let i=0;i<2600;i++){const x=Math.random()*512,y=Math.random()*512,v=92+Math.random()*90;cx.fillStyle=`rgba(${v},${v},${v},.12)`;cx.fillRect(x,y,1.5,1.5);}
  const color=new THREE.CanvasTexture(colorCanvas),bump=new THREE.CanvasTexture(bumpCanvas);
  color.colorSpace=THREE.SRGBColorSpace;color.wrapS=color.wrapT=bump.wrapS=bump.wrapT=THREE.RepeatWrapping;
  color.anisotropy=bump.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),8);
@@ -1892,6 +1892,7 @@ function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-prev)/
  if(obj.userData.isCoin){obj.userData.taken=false;obj.visible=true;obj.position.x=(Math.random()-.5)*4.4;}}}
  updateMarketModels(now,dt);const introBlend=bossIntroTimer>0?1-bossIntroTimer/2.8:0,deathBlend=bossDying?Math.min(1,bossDeathTimer/1.45):0,cinema=Math.max(introBlend,deathBlend);const finalView=level===99&&bossOn;const target=finalView?new THREE.Vector3(hero.position.x*.28,6.5,hero.position.z+14.5):new THREE.Vector3(hero.position.x*.65+ix*.22,(level<=30?3.35:3.1)+jumpY*.35+cinema*.22,hero.position.z+(level<=30?7.0:6.4)-cinema*.85);camera.position.lerp(target,1-Math.exp(-dt*(bossOn?6:10)));camera.lookAt(finalView?new THREE.Vector3(hero.position.x*.2,3.5,hero.position.z-5.5):new THREE.Vector3(hero.position.x*.5+ix*.12,(level<=30?1.22:1.05)+jumpY*.08,hero.position.z-(level===1?2.8:2.4)-cinema*.35));const targetFov=finalView?(camera.aspect<.7?78:68):(camera.aspect<.7?(level===1?60:58):(level===1?50:48))-cinema*3+(Math.abs(ix)+Math.abs(iy))*.45;camera.fov=THREE.MathUtils.damp(camera.fov,targetFov,5,dt);camera.updateProjectionMatrix();portalMat.opacity=.5+Math.sin(now*.004)*.2;if(shake>0){camera.position.x+=(Math.random()-.5)*shake;camera.position.y+=(Math.random()-.5)*shake;shake-=dt*.9;}draw();}
 function draw(){if(composer)composer.render();else renderer.render(scene,camera);}
+function startStage(){marketDistrict.visible=true;marketDistrict.position.z=0;for(const o of new Set(Object.values(outdoors)))o.show(false);forestTrees.forEach(o=>o.visible=false);distantHills.forEach(o=>o.visible=false);sky.visible=false;ground.material=new THREE.MeshStandardMaterial({color:0x2a2530,roughness:1});gfx.setTheme(['#0c0a18','#231d36','#3d2c3a'],0xff9a3c);scene.fog.color.set(0x191420);hemi.intensity=1.2;sun.intensity=1.8;renderer.toneMappingExposure=.98;campaign?.setWeather('');if(campaign)campaign.town.visible=false;}
 function startLook(){
  if(cryptDistrict)cryptDistrict.visible=false;marketDistrict.visible=false;path.visible=false;sky.visible=true;forestTrees.forEach(o=>o.visible=true);distantHills.forEach(o=>o.visible=true);
  for(const o of [...foes,...coins,...logs,...props])o.visible=false;
@@ -1908,8 +1909,8 @@ requestAnimationFrame(animate);
  try{await loadForest();applyTheme();}catch(error){console.warn('Sin monstruos del bosque',error);}
  try{await loadObstacles(THREE,logs);applyTheme();}catch(error){console.warn('Sin obstáculos nuevos',error);}
  try{cryptDistrict=new THREE.Group();cryptDistrict.visible=false;scene.add(cryptDistrict);cryptTick=await loadDungeon(THREE,cryptDistrict,glow,true);dungeonTick=await loadDungeon(THREE,marketDistrict,glow);applyTheme();}catch(error){console.warn('No se pudo cargar la mazmorra.',error);$('status').textContent='Escenario no cargado: '+error.message;}
- pickHero(Number(localStorage.whHero)===1?1:0,true);startLook();
- requestAnimationFrame(()=>requestAnimationFrame(()=>{const b=$('playButton');b.disabled=false;b.innerHTML='Empezar la aventura';$('loadText').textContent=archmageLoaded?'¡Todo listo!':'Listo · personaje alternativo';b.onclick=()=>{if(level===11)setTimeout(exitGate,0);renderer.toneMappingExposure=.98;$('spellButton').textContent=isArcher()?'FLECHA':'HECHIZO';applyTheme();coins.forEach(c=>c.visible=!c.userData.taken);unlockAudio();startCampaignClock();pickHero(Number(localStorage.whHero)===1?1:0,false);portal.visible=false;$('start').hidden=true;document.body.classList.remove('start-mode');paused=false;safeUntil=performance.now()+2000;banner('Nivel '+level+' · '+theme.name);};}));
+ pickHero(Number(localStorage.whHero)===1?1:0,true);startLook();startStage();
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{const b=$('playButton');b.disabled=false;b.innerHTML='COMENZAR AVENTURA';$('loadText').textContent=archmageLoaded?'¡Todo listo!':'Listo · personaje alternativo';b.onclick=()=>{if(level===11)setTimeout(exitGate,0);renderer.toneMappingExposure=.98;$('spellButton').textContent=isArcher()?'FLECHA':'HECHIZO';applyTheme();coins.forEach(c=>c.visible=!c.userData.taken);unlockAudio();startCampaignClock();pickHero(Number(localStorage.whHero)===1?1:0,false);portal.visible=false;$('start').hidden=true;document.body.classList.remove('start-mode');paused=false;safeUntil=performance.now()+2000;banner('Nivel '+level+' · '+theme.name);};}));
 })();
 new ResizeObserver(()=>{camera.aspect=root.clientWidth/root.clientHeight;camera.updateProjectionMatrix();renderer.setSize(root.clientWidth,root.clientHeight);composer?.setSize(root.clientWidth,root.clientHeight);}).observe(root);
 

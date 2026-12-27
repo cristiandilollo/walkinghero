@@ -108,24 +108,6 @@ body.start-mode .scene-wrap::after{background:linear-gradient(180deg,rgba(3,7,20
 #cardButton{min-height:46px;padding:12px 26px;font-size:14px}
 @media(max-height:720px){#card{justify-content:flex-start}.shop-panel{padding:10px}.shop-items{gap:6px}}
 
-/* Portada "La corona perdida" */
-body.start-mode .hud,body.start-mode .status,body.start-mode .mute,body.start-mode .lives,body.start-mode .banner,body.start-mode .app>header,body.start-mode .controls,body.start-mode .stats{display:none!important}
-body.start-mode .scene-wrap{background:#8fd0ff}
-body.start-mode .scene-wrap::after{display:none}
-#start{position:fixed;inset:0;z-index:50;box-sizing:border-box;width:100%;max-width:none;height:100dvh;margin:0;transform:none;display:flex;flex-direction:column;justify-content:space-between;align-items:center;gap:12px;border:0;border-radius:0;background:none;box-shadow:none;backdrop-filter:none;text-align:center;font-family:Nunito,system-ui,sans-serif;padding:calc(18px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom))}
-#start[hidden]{display:none}
-#start h2{margin:0;font:400 clamp(36px,10.5vw,70px)/1 "Lilita One",Impact,sans-serif;letter-spacing:0;color:#ffd23f;-webkit-text-stroke:7px #23304a;paint-order:stroke fill;text-shadow:0 5px 0 #23304a}
-#start .title-block p{margin:12px auto 0;max-width:30ch;color:#23304a;font-size:15px;font-weight:800;line-height:1.35;text-shadow:none}
-#start .choose{box-sizing:border-box;width:min(440px,100%);padding:12px;border:3px solid #23304a;border-radius:20px;background:#fff6e0}
-#start .picks{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;margin:0 0 12px}
-#start #hero0,#start #hero1{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:68px;margin:0;padding:8px;opacity:1;border:3px solid #c9bfa6;border-radius:14px;background:#fff;box-shadow:none;color:#23304a;text-align:center}
-#start #hero0.on,#start #hero1.on{background:#dff1ff;border-color:#1f7fd1}
-#start .picks strong{font:400 18px "Lilita One",sans-serif;letter-spacing:0;color:#23304a}
-#start .picks small{font-size:11px;line-height:1.25;color:#4b5873}
-#start #playButton{display:block;width:100%;min-width:0;margin:0;padding:14px;border:3px solid #23304a;border-radius:14px;background:#e4483b;color:#fff;font:400 21px "Lilita One",sans-serif;letter-spacing:0;box-shadow:0 5px 0 #23304a}
-#start #playButton:disabled{background:#a7a9b3}
-#start #loadText{margin:11px 0 0;color:#4b5873;font-size:11px;text-shadow:none}
-
 /* Puertas del calabozo */
 .gate{position:fixed;inset:0;z-index:100;overflow:hidden;pointer-events:auto}
 .gate i{position:absolute;top:0;bottom:0;width:50.5%;background:repeating-linear-gradient(90deg,#7a4a27 0 34px,#5b341a 34px 38px);border:8px solid #2b2b33;box-sizing:border-box;animation:openL 2s 1s cubic-bezier(.6,0,.3,1) forwards}
@@ -133,6 +115,28 @@ body.start-mode .scene-wrap::after{display:none}
 .gate strong{position:absolute;left:16px;right:16px;top:38%;text-align:center;color:#ffd23f;font:400 clamp(30px,9vw,60px)/1.1 "Lilita One",Impact,sans-serif;-webkit-text-stroke:6px #23304a;paint-order:stroke fill}
 .gate small{display:block;margin-top:10px;font-size:.5em;color:#fff}
 @keyframes openL{to{transform:translateX(-101%)}}@keyframes openR{to{transform:translateX(101%)}}
-/* Mientras carga, tapa el escenario para que no se vean los modelos anteriores */
-body.start-mode #start:has(#playButton:disabled){background:#8fd0ff}
-#start:has(#playButton:disabled) .picks{visibility:hidden}
+
+/* Portada ilustrada */
+#splash{position:fixed;inset:0;z-index:200;background:#0b0d1a url('./assets/portada.webp') center top/min(145vw,75dvh) auto no-repeat;display:flex;align-items:flex-end;justify-content:center;transition:opacity .45s;font-family:Nunito,system-ui,sans-serif}
+#splash.out{opacity:0;pointer-events:none}
+.sp-foot{width:min(360px,82vw);min-height:110px;margin-bottom:calc(26px + env(safe-area-inset-bottom));text-align:center;color:#fff;text-shadow:0 2px 8px #000}
+.sp-bar{height:14px;border:2px solid #c99b55;border-radius:9px;background:#071426;overflow:hidden}
+.sp-bar i{display:block;height:100%;width:0;background:linear-gradient(#9af4ff,#0874d6);transition:width .25s}
+.sp-foot p{margin:9px 0;font-weight:800;font-size:13px}
+#spGo{width:100%;padding:15px;border:2px solid #ffe5a5;border-radius:12px;background:linear-gradient(#f4d68f,#c99445);color:#1c1430;font:400 21px "Lilita One",sans-serif}
+/* Selección de personaje */
+body.start-mode .hud,body.start-mode .status,body.start-mode .mute,body.start-mode .lives,body.start-mode .banner,body.start-mode .app>header,body.start-mode .controls,body.start-mode .stats{display:none!important}
+body.start-mode .scene-wrap::after{display:none}
+#start{position:fixed;inset:0;z-index:50;box-sizing:border-box;width:100%;max-width:none;height:100dvh;margin:0;transform:none;display:flex;flex-direction:column;justify-content:space-between;align-items:center;border:0;border-radius:0;background:none;box-shadow:none;backdrop-filter:none;text-align:center;font-family:Nunito,system-ui,sans-serif;padding:calc(22px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom))}
+#start[hidden]{display:none}
+#start h2{margin:0;font:400 clamp(32px,9vw,54px)/1 "Lilita One",Impact,sans-serif;color:#f6d58f;text-shadow:0 3px 0 #30243c,0 8px 24px #000}
+#start .sel-top p{margin:8px 0 0;color:#f0f3fa;font-size:14px;text-shadow:0 2px 8px #000}
+#start .choose{box-sizing:border-box;width:min(440px,100%);padding:12px;border:1px solid #d8bd79;border-radius:16px;background:#0d1528ee}
+#start .picks{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;margin:0 0 12px}
+#start #hero0,#start #hero1{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:0;min-height:68px;margin:0;padding:8px 4px;opacity:1;border:2px solid #4a5878;border-radius:12px;background:#16213a;box-shadow:none;color:#fff}
+#start #hero0.on,#start #hero1.on{border-color:#f0d28c;background:#30446a;box-shadow:0 0 16px #83dfff55}
+#start .picks strong{font:900 13px Nunito,system-ui,sans-serif;letter-spacing:.5px;color:#fff}
+#start .picks small{font-size:11px;color:#c6d2e4}
+#start #playButton{display:block;width:100%;margin:0;padding:15px;border:1px solid #ffe5a5;border-radius:10px;background:linear-gradient(#f4d68f,#c99445);color:#1c1430;font:400 20px "Lilita One",sans-serif;box-shadow:none}
+#start #playButton:disabled{opacity:.55}
+#start #loadText{margin:8px 0 0;color:#d2d9e7;font-size:10px}
