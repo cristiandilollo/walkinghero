@@ -1877,12 +1877,10 @@ function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-prev)/
  updateMarketModels(now,dt);const introBlend=bossIntroTimer>0?1-bossIntroTimer/(level===21?6.6:2.8):0,deathBlend=bossDying?Math.min(1,bossDeathTimer/1.45):0,cinema=Math.max(introBlend,deathBlend);const finalView=level===21&&bossOn,finalReveal=finalView&&bossIntroTimer>0;const target=finalView?new THREE.Vector3(hero.position.x*.18,finalReveal?8.2:6.5,hero.position.z+(finalReveal?16.5:14.5)):new THREE.Vector3(hero.position.x*.65+ix*.22,(level<=15?3.35:3.1)+jumpY*.35+cinema*.22,hero.position.z+(level<=15?7.0:6.4)-cinema*.85);camera.position.lerp(target,1-Math.exp(-dt*(finalReveal?2.6:bossOn?6:10)));camera.lookAt(finalView?new THREE.Vector3(0,finalReveal?7.4:3.5,hero.position.z-(finalReveal?9:5.5)):new THREE.Vector3(hero.position.x*.5+ix*.12,(level<=15?1.22:1.05)+jumpY*.08,hero.position.z-(level===1?2.8:2.4)-cinema*.35));const targetFov=finalView?(finalReveal?(camera.aspect<.7?58:52):(camera.aspect<.7?72:64)):(camera.aspect<.7?(level===1?60:58):(level===1?50:48))-cinema*3+(Math.abs(ix)+Math.abs(iy))*.45;camera.fov=THREE.MathUtils.damp(camera.fov,targetFov,5,dt);camera.updateProjectionMatrix();portalMat.opacity=.5+Math.sin(now*.004)*.2;if(shake>0){camera.position.x+=(Math.random()-.5)*shake;camera.position.y+=(Math.random()-.5)*shake;shake-=dt*.9;}draw();}
 function draw(){if(composer)composer.render();else renderer.render(scene,camera);}
 function startLook(){
- if(cryptDistrict)cryptDistrict.visible=true;marketDistrict.visible=false;path.visible=false;sky.visible=false;
- forestTrees.forEach(o=>o.visible=false);distantHills.forEach(o=>o.visible=false);
- for(const o of [...coins,...logs,...props])o.visible=false;
- foes.forEach((o,i)=>{o.visible=true;o.position.x=(i%2?1:-1)*(2.2+(i%3)*.45);o.position.z=hero.position.z-7-Math.floor(i/2)*3.2;o.rotation.y=Math.PI;});
- ground.material=new THREE.MeshStandardMaterial({color:0x252333,roughness:1});gfx.setTheme(['#3b315c','#9b77d8','#e4c8ff'],0xffbd72);
- scene.fog.color.set(0x171525);scene.fog.near=8;scene.fog.far=42;hemi.intensity=.72;sun.intensity=1.15;renderer.toneMappingExposure=.9;moteMat.opacity=.2;
+ if(cryptDistrict)cryptDistrict.visible=false;marketDistrict.visible=false;path.visible=false;sky.visible=true;forestTrees.forEach(o=>o.visible=true);distantHills.forEach(o=>o.visible=true);
+ for(const o of [...foes,...coins,...logs,...props])o.visible=false;
+ ground.material=new THREE.MeshStandardMaterial({color:0x6fbe4a,roughness:1});gfx.setTheme(['#2f86dd','#8fd0ff','#eaf8ff'],0xffe6a0);
+ scene.fog.color.set(0xcdebff);scene.fog.near=26;scene.fog.far=110;hemi.intensity=.8;sun.intensity=1.6;renderer.toneMappingExposure=.82;forestTrees.forEach(o=>o.visible=false);moteMat.opacity=0;
 }
 scene.remove(portal);
 requestAnimationFrame(animate);
