@@ -1415,13 +1415,50 @@ async function loadKnightTestModel(){
   if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material?.map)o.material.map.colorSpace=THREE.SRGBColorSpace;}
  });
  helpers.forEach(o=>o.parent?.remove(o));
+ // Altura estándar compartida con Fire Mage: los protagonistas GLB miden 1.78 unidades.
+ const KNIGHT_TARGET_HEIGHT=1.78;
  const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3());
  if(!(size.y>0))throw new Error('No se pudo calcular la altura del Knight.');
- model.scale.setScalar(1.82/size.y);model.updateMatrixWorld(true);
+ model.scale.setScalar(KNIGHT_TARGET_HEIGHT/size.y);model.updateMatrixWorld(true);
  const fitted=new THREE.Box3().setFromObject(model),center=fitted.getCenter(new THREE.Vector3());
  model.position.set(-center.x,-fitted.min.y,-center.z);model.updateMatrixWorld(true);
  knightTestBones.clear();
- model.traverse(o=>{if(o.isBone)knightTestBones.set(o.name.toLowerCase(),{bone:o,rest:o.quaternion.clone()});});
+ model.traverse(o=>{if(o.isBone)knightTestBones.set(o.name.toLowerCase(),{bone:o,rest:o.quaternion.clone(),poseBase:o.quaternion.clone()});});
+ // Neutralizar la T-pose usando la dirección real hombro-codo en espacio global.
+ const armDown=(name,side)=>{
+  const shoulder=knightTestBones.get(name)?.bone;
+  const elbow=knightTestBones.get(name.replace('upperarm','lowerarm'))?.bone;
+  if(!shoulder||!elbow)return false;
+  model.updateMatrixWorld(true);
+  const shoulderPos=shoulder.getWorldPosition(new THREE.Vector3());
+  const elbowPos=elbow.getWorldPosition(new THREE.Vector3());
+  const currentDir=elbowPos.sub(shoulderPos).normalize();
+  const targetDir=new THREE.Vector3(side*.08,-.996,0).normalize();
+  const correction=new THREE.Quaternion().setFromUnitVectors(currentDir,targetDir);
+  const desiredWorld=correction.multiply(shoulder.getWorldQuaternion(new THREE.Quaternion()));
+  const parentWorld=shoulder.parent.getWorldQuaternion(new THREE.Quaternion()).invert();
+  const entry=knightTestBones.get(name);
+  entry.poseBase.copy(parentWorld.multiply(desiredWorld));
+  entry.bone.quaternion.copy(entry.poseBase);model.updateMatrixWorld(true);
+  return true;
+ };
+ const leftArmOk=armDown('upperarm.l',1),rightArmOk=armDown('upperarm.r',-1);
+ // Antebrazos en guardia suave, calculados con su dirección real tras bajar los hombros.
+ const forearmDown=(name,side)=>{
+  const forearm=knightTestBones.get(name)?.bone;
+  const wrist=knightTestBones.get(name.replace('lowerarm','wrist'))?.bone;
+  if(!forearm||!wrist)return false;
+  model.updateMatrixWorld(true);
+  const a=forearm.getWorldPosition(new THREE.Vector3()),b=wrist.getWorldPosition(new THREE.Vector3());
+  const dir=b.sub(a).normalize(),target=new THREE.Vector3(side*.04,-.98,.18).normalize();
+  const correction=new THREE.Quaternion().setFromUnitVectors(dir,target);
+  const desiredWorld=correction.multiply(forearm.getWorldQuaternion(new THREE.Quaternion()));
+  const parentWorld=forearm.parent.getWorldQuaternion(new THREE.Quaternion()).invert();
+  const entry=knightTestBones.get(name);entry.poseBase.copy(parentWorld.multiply(desiredWorld));
+  entry.bone.quaternion.copy(entry.poseBase);model.updateMatrixWorld(true);return true;
+ };
+ const leftForearmOk=forearmDown('lowerarm.l',1),rightForearmOk=forearmDown('lowerarm.r',-1);
+ console.info('Knight rig corregido', {targetHeight:KNIGHT_TARGET_HEIGHT,bones:knightTestBones.size,leftArmOk,rightArmOk,leftForearmOk,rightForearmOk});
  knightTestVisual=new THREE.Group();knightTestVisual.name='WalkHero_Knight_Test';
  knightTestVisual.add(model);knightTestVisual.visible=false;hero.add(knightTestVisual);
  knightTestLoaded=true;
@@ -1429,29 +1466,31 @@ async function loadKnightTestModel(){
 }
 function animateKnightTest(now,moving){
  if(!testMode||!knightTestVisual||!knightTestBones.size)return;
- // La pose de repos del GLB es una T-pose: bajar ambos hombros es imprescindible.
  const attacking=now-lastSpell<520;
- const running=moving&&!bossOn;
- const walking=moving&&bossOn;
- const stride=running?Math.sin(phase)*.48:walking?Math.sin(phase)*.28:Math.sin(now*.0015)*.018;
- const knee=running ? .62 : walking ? .38 : 0;
- const drive=(name,x=0,y=0,z=0)=>{
+ const running=moving&&!bossOn,walking=moving&&bossOn;
+ const stride=running?Math.sin(phase)*.34:walking?Math.sin(phase)*.22:Math.sin(now*.0015)*.01;
+ const knee=running ? .48 : walking ? .30 : 0;
+ const driveLeg=(name,angle)=>{
   const entry=knightTestBones.get(name);if(!entry)return;
-  const delta=new THREE.Quaternion().setFromEuler(new THREE.Euler(x,y,z,'XYZ'));
-  entry.bone.quaternion.copy(entry.rest).multiply(delta);
+  const swing=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),angle);
+  entry.bone.quaternion.copy(entry.rest).multiply(swing);
  };
- drive('upperleg.l',stride);drive('upperleg.r',-stride);
- drive('lowerleg.l',moving?Math.max(0,Math.cos(phase))*knee:0);
- drive('lowerleg.r',moving?Math.max(0,-Math.cos(phase))*knee:0);
- // Brazos: pose natural hacia abajo, balanceo opuesto a las piernas.
- const armSwing=running ? .22 : walking ? .13 : .025;
- const attackLift=attacking ? .82 : 0;
- drive('upperarm.l',-1.28+stride*armSwing*2);
- drive('upperarm.r',-1.28-stride*armSwing*2+attackLift);
- drive('lowerarm.l',-.10);
- drive('lowerarm.r',attacking?-.58:-.10);
- drive('spine',0,0,moving?Math.sin(phase*.5)*.035:Math.sin(now*.001)*.012);
- drive('chest',moving?Math.sin(phase)*.025:0);
+ driveLeg('upperleg.l',stride);driveLeg('upperleg.r',-stride);
+ driveLeg('lowerleg.l',moving?Math.max(0,Math.cos(phase))*knee:0);
+ driveLeg('lowerleg.r',moving?Math.max(0,-Math.cos(phase))*knee:0);
+ // Mantener la pose neutral corregida y sumar solo balanceo pequeño.
+ for(const [name,side] of [['upperarm.l',1],['upperarm.r',-1]]){
+  const entry=knightTestBones.get(name);if(!entry)continue;
+  entry.bone.quaternion.copy(entry.poseBase);
+  const swing=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1),stride*(side>0?-.16:.16)+(attacking&&side<0?-.2:0));
+  entry.bone.quaternion.multiply(swing);
+ }
+ for(const name of ['lowerarm.l','lowerarm.r']){
+  const entry=knightTestBones.get(name);if(entry)entry.bone.quaternion.copy(entry.poseBase);
+ }
+ const spine=knightTestBones.get('spine'),chest=knightTestBones.get('chest');
+ if(spine){const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(0,0,moving?Math.sin(phase*.5)*.02:Math.sin(now*.001)*.008));spine.bone.quaternion.copy(spine.rest).multiply(q);}
+ if(chest){const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(moving?Math.sin(phase)*.015:0,0,0));chest.bone.quaternion.copy(chest.rest).multiply(q);}
 }
 
 // Modelos ambientales del mercado. Se cargan en segundo plano y no bloquean el inicio.
