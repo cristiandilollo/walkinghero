@@ -1884,15 +1884,29 @@ function startLook(){
 }
 scene.remove(portal);
 requestAnimationFrame(animate);
+let splashProgressValue=0;
+function setSplashProgress(value,label){
+ splashProgressValue=Math.max(splashProgressValue,Math.min(100,value));
+ const fill=$('splashProgressFill'),status=$('splashProgressText');
+ if(fill)fill.style.width=splashProgressValue+'%';
+ if(status)status.textContent=label||'Cargando aventura…';
+}
+setSplashProgress(5,'Preparando el mundo…');
 (async()=>{
  const loadText=$('loadText');if(loadText)loadText.textContent='Cargando protagonista 3D…';
+ setSplashProgress(14,'Cargando protagonistas…');
  await loadMarketEnemies();
+ setSplashProgress(30,'Preparando enemigos…');
  await useKayKit();
+ setSplashProgress(48,'Cargando modelos de héroes…');
  try{await loadForest();applyTheme();}catch(error){console.warn('Sin monstruos del bosque',error);}
+ setSplashProgress(62,'Preparando escenarios…');
  try{await loadObstacles(THREE,logs);applyTheme();}catch(error){console.warn('Sin obstáculos nuevos',error);}
+ setSplashProgress(76,'Construyendo la mazmorra…');
  try{cryptDistrict=new THREE.Group();cryptDistrict.visible=false;scene.add(cryptDistrict);cryptTick=await loadDungeon(THREE,cryptDistrict,glow,true);dungeonTick=await loadDungeon(THREE,marketDistrict,glow);applyTheme();}catch(error){console.warn('No se pudo cargar la mazmorra.',error);$('status').textContent='Escenario no cargado: '+error.message;}
+ setSplashProgress(91,'Últimos detalles…');
  pickHero(Number(localStorage.whHero)===1?1:0,true);startLook();
- requestAnimationFrame(()=>requestAnimationFrame(()=>{const b=$('playButton');b.disabled=false;b.innerHTML='Empezar la aventura';$('loadText').textContent=archmageLoaded?'¡Todo listo!':'Listo · personaje alternativo';const sb=$('splashContinue');if(sb)sb.disabled=true;setTimeout(()=>{const splash=$('splash');if(splash){splash.classList.add('splash-exit');setTimeout(()=>{splash.remove();document.body.classList.remove('start-mode');$('start').hidden=false;paused=true;pickHero(Number(localStorage.whHero)===1?1:0,true);markHero();draw();},520);}},650);b.onclick=()=>{if(level===6)setTimeout(exitGate,0);renderer.toneMappingExposure=.98;$('spellButton').textContent=isArcher()?'FLECHA':'HECHIZO';applyTheme();coins.forEach(c=>c.visible=!c.userData.taken);unlockAudio();startCampaignClock();pickHero(Number(localStorage.whHero)===1?1:0,false);portal.visible=false;$('start').hidden=true;document.body.classList.remove('start-mode');paused=false;safeUntil=performance.now()+2000;banner('Nivel '+level+' · '+theme.name);};}));
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{setSplashProgress(100,'¡Aventura lista!');const b=$('playButton');b.disabled=false;b.innerHTML='Empezar la aventura';$('loadText').textContent=archmageLoaded?'¡Todo listo!':'Listo · personaje alternativo';const sb=$('splashContinue');if(sb)sb.disabled=true;setTimeout(()=>{const splash=$('splash');if(splash){splash.classList.add('splash-exit');setTimeout(()=>{splash.remove();document.body.classList.remove('start-mode');$('start').hidden=false;paused=true;pickHero(Number(localStorage.whHero)===1?1:0,true);markHero();draw();},520);}},650);b.onclick=()=>{if(level===6)setTimeout(exitGate,0);renderer.toneMappingExposure=.98;$('spellButton').textContent=isArcher()?'FLECHA':'HECHIZO';applyTheme();coins.forEach(c=>c.visible=!c.userData.taken);unlockAudio();startCampaignClock();pickHero(Number(localStorage.whHero)===1?1:0,false);portal.visible=false;$('start').hidden=true;document.body.classList.remove('start-mode');paused=false;safeUntil=performance.now()+2000;banner('Nivel '+level+' · '+theme.name);};}));
 })();
 new ResizeObserver(()=>{camera.aspect=root.clientWidth/root.clientHeight;camera.updateProjectionMatrix();renderer.setSize(root.clientWidth,root.clientHeight);composer?.setSize(root.clientWidth,root.clientHeight);}).observe(root);
 
