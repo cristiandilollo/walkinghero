@@ -1,7 +1,7 @@
 import {makeCampaign} from './world30.js?v=97';
-import {loadForestPack} from './forest.js?v=95';
+import {loadForestPack} from './forest.js?v=96';
 import {loadIceFoe} from './icefoe.js?v=95';
-import {makeOutdoor,forestObstacles} from './outdoor.js?v=96';
+import {makeOutdoor,forestObstacles} from './outdoor.js?v=97';
 import {loadDungeon,loadObstacles} from './dungeon.js?v=97';
 let kit=null,ally=null,outdoors={},dungeonTick=null,cryptTick=null,cryptDistrict=null;
 import {loadKayKit} from './kaykit.js?v=96';
@@ -2070,16 +2070,16 @@ function campaignLook(){if(!campaign||!kit)return;const c=campaign.level(level),
  for(const o of new Set(Object.values(outdoors)))o.show(false);
  const woods=Object.values(outdoors).find(o=>o.snow===snow);if(forest&&woods)woods.group.visible=true;
  if(forest){forestTrees.forEach(o=>o.visible=true);forestRocks.forEach(o=>o.visible=true);forestFlowers.forEach(o=>o.visible=true);forestMushrooms.forEach(o=>o.visible=true);path.visible=true;sky.visible=false;}
- campaign.town.visible=townEnvironment;snowFloor.material.color.set(0xa7bad6);snowFloor.material.opacity=1;renderer.toneMappingExposure=forest?.58:snow?.74:.98;noGlow=forest||snow||rain;if(window.__gradePass)window.__gradePass.uniforms.forestMode.value=forest?1:0;campaign.setWeather(c.weather);snowFloor.visible=snow&&level<=10;
+ campaign.town.visible=townEnvironment;snowFloor.material.color.set(0xa7bad6);snowFloor.material.opacity=1;renderer.toneMappingExposure=forest?(rain?.68:snow?.72:.88):snow?.74:.98;noGlow=forest||snow||rain;if(window.__gradePass)window.__gradePass.uniforms.forestMode.value=forest?.35:0;campaign.setWeather(c.weather);snowFloor.visible=snow&&level<=10;
  ground.material=new THREE.MeshStandardMaterial({color:snow?0x9fb2ce:fire?0x3a1f1a:forest?0x3f8f3a:village?0x6a9a4a:0x2a2530,roughness:1});
- const skyColors=forest?(snow?['#526c86','#91a9bf','#cbd9e5']:rain?['#465967','#71828d','#b0bdc4']:['#3698e6','#83c8f2','#dcecf2']):fire?['#1a0605','#5a1a0c','#c2501c']:snow?['#14233f','#2c456e','#5d7699']:rain?['#3a4658','#697789','#9aa6b4']:level<=10?['#0c0a18','#231d36','#3d2c3a']:['#2f86dd','#8fd0ff','#eaf8ff'];
+ const skyColors=forest?(snow?['#526c86','#91a9bf','#cbd9e5']:rain?['#465967','#71828d','#b0bdc4']:['#168fe8','#55b8f2','#c5e9fb']):fire?['#1a0605','#5a1a0c','#c2501c']:snow?['#14233f','#2c456e','#5d7699']:rain?['#3a4658','#697789','#9aa6b4']:level<=10?['#0c0a18','#231d36','#3d2c3a']:['#2f86dd','#8fd0ff','#eaf8ff'];
  if(forest){
   const previous=scene.background;
   scene.background=canvasTex(64,512,g=>{const grad=g.createLinearGradient(0,0,0,512);skyColors.forEach((color,i)=>grad.addColorStop(i*.5,color));g.fillStyle=grad;g.fillRect(0,0,64,512);});
   if(previous?.isTexture)previous.dispose();
  }
  forestWeather.setWeather(forest?c.weather:'');
- gfx.setTheme(skyColors,forest?0x718c78:fire?0xff6a2a:snow?0xcfe4ff:0xffe6a0);scene.fog.color.set(forest?(snow?0x9baea8:rain?0x536c68:0x71877d):skyColors[2]);scene.fog.near=forest?18:22;scene.fog.far=forest?78:level<=4?70:82;
+ gfx.setTheme(skyColors,forest?(snow?0xcfe4ff:rain?0x788995:0x9bdcff):fire?0xff6a2a:snow?0xcfe4ff:0xffe6a0);scene.fog.color.set(forest?(snow?0x9baea8:rain?0x536c68:0x71877d):skyColors[2]);scene.fog.near=forest?18:22;scene.fog.far=forest?78:level<=4?70:82;
  hemi.intensity=forest?(rain?.42:snow?.52:.58):snow?.7:1.1;sun.intensity=forest?(rain?.28:snow?.42:.48):rain?1.1:snow?1:2;moteMat.opacity=0;
  theme={...theme,name:c.name};bossNames[level-1]=c.boss;}
 let noGlow=false,nextSword=0;
