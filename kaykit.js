@@ -43,14 +43,19 @@ export async function loadKayKit(THREE) {
         next.reset(); next.setLoop(once === 'idle' ? THREE.LoopRepeat : THREE.LoopOnce); next.clampWhenFinished = true; next.play();
       };
       e.mixer.addEventListener('finished', () => { if (state === 'hit') play(idle, 'idle'); });
-      e.group.userData.attack = () => { if (state === 'idle' && attack) play(attack, 'hit'); };
+      e.group.userData.attack = () => {
+        if (state !== 'idle' || !attack) return null;
+        play(attack, 'hit');
+        const duration = attack.getClip()?.duration || 1.1;
+        return {duration, releaseAt: duration * .63};
+      };
     e.group.userData.react = what => {
         if (what === 'die') play(die, 'die');
         else if (what === 'hit') play(hit, 'hit');
         else if (state === 'die') play(idle, 'idle');
       };
   }
-  const hero = {idle: 'Idle_A', walk: 'Walking_A', run: 'Running_A', jump: 'Jump_Idle'};
+  const hero = {idle: 'Idle_A', walk: 'Walking_A', run: 'Running_A', jump: 'Jump_Idle', attack: 'Throw'};
   // Personajes propios armados sobre los modelos base.
   const solid = color => new THREE.MeshStandardMaterial({color, roughness: .8, flatShading: true});
   function dress(c, {tint, parts, beard, mohawk, axe}) {
