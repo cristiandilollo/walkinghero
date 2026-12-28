@@ -97,7 +97,6 @@ export async function makeCampaign(THREE,scene,makeSkeletonActor){
       addPart(g,new THREE.CylinderGeometry(.09,.09,.14,10),0xb18a55,side*.76,.43,-.05).rotation.z=Math.PI/2;
     }
     addPart(g,box(.12,.12,.8),0x68452d,0,.42,-1.05);
-    barrel(0,0); // no-op placeholder avoided below
   }
   function stall(x,z,flip=1,cloth=0x9c3e36){
     const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=flip*.04;town.add(g);
