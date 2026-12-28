@@ -1863,9 +1863,69 @@ const createCampaignSkeleton=(name,height,move,variant=0)=>{
  skeleton.userData.move=move;
  return skeleton;
 };
+let forestOrcFactory=null,forestOrcLoadStarted=false,forestOrcLoadFailed=false;
+function restoreForestOrcFlags(foe){
+ if(!foe.userData.forestOrcActive)return;
+ foe.userData.customGLB=foe.userData.forestOrcPreviousCustomGLB;
+ foe.userData.enemyKind=foe.userData.forestOrcPreviousEnemyKind;
+ foe.userData.forestOrcActive=false;
+ delete foe.userData.forestOrcPreviousCustomGLB;
+ delete foe.userData.forestOrcPreviousEnemyKind;
+}
+function addForestOrcToFoe(foe,slot,move){
+ const actor=forestOrcFactory?.();if(!actor)return false;
+ foe.userData.forestOrcPreviousCustomGLB=foe.userData.customGLB;
+ foe.userData.forestOrcPreviousEnemyKind=foe.userData.enemyKind;
+ foe.userData.forestOrcActive=true;
+ foe.userData.customGLB=true;
+ foe.userData.enemyKind='ogre';
+ foe.userData.sway=0;
+ actor.userData.move=move;
+ slot.clear();
+ slot.add(actor);
+ slot.visible=true;
+ return true;
+}
+function installForestOrcs(){
+ if(!forestOrcFactory||!campaign||level<=10||level>20)return;
+ const t=enemyType();
+ const chasing=run%LEVEL_M>=LEVEL_M*.5;
+ const move=chasing?'pursue':'patrol';
+ foes.forEach((foe,i)=>{
+  if(i%4!==2||foe.userData.dead)return;
+  if(foe.userData.forestOrcActive)return;
+  addForestOrcToFoe(foe,foe.children[t],move);
+ });
+}
+function requestForestOrc(){
+ if(forestOrcFactory||forestOrcLoadStarted||forestOrcLoadFailed)return;
+ forestOrcLoadStarted=true;
+ setTimeout(()=>{
+  import('./forestOrc.js?v=1')
+   .then(module=>module.loadForestOrc(THREE))
+   .then(factory=>{
+    if(typeof factory!=='function')throw new Error('No se pudo crear el enemigo GLB.');
+    forestOrcFactory=factory;
+    forestOrcLoadStarted=false;
+    installForestOrcs();
+   })
+   .catch(error=>{
+    forestOrcLoadStarted=false;
+    forestOrcLoadFailed=true;
+    console.warn('El orco del bosque no se pudo cargar; el nivel sigue funcionando con sus enemigos normales.',error);
+   });
+ },900);
+}
 function campaignLook(){if(!campaign||!kit)return;const c=campaign.level(level),t=enemyType(),forest=level>10&&level<=20,village=level>20;
- foes.forEach((f,i)=>{f.userData.sway=0;f.userData.hp=enemyHP(t);f.children[t].clear();
+ foes.forEach((f,i)=>{
+  restoreForestOrcFlags(f);
+  f.userData.sway=0;f.userData.hp=enemyHP(t);f.children[t].clear();
   const enemyName=i%3===1?c.main:c.prev;
+  const useOrc=forest&&i%4===2&&!!forestOrcFactory;
+  if(useOrc){
+   const chasing=run%LEVEL_M>=LEVEL_M*.5;
+   if(addForestOrcToFoe(f,f.children[t],chasing?'pursue':'patrol'))return;
+  }
   const actor=level<=10?kit.enemy(i+level):campaign.actor(enemyName,campaign.H[enemyName],c.move,i+level);
   if(actor.userData.move==='march')actor.userData.move='patrol';
   f.children[t].add(actor);f.children[t].visible=true;
@@ -1937,14 +1997,20 @@ function combat(now,dt){fight(now,dt);logs.forEach(l=>l.visible=!bossOn&&l.userD
   if(f){burst(q.m.position);flash(q.m.position,spellColor(),1.2,.3,12);f.userData.hp-=spellDamage;if(f.userData.hp<=0)kill(f);else f.children[enemyType()]?.children[0]?.userData.react?.('hit'),$('status').textContent='Impacto mágico · '+Math.ceil(f.userData.hp)+' impactos restantes';q.life=0;}
   else if(bossOn&&!bossDying&&bossIntroTimer<=0&&Math.abs(boss.position.z-q.m.position.z)<(level===99?1.8:.9)&&Math.abs(boss.position.x-q.m.position.x)<(level===99?4.6:1.2)){q.life=0;flash(q.m.position,spellColor(),1.8,.35,14);hitBoss(spellDamage);}
   if(q.life<=0){removeProjectile(q.m);spells.splice(i,1);}}
- for(const f of foes){f.visible=level!==99&&(!f.userData.dead||performance.now()<f.userData.dyingUntil)&&!bossOn&&!(shooter()&&f.userData.p%6);if(!f.visible||f.userData.dead)continue;f.children[enemyType()]?.children[0]?.userData.react?.('revive');{const v=f.children[enemyType()]?.children[0],move=v?.userData.move;if(v){if(v.userData.attack&&!v.userData.canThrowBones&&!f.userData.dead){const d=hero.position.z-f.position.z;if(d>0&&d<4.5)v.userData.attack();}if(move==='hop')v.position.y=Math.abs(Math.sin(now*.004+f.position.z))*.55;if(move==='patrol'){const x=Math.sin(now*.0016+f.position.z)*1.1;f.position.x+=x-(f.userData.sway||0);f.userData.sway=x;}const gap=hero.position.z-f.position.z;if(move==='zigzag'){const x=Math.sin(now*.0042+f.id)*1.7;f.position.x+=x-(f.userData.sway||0);f.userData.sway=x;}if(move==='leap')v.position.y=Math.max(0,Math.sin(now*.0032+f.id))*1.7;if(move==='blink')v.visible=Math.sin(now*.004+f.id)>-.35;if(move==='ambush')v.position.y+=((gap<9?0:-1.8)-v.position.y)*Math.min(1,dt*6);if(move==='pursue'){
+ for(const f of foes){
+ f.visible=level!==99&&(!f.userData.dead||performance.now()<f.userData.dyingUntil)&&!bossOn&&!(shooter()&&f.userData.p%6);
+ const currentActor=f.children[enemyType()]?.children[0];
+ if(f.visible)currentActor?.userData.updateAnimation?.(dt);
+ if(!f.visible||f.userData.dead)continue;
+ currentActor?.userData.react?.('revive');
+ {const v=currentActor,move=v?.userData.move;if(v){v.userData.setLocomotion?.(move==='pursue'?'run':'walk');if(v.userData.attack&&!v.userData.canThrowBones&&!f.userData.dead){const d=hero.position.z-f.position.z;if(d>0&&d<4.5)v.userData.attack();}if(move==='hop')v.position.y=Math.abs(Math.sin(now*.004+f.position.z))*.55;if(move==='patrol'){const x=Math.sin(now*.0016+f.position.z)*1.1;f.position.x+=x-(f.userData.sway||0);f.userData.sway=x;}const gap=hero.position.z-f.position.z;if(move==='zigzag'){const x=Math.sin(now*.0042+f.id)*1.7;f.position.x+=x-(f.userData.sway||0);f.userData.sway=x;}if(move==='leap')v.position.y=Math.max(0,Math.sin(now*.0032+f.id))*1.7;if(move==='blink')v.visible=Math.sin(now*.004+f.id)>-.35;if(move==='ambush')v.position.y+=((gap<9?0:-1.8)-v.position.y)*Math.min(1,dt*6);if(move==='pursue'){
  const distanceToPlayer=hero.position.z-f.position.z;
  if(distanceToPlayer>1.15&&distanceToPlayer<36)f.position.z+=dt*1.35;
  f.userData.x+=(hero.position.x-f.userData.x)*Math.min(1,dt*1.6);
 }if(move==='roll'&&gap>0&&gap<13){f.position.z+=dt*2.6;v.rotation.y+=dt*11;}if(move==='charge'&&f.position.z<hero.position.z&&hero.position.z-f.position.z<14)f.position.z+=dt*1.6;}}const u=f.userData,dz=hero.position.z-f.position.z;
   u.clock=(u.clock||u.p)+dt*pace;const c=u.clock,kind=(u.p/2+level)%4;
   const off=kind===0?Math.sin(c*1.2)*1.1:kind===1?Math.asin(Math.sin(c*2))*1.05:kind===2?Math.sin(c*.8)*.7:Math.cos(c*1.8)*.9;
-  if(!u.customGLB)animateFoe(f.children[enemyType()].children[0],enemyType(),c+u.p);else{const enemyModel=f.children[enemyType()].children[0].children[0];if(enemyModel){if(u.enemyKind==='gargoyle')enemyModel.rotation.z=Math.sin(c*3)*.09;else if(u.enemyKind==='wisp'){enemyModel.rotation.y+=dt*.9;enemyModel.position.y=.12+Math.sin(c*3.4)*.1;}else if(u.enemyKind==='owl')enemyModel.rotation.z=Math.sin(c*2.4)*.1;else enemyModel.rotation.y=Math.sin(c*1.3)*.12;}}f.position.x=THREE.MathUtils.clamp(u.x+off,-2.5,2.5);f.position.y=kind===2&&level%10!==4?Math.max(0,Math.sin(c*3))*.65:Math.abs(Math.sin(c*6))*.08;if(kind===3)f.position.z+=Math.sin(c*1.8)*1.7*dt*pace;f.rotation.y=dz>0?0:Math.PI;
+  if(!u.customGLB)animateFoe(f.children[enemyType()].children[0],enemyType(),c+u.p);else{const enemyModel=f.children[enemyType()].children[0].children[0];if(enemyModel){if(u.enemyKind==='gargoyle')enemyModel.rotation.z=Math.sin(c*3)*.09;else if(u.enemyKind==='wisp'){enemyModel.rotation.y+=dt*.9;enemyModel.position.y=.12+Math.sin(c*3.4)*.1;}else if(u.enemyKind==='owl')enemyModel.rotation.z=Math.sin(c*2.4)*.1;else if(u.enemyKind!=='ogre')enemyModel.rotation.y=Math.sin(c*1.3)*.12;}}f.position.x=THREE.MathUtils.clamp(u.enemyKind==='ogre'&&move==='pursue'?u.x:u.x+off,-2.5,2.5);f.position.y=u.enemyKind==='ogre'?0:(kind===2&&level%10!==4?Math.max(0,Math.sin(c*3))*.65:Math.abs(Math.sin(c*6))*.08);if(kind===3&&u.enemyKind!=='ogre')f.position.z+=Math.sin(c*1.8)*1.7*dt*pace;f.rotation.y=dz>0?0:Math.PI;
   if(Math.abs(dz)<.6&&Math.abs(hero.position.x-f.position.x)<.75&&hero.position.y<1.15){
    if(vy<0&&hero.position.y>.35){kill(f);vy=6;}else if(now>safeUntil)hurt(now);}}
  skeletonBoneAttacks(now,dt);
@@ -1952,7 +2018,7 @@ function combat(now,dt){fight(now,dt);logs.forEach(l=>l.visible=!bossOn&&l.userD
  if(level%2===0&&!potion.visible&&Number(localStorage.whPotion||0)!==level&&run%LEVEL_M>=LEVEL_M*.5&&!gpsMode){potion.visible=true;potion.position.set((Math.random()-.5)*4,.55,hero.position.z-25);}
  if(potion.visible){potion.rotation.y+=dt*2;if(potion.position.z>hero.position.z+8){potion.visible=false;localStorage.whPotion=level;}
   if(lives<5&&Math.hypot(hero.position.x-potion.position.x,hero.position.z-potion.position.z)<.8&&hero.position.y<1.2){lives++;hearts();localStorage.whPotion=level;potion.visible=false;burst(potion.position);tone(400,1200,.6,.2,'triangle');$('status').textContent='¡Poción! +1 vida';}}}
-$('cardButton').onclick=()=>{startLevelCoins();if(level===11)setTimeout(exitGate,0);$('card').hidden=true;$('shopPanel').hidden=true;if(merchantShopVisual)merchantShopVisual.visible=false;paused=false;safeUntil=performance.now()+2000;banner(theme.name);};
+$('cardButton').onclick=()=>{startLevelCoins();if(level===11)setTimeout(exitGate,0);$('card').hidden=true;$('shopPanel').hidden=true;if(merchantShopVisual)merchantShopVisual.visible=false;paused=false;if(level>10&&level<=20)requestForestOrc();safeUntil=performance.now()+2000;banner(theme.name);};
 function openMenu(){if(paused)return;paused=true;release();for(const k in keys)keys[k]=false;$('menu').hidden=false;$('resetGame').textContent='Reiniciar juego';}
 $('menuButton').onclick=openMenu;$('resume').onclick=()=>{$('menu').hidden=true;paused=false;safeUntil=performance.now()+1500;};
 $('resetLevel').onclick=()=>{localStorage.whRun3=(level-1)*LEVEL_M;localStorage.whLives=5;location.reload();};
@@ -2073,7 +2139,7 @@ requestAnimationFrame(animate);
  try{await loadObstacles(THREE,logs);applyTheme();}catch(error){console.warn('Sin obstáculos nuevos',error);}
  try{cryptDistrict=new THREE.Group();cryptDistrict.visible=false;scene.add(cryptDistrict);cryptTick=await loadDungeon(THREE,cryptDistrict,glow,true);dungeonTick=await loadDungeon(THREE,marketDistrict,glow);applyTheme();}catch(error){console.warn('No se pudo cargar la mazmorra.',error);$('status').textContent='Escenario no cargado: '+error.message;}
  pickHero(Number(localStorage.whHero)===1?1:0,true);startLook();startStage();
- requestAnimationFrame(()=>requestAnimationFrame(()=>{const b=$('playButton');b.disabled=false;b.innerHTML='COMENZAR AVENTURA';$('loadText').textContent=archmageLoaded?'¡Todo listo!':'Listo · personaje alternativo';b.onclick=()=>{if(level===11)setTimeout(exitGate,0);renderer.toneMappingExposure=.98;$('spellButton').textContent=isArcher()?'FLECHA':'HECHIZO';applyTheme();coins.forEach(c=>c.visible=!c.userData.taken);unlockAudio();startCampaignClock();pickHero(Number(localStorage.whHero)===1?1:0,false);moveVelocityX=0;moveVelocityZ=0;hero.rotation.y=Math.PI;portal.visible=false;$('start').hidden=true;document.body.classList.remove('start-mode');paused=false;safeUntil=performance.now()+2000;banner('Nivel '+level+' · '+theme.name);};}));
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{const b=$('playButton');b.disabled=false;b.innerHTML='COMENZAR AVENTURA';$('loadText').textContent=archmageLoaded?'¡Todo listo!':'Listo · personaje alternativo';b.onclick=()=>{if(level===11)setTimeout(exitGate,0);renderer.toneMappingExposure=.98;$('spellButton').textContent=isArcher()?'FLECHA':'HECHIZO';applyTheme();coins.forEach(c=>c.visible=!c.userData.taken);unlockAudio();startCampaignClock();pickHero(Number(localStorage.whHero)===1?1:0,false);moveVelocityX=0;moveVelocityZ=0;hero.rotation.y=Math.PI;portal.visible=false;$('start').hidden=true;document.body.classList.remove('start-mode');paused=false;if(level>10&&level<=20)requestForestOrc();safeUntil=performance.now()+2000;banner('Nivel '+level+' · '+theme.name);};}));
 })();
 new ResizeObserver(()=>{camera.aspect=root.clientWidth/root.clientHeight;camera.updateProjectionMatrix();renderer.setSize(root.clientWidth,root.clientHeight);composer?.setSize(root.clientWidth,root.clientHeight);}).observe(root);
 
