@@ -51,15 +51,15 @@ function makeForestWeather(THREE,scene){
  const root=new THREE.Group();root.visible=false;scene.add(root);
  const cloudGeo=new THREE.SphereGeometry(1,18,12);
  const cloudMats={
-  sun:new THREE.MeshStandardMaterial({color:0xf7fbff,roughness:1,fog:false}),
-  rain:new THREE.MeshStandardMaterial({color:0x465564,roughness:1,fog:false}),
-  snow:new THREE.MeshStandardMaterial({color:0xb9c9d8,roughness:1,fog:false})
+  sun:[0xffffff,0xf7fbff,0xeaf3f8].map(color=>new THREE.MeshStandardMaterial({color,roughness:1,fog:false})),
+  rain:[0x68737b,0x77828a,0x56616a].map(color=>new THREE.MeshStandardMaterial({color,roughness:1,fog:false})),
+  snow:[0xc2d0dc,0xd2dce5,0xaebfce].map(color=>new THREE.MeshStandardMaterial({color,roughness:1,fog:false}))
  };
  const clouds=[];
  for(let i=0;i<9;i++){
   const g=new THREE.Group(),baseX=((i%3)-1)*13+(Math.sin(i*8.1)*2.2),baseY=11.5+(i%3)*1.15,baseZ=-27-Math.floor(i/3)*17;
   const parts=[[-1.45,0,0,1.65],[-.25,.55,0,2.05],[1.2,.12,0,1.55],[.25,-.12,.45,1.35]];
-  for(const [x,y,z,r] of parts){const m=new THREE.Mesh(cloudGeo,cloudMats.sun);m.position.set(x*r*.52,y*r*.5,z);m.scale.set(r,r*.62,r*.68);m.castShadow=false;m.receiveShadow=false;g.add(m);}
+  for(const [partIndex,[x,y,z,r]] of parts.entries()){const m=new THREE.Mesh(cloudGeo,cloudMats.sun[partIndex%cloudMats.sun.length]);m.position.set(x*r*.52,y*r*.5,z);m.scale.set(r,r*.62,r*.68);m.castShadow=false;m.receiveShadow=false;g.add(m);}
   g.position.set(baseX,baseY,baseZ);root.add(g);clouds.push({group:g,x:baseX,y:baseY,z:baseZ,phase:i*1.37});
  }
  const sunGroup=new THREE.Group();
@@ -71,8 +71,8 @@ function makeForestWeather(THREE,scene){
   weather=next||'';
   root.visible=['sun','rain','snow'].includes(weather);
   sunGroup.visible=weather==='sun';
-  const material=cloudMats[weather]||cloudMats.sun;
-  clouds.forEach(({group})=>group.traverse(o=>{if(o.isMesh)o.material=material;}));
+  const materials=cloudMats[weather]||cloudMats.sun;
+  clouds.forEach(({group})=>group.traverse(o=>{if(o.isMesh){const index=group.children.indexOf(o);o.material=materials[Math.max(0,index)%materials.length];}}));
  }
  function tick(now,heroZ){
   if(!root.visible)return;
@@ -2072,7 +2072,7 @@ function campaignLook(){if(!campaign||!kit)return;const c=campaign.level(level),
  if(forest){forestTrees.forEach(o=>o.visible=true);forestRocks.forEach(o=>o.visible=true);forestFlowers.forEach(o=>o.visible=true);forestMushrooms.forEach(o=>o.visible=true);path.visible=true;sky.visible=false;}
  campaign.town.visible=townEnvironment;snowFloor.material.color.set(0xa7bad6);snowFloor.material.opacity=1;renderer.toneMappingExposure=forest?.58:snow?.74:.98;noGlow=forest||snow||rain;if(window.__gradePass)window.__gradePass.uniforms.forestMode.value=forest?1:0;campaign.setWeather(c.weather);snowFloor.visible=snow&&level<=10;
  ground.material=new THREE.MeshStandardMaterial({color:snow?0x9fb2ce:fire?0x3a1f1a:forest?0x3f8f3a:village?0x6a9a4a:0x2a2530,roughness:1});
- const skyColors=forest?(snow?['#526c86','#91a9bf','#cbd9e5']:rain?['#35495c','#657b8b','#a1b0b9']:['#477ca7','#91b5cc','#cbd9d5']):fire?['#1a0605','#5a1a0c','#c2501c']:snow?['#14233f','#2c456e','#5d7699']:rain?['#3a4658','#697789','#9aa6b4']:level<=10?['#0c0a18','#231d36','#3d2c3a']:['#2f86dd','#8fd0ff','#eaf8ff'];
+ const skyColors=forest?(snow?['#526c86','#91a9bf','#cbd9e5']:rain?['#465967','#71828d','#b0bdc4']:['#3698e6','#83c8f2','#dcecf2']):fire?['#1a0605','#5a1a0c','#c2501c']:snow?['#14233f','#2c456e','#5d7699']:rain?['#3a4658','#697789','#9aa6b4']:level<=10?['#0c0a18','#231d36','#3d2c3a']:['#2f86dd','#8fd0ff','#eaf8ff'];
  if(forest){
   const previous=scene.background;
   scene.background=canvasTex(64,512,g=>{const grad=g.createLinearGradient(0,0,0,512);skyColors.forEach((color,i)=>grad.addColorStop(i*.5,color));g.fillStyle=grad;g.fillRect(0,0,64,512);});
