@@ -1797,7 +1797,7 @@ for(let wi=1;wi<21;wi++)buildThemedDistrict(wi);
 
 const snowFloor=new THREE.Mesh(new THREE.PlaneGeometry(12.6,160),new THREE.MeshStandardMaterial({color:0xeef5ff,roughness:.95,transparent:true,opacity:.9}));
 snowFloor.rotation.x=-Math.PI/2;snowFloor.position.y=.035;snowFloor.receiveShadow=true;snowFloor.visible=false;scene.add(snowFloor);
-function applyTheme(){enemyAssaultTriggeredLevel=0;FOREST.forEach((v,i)=>{themes[i+5].name=v[4];bossNames[i+5]=v[5];});clearBalls();['Calabozo Nevado','Fosa de Hielo','Patio del Sol','Bosque Libre'].forEach((n,i)=>themes[i+2].name=n);for(const c of boss.children)c.children[0]?.userData.react?.('revive');diff=Math.min(5,1+.2*Math.floor((level-1)/5));pace=Math.sqrt(diff);if(!shooter())darkWizardHits=0;for(const q of hostileSpells)removeProjectile(q.m);hostileSpells.length=0;for(const q of spells)removeProjectile(q.m);spells.length=0;for(const q of boneProjectiles)scene.remove(q.m);boneProjectiles.length=0;for(const q of finalProjectiles)scene.remove(q.m);finalProjectiles.length=0;for(const e of fx){if(e.o.parent)e.o.parent.remove(e.o);e.o.material?.dispose();}fx.length=0;bossIntroTimer=0;bossDying=false;bossDeathTimer=0;theme=themes[Math.min(level-1,20)];
+function applyTheme(){enemyAssaultTriggeredLevel=0;FOREST.forEach((v,i)=>{themes[i+5].name=v[4];bossNames[i+5]=v[5];});clearBalls();['Calabozo Nevado','Fosa de Hielo','Patio del Sol','Bosque Libre'].forEach((n,i)=>themes[i+2].name=n);for(const c of boss.children)c.children[0]?.userData.react?.('revive');diff=Math.min(5,1+.2*Math.floor((level-1)/5));pace=Math.sqrt(diff);if(!shooter())darkWizardHits=0;for(const q of hostileSpells)removeProjectile(q.m);hostileSpells.length=0;for(const q of spells)removeProjectile(q.m);spells.length=0;for(const q of boneProjectiles)scene.remove(q.m);boneProjectiles.length=0;heroSwordAttack=null;foes.forEach(f=>{f.userData.pendingBoneThrow=null;});for(const q of finalProjectiles)scene.remove(q.m);finalProjectiles.length=0;for(const e of fx){if(e.o.parent)e.o.parent.remove(e.o);e.o.material?.dispose();}fx.length=0;bossIntroTimer=0;bossDying=false;bossDeathTimer=0;theme=themes[Math.min(level-1,20)];
  const previousBackground=scene.background;
  scene.background=canvasTex(64,512,g=>{const q=g.createLinearGradient(0,0,0,512);theme.sky.forEach((c,i)=>q.addColorStop(i*.4,c));q.addColorStop(1,theme.sky[2]);g.fillStyle=q;g.fillRect(0,0,64,512);g.fillStyle='rgba(6,8,24,.22)';g.fillRect(0,0,64,512);});
  if(previousBackground?.isTexture)previousBackground.dispose();
@@ -1897,27 +1897,39 @@ function makeBoneProjectile(){
  }
  return bone;
 }
+function launchBoneProjectile(f){
+ const m=makeBoneProjectile();
+ m.position.set(f.position.x,1.18,f.position.z+.42);
+ const dx=hero.position.x-m.position.x,dz=hero.position.z-m.position.z;
+ const distance=Math.max(1,Math.hypot(dx,dz));
+ const flight=Math.max(.7,Math.min(1.45,distance/8.5));
+ const gravity=8.2,targetY=hero.position.y+.68;
+ const velocity=new THREE.Vector3(dx/flight,(targetY-m.position.y+.5*gravity*flight*flight)/flight,dz/flight);
+ scene.add(m);boneProjectiles.push({m,velocity,life:flight+.65});
+ tone(390,230,.13,.06,'triangle');
+}
 function skeletonBoneAttacks(now,dt){
- if(level<=30&&!bossOn&&boneProjectiles.length<5){
+ const pendingCount=foes.filter(f=>f.userData.pendingBoneThrow).length;
+ if(level<=30&&!bossOn&&boneProjectiles.length+pendingCount<5){
   for(const f of foes){
-   if(!f.visible||f.userData.dead)continue;
+   if(!f.visible||f.userData.dead||f.userData.pendingBoneThrow)continue;
    const rogue=f.children[enemyType()]?.children[0];
    if(!rogue?.userData.canThrowBones)continue;
    const gap=hero.position.z-f.position.z;
    if(gap<4.5||gap>17||now<(f.userData.nextBoneAt||0))continue;
+   const cue=rogue.userData.throw?.();
+   if(!cue)continue;
    f.userData.nextBoneAt=now+3900+f.userData.p*90;
-   rogue.userData.throw?.();
-   const m=makeBoneProjectile();
-   m.position.set(f.position.x,1.18,f.position.z+.42);
-   const dx=hero.position.x-m.position.x,dz=hero.position.z-m.position.z;
-   const distance=Math.max(1,Math.hypot(dx,dz));
-   const flight=Math.max(.7,Math.min(1.45,distance/8.5));
-   const gravity=8.2,targetY=hero.position.y+.68;
-   const velocity=new THREE.Vector3(dx/flight,(targetY-m.position.y+.5*gravity*flight*flight)/flight,dz/flight);
-   scene.add(m);boneProjectiles.push({m,velocity,life:flight+.65});
-   tone(390,230,.13,.06,'triangle');
-   if(boneProjectiles.length>=5)break;
+   f.userData.pendingBoneThrow={at:now+cue.releaseAt*1000};
+   if(boneProjectiles.length+foes.filter(x=>x.userData.pendingBoneThrow).length>=5)break;
   }
+ }
+ for(const f of foes){
+  const cue=f.userData.pendingBoneThrow;
+  if(!cue||now<cue.at)continue;
+  f.userData.pendingBoneThrow=null;
+  if(!f.visible||f.userData.dead||bossOn)continue;
+  launchBoneProjectile(f);
  }
  for(let i=boneProjectiles.length-1;i>=0;i--){
   const p=boneProjectiles[i];p.life-=dt;p.velocity.y-=8.2*dt;p.m.position.addScaledVector(p.velocity,dt);
@@ -2094,8 +2106,60 @@ const arrowParts=[
  [new THREE.CylinderGeometry(.095,.095,.09,8),0xffc531,.33],[new THREE.BoxGeometry(.34,.05,.26),0x3fa34d,-.36],[new THREE.BoxGeometry(.05,.34,.26),0x3fa34d,-.36]
 ].map(([g,color,z],i)=>{if(i<3)g.rotateX(Math.PI/2);return [g,new THREE.MeshStandardMaterial({color,roughness:.6,flatShading:true}),z];});
 function makeArrow(dir){const a=new THREE.Group();for(const [g,m,z] of arrowParts){const p=new THREE.Mesh(g,m);p.position.z=z;p.castShadow=true;a.add(p);}a.rotation.y=dir>0?0:Math.PI;return a;}
-function shotSound(){if(isArcher()){tone(420,200,.09,.13,'sine');tone(820,780,.06,.045,'triangle',.01);}else{const n=[784,880,1047,1175,1319][Math.floor(Math.random()*5)];tone(n,n,.3,.1,'sine');tone(n*2,n*2,.16,.028,'sine',.03);}}
-function cast(){unlockAudio();const now=performance.now();if(paused||gpsMode||now-lastSpell<350)return;lastSpell=now;const dir=Math.cos(hero.rotation.y)>0?1:-1,m=isArcher()?makeArrow(dir):new THREE.Mesh(spellGeo,spellMat);if(!isArcher())m.scale.setScalar(1+Math.min(spellPowerLevel*.07,.55));m.position.set(hero.position.x,hero.position.y+.7,hero.position.z+dir*.5);scene.add(m);if(!isArcher()){glow(spellColor(),1.5,m);glow(0xffffff,.6,m);flash(m.position,spellColor(),2.2,.18,8);}spells.push({m,dir,life:1});if(perk==='triple')for(const dx of [-.9,.9]){const n=m.clone();n.position.x+=dx;scene.add(n);spells.push({m:n,dir,life:1});}shotSound();}
+const swordBladeMat=new THREE.MeshStandardMaterial({color:0xd9e8f5,metalness:.82,roughness:.24});
+const swordEdgeMat=new THREE.MeshStandardMaterial({color:0xf8fbff,metalness:.88,roughness:.18});
+const swordGoldMat=new THREE.MeshStandardMaterial({color:0xd4a84f,metalness:.72,roughness:.28});
+const swordGripMat=new THREE.MeshStandardMaterial({color:0x493126,roughness:.72});
+const swordGemMat=new THREE.MeshStandardMaterial({color:0x7ff9ff,emissive:0x1688a5,emissiveIntensity:.8,metalness:.25,roughness:.25});
+const swordBladeGeo=new THREE.BoxGeometry(.15,.055,.76);
+const swordRidgeGeo=new THREE.BoxGeometry(.025,.018,.65);
+const swordTipGeo=new THREE.ConeGeometry(.105,.28,4);
+const swordGuardGeo=new THREE.BoxGeometry(.46,.085,.11);
+const swordHandleGeo=new THREE.CylinderGeometry(.055,.065,.34,7);
+const swordPommelGeo=new THREE.OctahedronGeometry(.095,0);
+function makeSwordProjectile(dir){
+ const sword=new THREE.Group();
+ const blade=new THREE.Mesh(swordBladeGeo,swordBladeMat);blade.position.z=.39;blade.castShadow=true;sword.add(blade);
+ const ridge=new THREE.Mesh(swordRidgeGeo,swordEdgeMat);ridge.position.set(0,.036,.39);sword.add(ridge);
+ const tip=new THREE.Mesh(swordTipGeo,swordBladeMat);tip.rotation.x=Math.PI/2;tip.position.z=.91;tip.castShadow=true;sword.add(tip);
+ const guard=new THREE.Mesh(swordGuardGeo,swordGoldMat);guard.position.z=-.03;guard.castShadow=true;sword.add(guard);
+ const grip=new THREE.Mesh(swordHandleGeo,swordGripMat);grip.rotation.x=Math.PI/2;grip.position.z=-.25;grip.castShadow=true;sword.add(grip);
+ const pommel=new THREE.Mesh(swordPommelGeo,swordGemMat);pommel.position.z=-.46;pommel.scale.set(.8,.8,.9);sword.add(pommel);
+ sword.rotation.y=dir>0?0:Math.PI;
+ return sword;
+}
+function shotSound(){tone(520,760,.12,.11,'triangle');tone(1040,920,.18,.055,'sine',.035);tone(260,120,.12,.035,'sine');}
+let heroSwordAttack=null;
+function beginHeroSwordThrow(dir){
+ const heroIndex=Number(localStorage.whHero)===1?1:0;
+ const mixer=heroIndex===0?archmageMixer:fireMageMixer;
+ const actions=heroIndex===0?archmageActions:fireMageActions;
+ const currentName=heroIndex===0?archmageActionName:fireMageActionName;
+ const attack=actions.attack;
+ if(!mixer||!attack||heroSwordAttack)return false;
+ const previous=actions[currentName]||actions.idle;
+ const duration=attack.getClip()?.duration||1.2;
+ attack.reset();attack.setLoop(THREE.LoopOnce,1);attack.clampWhenFinished=true;attack.play();
+ if(previous&&previous!==attack)attack.crossFadeFrom(previous,.13,false);
+ if(heroIndex===0)archmageActionName='attack';else fireMageActionName='attack';
+ heroSwordAttack={heroIndex,dir,elapsed:0,duration,releaseAt:duration*.63,launched:false};
+ return true;
+}
+function launchHeroSword(dir){
+ const m=makeSwordProjectile(dir);
+ m.position.set(hero.position.x,hero.position.y+1.12,hero.position.z+dir*.78);
+ scene.add(m);spells.push({m,dir,life:1.25,speed:18,isSword:true,trailAt:0});
+ flash(m.position.clone(),spellColor(),1.25,.18,8);
+ shotSound();
+ $('status').textContent='¡Espada lanzada!';
+}
+function cast(){
+ unlockAudio();
+ const now=performance.now(),dir=Math.cos(hero.rotation.y)>0?1:-1;
+ if(paused||gpsMode||now-lastSpell<450||heroSwordAttack)return;
+ if(!beginHeroSwordThrow(dir))return;
+ lastSpell=now;
+}
 function magic(){[1047,1319,1568,2093,2637,3136].forEach((f,i)=>{tone(f,f*1.01,.45,.07,'sine',i*.04);tone(f*1.006,f*1.02,.3,.03,'triangle',i*.04+.02);});tone(400,1800,.35,.05,'triangle');}
 $('spellButton').addEventListener('pointerdown',e=>{e.preventDefault();cast();});
 addEventListener('keydown',e=>{if(e.code==='KeyF'&&!e.repeat)cast();});
@@ -2131,10 +2195,11 @@ function combat(now,dt){fight(now,dt);logs.forEach(l=>l.visible=!bossOn&&l.userD
  for(const q of hostileSpells)flash(q.m.position,shotColor,.6,.25,-1);
  for(let i=hostileSpells.length-1;i>=0;i--){const q=hostileSpells[i];q.life-=dt;q.m.position.addScaledVector(q.v,dt);if(q.life<=0){removeProjectile(q.m);hostileSpells.splice(i,1);continue;}if(Math.hypot(hero.position.x-q.m.position.x,hero.position.z-q.m.position.z)<.68&&Math.abs(hero.position.y+.65-q.m.position.y)<1.05&&now>lastDarkWizardHit+350){lastDarkWizardHit=now;darkWizardHits++;burst(q.m.position);flash(q.m.position,0xc28aff,1.5,.28,10);removeProjectile(q.m);hostileSpells.splice(i,1);if(darkWizardHits>=3){darkWizardHits=0;hurt(now);$('status').textContent='¡3 impactos oscuros! Perdiste 1 vida';}else{$('status').textContent='Hechizo oscuro recibido · '+darkWizardHits+'/3';tone(180,95,.2,.15,'square');}continue;}}
  if(level===99&&bossOn){for(let i=finalProjectiles.length-1;i>=0;i--){const q=finalProjectiles[i];q.life-=dt;q.m.position.addScaledVector(q.v,dt);q.m.rotation.x+=dt*3;q.m.rotation.y+=dt*2;if(q.life<=0||Math.abs(q.m.position.z-hero.position.z)>18){scene.remove(q.m);finalProjectiles.splice(i,1);continue;}if(Math.hypot(hero.position.x-q.m.position.x,hero.position.z-q.m.position.z)<.9&&Math.abs(hero.position.y+.7-q.m.position.y)<1.1&&now>safeUntil){scene.remove(q.m);finalProjectiles.splice(i,1);hurt(now);$('status').textContent='¡Impacto del mago gigante!';}}}
- for(let i=spells.length-1;i>=0;i--){const q=spells[i];q.life-=dt;q.m.position.z+=q.dir*14*dt;q.m.position.x+=(q.vx||0)*dt;
-  if(!q.m.isGroup)for(let k=0;k<2;k++){const p=q.m.position.clone();p.x+=(Math.random()-.5)*.3;p.y+=(Math.random()-.5)*.3;p.z-=q.dir*k*.2;flash(p,k?0xffffff:spellColor(),.5,.22,-1);}
+ for(let i=spells.length-1;i>=0;i--){const q=spells[i];q.life-=dt;q.m.position.z+=q.dir*(q.speed||14)*dt;q.m.position.x+=(q.vx||0)*dt;
+  if(q.isSword){q.m.rotation.z+=dt*1.15;if(now>(q.trailAt||0)){q.trailAt=now+65;flash(q.m.position.clone(),spellColor(),.38,.12,-1);}}
+  else if(!q.m.isGroup)for(let k=0;k<2;k++){const p=q.m.position.clone();p.x+=(Math.random()-.5)*.3;p.y+=(Math.random()-.5)*.3;p.z-=q.dir*k*.2;flash(p,k?0xffffff:spellColor(),.5,.22,-1);}
   const f=foes.find(f=>f.visible&&!f.userData.dead&&Math.abs(f.position.z-q.m.position.z)<.6&&Math.abs(f.position.x-q.m.position.x)<.75&&(level===99||q.m.position.y<2.1));
-  if(f){burst(q.m.position);flash(q.m.position,spellColor(),1.2,.3,12);f.userData.hp-=spellDamage;if(f.userData.hp<=0)kill(f);else f.children[enemyType()]?.children[0]?.userData.react?.('hit'),$('status').textContent='Impacto mágico · '+Math.ceil(f.userData.hp)+' impactos restantes';q.life=0;}
+  if(f){burst(q.m.position);flash(q.m.position,spellColor(),1.2,.3,12);f.userData.hp-=spellDamage;if(f.userData.hp<=0)kill(f);else f.children[enemyType()]?.children[0]?.userData.react?.('hit'),$('status').textContent='Impacto de espada · '+Math.ceil(f.userData.hp)+' impactos restantes';q.life=0;}
   else if(bossOn&&!bossDying&&bossIntroTimer<=0&&Math.abs(boss.position.z-q.m.position.z)<(level===99?1.8:.9)&&Math.abs(boss.position.x-q.m.position.x)<(level===99?4.6:1.2)){q.life=0;flash(q.m.position,spellColor(),1.8,.35,14);hitBoss(spellDamage);}
   if(q.life<=0){removeProjectile(q.m);spells.splice(i,1);}}
  for(const f of foes){
@@ -2231,8 +2296,19 @@ function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-prev)/
  }
  const motion=jumpY>0?'jump':moving?'run':'idle';
  const selectedHero=Number(localStorage.whHero)===1?1:0;
- if(archmageMixer){setArchmageMotion(selectedHero===0?motion:'idle');archmageMixer.update(dt);}
- if(fireMageMixer){setFireMageMotion(selectedHero===1?motion:'idle');fireMageMixer.update(dt);}
+ if(heroSwordAttack){
+  heroSwordAttack.elapsed+=dt;
+  if(!heroSwordAttack.launched&&heroSwordAttack.elapsed>=heroSwordAttack.releaseAt){
+   launchHeroSword(heroSwordAttack.dir);heroSwordAttack.launched=true;
+  }
+  if(heroSwordAttack.elapsed>=heroSwordAttack.duration){
+   const finishedHero=heroSwordAttack.heroIndex;heroSwordAttack=null;
+   if(finishedHero===0)setArchmageMotion(selectedHero===0?motion:'idle');
+   else setFireMageMotion(selectedHero===1?motion:'idle');
+  }
+ }
+ if(archmageMixer){if(heroSwordAttack?.heroIndex!==0)setArchmageMotion(selectedHero===0?motion:'idle');archmageMixer.update(dt);}
+ if(fireMageMixer){if(heroSwordAttack?.heroIndex!==1)setFireMageMotion(selectedHero===1?motion:'idle');fireMageMixer.update(dt);}
  farZ=Math.min(farZ,hero.position.z);
  flies.position.z=hero.position.z;flies.children.forEach((f,i)=>f.position.y=f.userData.y+Math.sin(now*.002+i)*.25);
  const mp=moteGeo.attributes.position.array;for(let i=0;i<moteCount;i++){const j=i*3;mp[j+1]+=(Math.sin(now*.0008+i)*.12)*dt;mp[j+2]+=moteSpeeds[i]*dt;if(mp[j+2]>hero.position.z+9){mp[j]=(Math.random()-.5)*13;mp[j+1]=Math.random()*5.5+.2;mp[j+2]=hero.position.z-34-Math.random()*8;}}moteGeo.attributes.position.needsUpdate=true;motes.position.z=hero.position.z;
@@ -2286,7 +2362,7 @@ requestAnimationFrame(animate);
  try{await loadObstacles(THREE,logs);applyTheme();}catch(error){console.warn('Sin obstáculos nuevos',error);}
  try{cryptDistrict=new THREE.Group();cryptDistrict.visible=false;scene.add(cryptDistrict);cryptTick=await loadDungeon(THREE,cryptDistrict,glow,true);dungeonTick=await loadDungeon(THREE,marketDistrict,glow);applyTheme();}catch(error){console.warn('No se pudo cargar la mazmorra.',error);$('status').textContent='Escenario no cargado: '+error.message;}
  pickHero(Number(localStorage.whHero)===1?1:0,true);startLook();startStage();
- requestAnimationFrame(()=>requestAnimationFrame(()=>{const b=$('playButton');b.disabled=false;b.innerHTML='COMENZAR AVENTURA';$('loadText').textContent=archmageLoaded?'¡Todo listo!':'Listo · personaje alternativo';b.onclick=()=>{if(level===11)setTimeout(exitGate,0);renderer.toneMappingExposure=.98;$('spellButton').textContent=isArcher()?'FLECHA':'HECHIZO';applyTheme();coins.forEach(c=>c.visible=!c.userData.taken);unlockAudio();startCampaignClock();pickHero(Number(localStorage.whHero)===1?1:0,false);moveVelocityX=0;moveVelocityZ=0;hero.rotation.y=Math.PI;portal.visible=false;$('start').hidden=true;document.body.classList.remove('start-mode');paused=false;if(level<=20)scheduleForestOgres();safeUntil=performance.now()+2000;banner('Nivel '+level+' · '+theme.name);};}));
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{const b=$('playButton');b.disabled=false;b.innerHTML='COMENZAR AVENTURA';$('loadText').textContent=archmageLoaded?'¡Todo listo!':'Listo · personaje alternativo';b.onclick=()=>{if(level===11)setTimeout(exitGate,0);renderer.toneMappingExposure=.98;$('spellButton').querySelector('.control-label').textContent='ESPADA';applyTheme();coins.forEach(c=>c.visible=!c.userData.taken);unlockAudio();startCampaignClock();pickHero(Number(localStorage.whHero)===1?1:0,false);moveVelocityX=0;moveVelocityZ=0;hero.rotation.y=Math.PI;portal.visible=false;$('start').hidden=true;document.body.classList.remove('start-mode');paused=false;if(level<=20)scheduleForestOgres();safeUntil=performance.now()+2000;banner('Nivel '+level+' · '+theme.name);};}));
 })();
 new ResizeObserver(()=>{camera.aspect=root.clientWidth/root.clientHeight;camera.updateProjectionMatrix();renderer.setSize(root.clientWidth,root.clientHeight);composer?.setSize(root.clientWidth,root.clientHeight);}).observe(root);
 
