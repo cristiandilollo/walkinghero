@@ -1,5 +1,5 @@
 import {makeCampaign} from './world30.js?v=97';
-import {loadForestPack} from './forest.js?v=96';
+import {loadForestPack} from './forest.js?v=97';
 import {loadIceFoe} from './icefoe.js?v=95';
 import {makeOutdoor,forestObstacles} from './outdoor.js?v=97';
 import {loadDungeon,loadObstacles} from './dungeon.js?v=97';
@@ -165,9 +165,9 @@ const forestMushrooms=[];
  const grove=new THREE.Group();
  const stemMat=mat(0xc9b99b),capMats=[mat(0x76506f),mat(0x557c70),mat(0x8a6654)];
  const spotMats=[mat(0xc8b8a5),mat(0x9bb8a0)];
- for(let i=0;i<18;i++){
+ for(let i=0;i<9;i++){
   const g=new THREE.Group(),side=i%2?1:-1,z=7-Math.floor(i/2)*15-(i%3)*2;
-  const x=side*(3.8+(i%4)*.62),scale=.72+(i%4)*.18;
+  const x=side*(5.4+(i%4)*.62),scale=.72+(i%4)*.18;
   const stem=new THREE.Mesh(new THREE.CylinderGeometry(.2,.32,1.5,9),stemMat);stem.position.y=.75;stem.castShadow=true;g.add(stem);
   const cap=new THREE.Mesh(new THREE.SphereGeometry(1,12,8,0,Math.PI*2,0,Math.PI*.58),capMats[i%3]);cap.scale.set(1.05,.55,.95);cap.position.y=1.58;cap.castShadow=true;g.add(cap);
   for(let k=0;k<5;k++){
@@ -191,13 +191,13 @@ function addTree(x,z,s=1){
  for(let j=0;j<(pine?4:5);j++){const crown=new THREE.Mesh(pine?new THREE.ConeGeometry(.9-j*.18,1.3,7):new THREE.IcosahedronGeometry(j<3?.72-j*.08:.45,0),j%2?leafA:leafB);crown.position.set(pine?0:[-.2,0,.2,-.6,.6][j],pine?1.45+j*.53:[1.55,1.9,2.25,1.45,1.6][j],0);crown.castShadow=true;g.add(crown);}
  outline(g,.04);
  for(let k=0;k<0;k++){const cluster=new THREE.Mesh(new THREE.IcosahedronGeometry(.25+Math.random()*.1,1),k%2?leafC:leafLight);cluster.position.set((Math.random()-.5)*1.15,1.55+Math.random()*1.15,(Math.random()-.5)*.75);cluster.scale.set(1.1,.8,.95);cluster.castShadow=true;g.add(cluster);}
- scene.add(g);scenery.push(g);forestTrees.push(g);
+ g.userData.solidRadius=.62*s;scene.add(g);scenery.push(g);forestTrees.push(g);
 }
-for(let i=0;i<48;i++){const z=8-i*2.8;addTree((i%2?1:-1)*(4.2+Math.random()*4),z,.75+Math.random()*.55);}
-for(let i=0;i<20;i++){const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.22+Math.random()*.2,1),rockMat);rock.position.set((Math.random()>.5?1:-1)*(3.4+Math.random()*2),.12,-i*5-2);rock.rotation.set(Math.random(),Math.random(),Math.random());rock.castShadow=true;outline(rock);scene.add(rock);scenery.push(rock);forestRocks.push(rock);}
+for(let i=0;i<24;i++){const z=8-i*5.6;addTree((i%2?1:-1)*(5.8+Math.random()*2.8),z,.75+Math.random()*.55);}
+for(let i=0;i<10;i++){const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.22+Math.random()*.2,1),rockMat);rock.position.set((Math.random()>.5?1:-1)*(5.7+Math.random()*1.8),.12,-i*10-2);rock.rotation.set(Math.random(),Math.random(),Math.random());rock.castShadow=true;rock.userData.solidRadius=.48;outline(rock);scene.add(rock);scenery.push(rock);forestRocks.push(rock);}
 
 const petal=[0xffffff,0xff7aa8,0xffe066,0xb48cff].map(c=>mat(c,.6)),petalGeo=new THREE.IcosahedronGeometry(.07,0);
-for(let i=0;i<50;i++){const g=new THREE.Group();for(let k=0;k<4;k++){const f=new THREE.Mesh(petalGeo,petal[i%4]);f.position.set(Math.random()*.6,.08,Math.random()*.6);g.add(f);}g.visible=false;g.position.set((i%2?1:-1)*(3.3+Math.random()*3),0,8-i*2.9);scene.add(g);scenery.push(g);forestFlowers.push(g);}
+for(let i=0;i<25;i++){const g=new THREE.Group();for(let k=0;k<4;k++){const f=new THREE.Mesh(petalGeo,petal[i%4]);f.position.set(Math.random()*.6,.08,Math.random()*.6);g.add(f);}g.visible=false;g.position.set((i%2?1:-1)*(5.5+Math.random()*1.8),0,8-i*5.8);scene.add(g);scenery.push(g);forestFlowers.push(g);}
 const cloudMat=new THREE.MeshBasicMaterial({color:0xffffff,fog:false,transparent:true,opacity:.16}),sky=new THREE.Group();scene.add(sky);
 for(let i=0;i<8;i++){const g=new THREE.Group();for(let k=0;k<4;k++){const p=new THREE.Mesh(new THREE.SphereGeometry(1.1-k*.12,24,16),cloudMat);p.position.set(k*1.15,(k%2)*.35,0);p.scale.y=.22;g.add(p);}g.position.set(-28+i*8,8+(i%3)*2,-50-(i%2)*6);sky.add(g);}
 const hillMat=mat(0xd9824a),topMat=mat(0x6fc23f);for(let i=0;i<9;i++){const tall=5+(i*7%5)*1.7,r=1.6+(i%3),h=new THREE.Mesh(new THREE.ConeGeometry(r*2.2,tall*1.9,5),hillMat),top=new THREE.Mesh(new THREE.CylinderGeometry(r*1.08,r,.7,7),topMat);h.position.set(-36+i*9,tall/2-.5,-46-(i%2)*4);top.position.y=tall/2;h.rotation.y=i*1.7;distantHills.push(h,top);for(const d of [-1,1]){const peak=new THREE.Mesh(new THREE.ConeGeometry(r*1.2,tall*1.2,4),hillMat);peak.position.set(d*r*1.3,-tall*.25,.5);peak.rotation.y=i+d;h.add(peak);}sky.add(h);}
@@ -2070,17 +2070,17 @@ function campaignLook(){if(!campaign||!kit)return;const c=campaign.level(level),
  for(const o of new Set(Object.values(outdoors)))o.show(false);
  const woods=Object.values(outdoors).find(o=>o.snow===snow);if(forest&&woods)woods.group.visible=true;
  if(forest){forestTrees.forEach(o=>o.visible=true);forestRocks.forEach(o=>o.visible=true);forestFlowers.forEach(o=>o.visible=true);forestMushrooms.forEach(o=>o.visible=true);path.visible=true;sky.visible=false;}
- campaign.town.visible=townEnvironment;snowFloor.material.color.set(0xa7bad6);snowFloor.material.opacity=1;renderer.toneMappingExposure=forest?(rain?.68:snow?.72:.88):snow?.74:.98;noGlow=forest||snow||rain;if(window.__gradePass)window.__gradePass.uniforms.forestMode.value=forest?.35:0;campaign.setWeather(c.weather);snowFloor.visible=snow&&level<=10;
+ campaign.town.visible=townEnvironment;snowFloor.material.color.set(0xa7bad6);snowFloor.material.opacity=1;renderer.toneMappingExposure=forest?(rain?.68:snow?.72:1.02):snow?.74:.98;noGlow=forest||snow||rain;if(window.__gradePass)window.__gradePass.uniforms.forestMode.value=forest?(rain?.35:snow?.2:0):0;campaign.setWeather(c.weather);snowFloor.visible=snow&&level<=10;
  ground.material=new THREE.MeshStandardMaterial({color:snow?0x9fb2ce:fire?0x3a1f1a:forest?0x3f8f3a:village?0x6a9a4a:0x2a2530,roughness:1});
- const skyColors=forest?(snow?['#526c86','#91a9bf','#cbd9e5']:rain?['#465967','#71828d','#b0bdc4']:['#168fe8','#55b8f2','#c5e9fb']):fire?['#1a0605','#5a1a0c','#c2501c']:snow?['#14233f','#2c456e','#5d7699']:rain?['#3a4658','#697789','#9aa6b4']:level<=10?['#0c0a18','#231d36','#3d2c3a']:['#2f86dd','#8fd0ff','#eaf8ff'];
+ const skyColors=forest?(snow?['#526c86','#91a9bf','#cbd9e5']:rain?['#465967','#71828d','#b0bdc4']:['#087fe8','#42b2f5','#c7edff']):fire?['#1a0605','#5a1a0c','#c2501c']:snow?['#14233f','#2c456e','#5d7699']:rain?['#3a4658','#697789','#9aa6b4']:level<=10?['#0c0a18','#231d36','#3d2c3a']:['#2f86dd','#8fd0ff','#eaf8ff'];
  if(forest){
   const previous=scene.background;
   scene.background=canvasTex(64,512,g=>{const grad=g.createLinearGradient(0,0,0,512);skyColors.forEach((color,i)=>grad.addColorStop(i*.5,color));g.fillStyle=grad;g.fillRect(0,0,64,512);});
   if(previous?.isTexture)previous.dispose();
  }
  forestWeather.setWeather(forest?c.weather:'');
- gfx.setTheme(skyColors,forest?(snow?0xcfe4ff:rain?0x788995:0x9bdcff):fire?0xff6a2a:snow?0xcfe4ff:0xffe6a0);scene.fog.color.set(forest?(snow?0x9baea8:rain?0x536c68:0x71877d):skyColors[2]);scene.fog.near=forest?18:22;scene.fog.far=forest?78:level<=4?70:82;
- hemi.intensity=forest?(rain?.42:snow?.52:.58):snow?.7:1.1;sun.intensity=forest?(rain?.28:snow?.42:.48):rain?1.1:snow?1:2;moteMat.opacity=0;
+ gfx.setTheme(skyColors,forest?(snow?0xcfe4ff:rain?0x788995:0x9bdcff):fire?0xff6a2a:snow?0xcfe4ff:0xffe6a0);scene.fog.color.set(forest?(snow?0x9baea8:rain?0x536c68:0x9bcff0):skyColors[2]);scene.fog.near=forest?(rain?18:snow?20:25):22;scene.fog.far=forest?(rain?78:snow?82:105):level<=4?70:82;
+ hemi.intensity=forest?(rain?.42:snow?.52:.82):snow?.7:1.1;sun.intensity=forest?(rain?.28:snow?.42:.92):rain?1.1:snow?1:2;moteMat.opacity=0;
  theme={...theme,name:c.name};bossNames[level-1]=c.boss;}
 let noGlow=false,nextSword=0;
 const swordParts=[[new THREE.BoxGeometry(.13,.07,.85),0xdfe8f5,.2],[new THREE.BoxGeometry(.45,.09,.1),0xffb020,-.25],[new THREE.BoxGeometry(.09,.09,.3),0x6b3a1e,-.45]].map(([g,c,z])=>[g,new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:.35}),z]);
@@ -2177,6 +2177,13 @@ function obstacleAt(x,z){
   const halfWidth=(obstacle.userData.w||.9)+.42;
   const halfDepth=(obstacle.userData.d||.5)+.42;
   if(Math.abs(x-obstacle.position.x)<halfWidth&&Math.abs(z-obstacle.position.z)<halfDepth)return obstacle;
+ }
+ if(level>=11&&level<=20){
+  for(const obstacle of [...forestTrees,...forestRocks]){
+   if(!obstacle.visible)continue;
+   const radius=obstacle.userData.solidRadius||.48;
+   if(Math.hypot(x-obstacle.position.x,z-obstacle.position.z)<radius+.42)return obstacle;
+  }
  }
  return null;
 }
