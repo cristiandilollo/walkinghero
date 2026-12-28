@@ -23,13 +23,18 @@ const clock=new THREE.Clock();function frame(){requestAnimationFrame(frame);cons
 try{
  const gltf=await new GLTFLoader().loadAsync('../assets/chars/ogro_orco_bosque_v5.glb');if(!gltf.scene)throw new Error('El GLB no contiene una escena.');
  const root=gltf.scene.getObjectByName('OgroGuardianRoot');if(!root)throw new Error('No se encontró OgroGuardianRoot.');
- // Geometry Y spans 3.0 m; root 0.45 made it 1.35 m. Only this preview root is changed to 2/3.
- root.scale.setScalar(TARGET_HEIGHT/3);gltf.scene.updateMatrixWorld(true);
+ // Measure the updated geometry and resize this preview instance to exactly 2.0m.
+ root.scale.setScalar(1);gltf.scene.updateMatrixWorld(true);
+ const sourceBounds=new THREE.Box3().setFromObject(gltf.scene);
+ const sourceHeight=sourceBounds.getSize(new THREE.Vector3()).y;
+ if(!Number.isFinite(sourceHeight)||sourceHeight<=0)throw new Error('Altura del GLB inválida.');
+ root.scale.setScalar(TARGET_HEIGHT/sourceHeight);gltf.scene.updateMatrixWorld(true);
  const bounds=new THREE.Box3().setFromObject(gltf.scene),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+ if(Math.abs(size.y-TARGET_HEIGHT)>.02)throw new Error('La escala no alcanza 2 metros.');
  gltf.scene.position.set(-center.x,-bounds.min.y,-center.z);gltf.scene.updateMatrixWorld(true);
  gltf.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;}});scene.add(gltf.scene);
  mixer=new THREE.AnimationMixer(gltf.scene);const available=new Map(gltf.animations.map(c=>[c.name,c]));const missing=REQUIRED.filter(name=>!available.has(name));if(missing.length)throw new Error('Faltan animaciones: '+missing.join(', '));
  for(const name of REQUIRED)actions[name]=mixer.clipAction(available.get(name));buttons.forEach(btn=>btn.disabled=false);reset.disabled=false;play('Idle_A');
  status.innerHTML='<strong>GLB CARGADO</strong> · Altura original: 1,35 m · Altura medida tras ajuste: '+size.y.toFixed(2)+' m · Escala raíz: '+root.scale.x.toFixed(4)+' · 21 articulaciones · 6 animaciones verificadas.';
- window.__orcLab={loaded:true,sourceHeight:1.35,measuredHeight:size.y,rootScale:root.scale.x,animations:[...actions.keys()]};
+ window.__orcLab={loaded:true,sourceHeight,measuredHeight:size.y,rootScale:root.scale.x,animations:[...actions.keys()]};
 }catch(error){console.error(error);status.textContent='Error de carga: '+(error?.message||String(error));}

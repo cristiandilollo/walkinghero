@@ -16,9 +16,17 @@ export async function loadForestOgres(THREE){
   const model=SkeletonUtils.clone(gltf.scene);
   const root=model.getObjectByName('OgroGuardianRoot');
   if(!root)throw new Error('No se encontró OgroGuardianRoot en la copia.');
-  root.scale.setScalar(2/3);
+  // Measure updated GLB at unit scale, then set its real height to 2.0m.
+  root.scale.setScalar(1);
+  model.updateMatrixWorld(true);
+  const sourceBounds=new THREE.Box3().setFromObject(model);
+  const sourceHeight=sourceBounds.getSize(new THREE.Vector3()).y;
+  if(!Number.isFinite(sourceHeight)||sourceHeight<=0)throw new Error('Altura del GLB inválida.');
+  root.scale.setScalar(2.0/sourceHeight);
   model.updateMatrixWorld(true);
   const bounds=new THREE.Box3().setFromObject(model);
+  const measuredHeight=bounds.getSize(new THREE.Vector3()).y;
+  if(Math.abs(measuredHeight-2.0)>.02)throw new Error('La escala final del ogro no alcanza los 2 metros.');
   const center=bounds.getCenter(new THREE.Vector3());
   model.position.set(-center.x,-bounds.min.y,-center.z);
   model.updateMatrixWorld(true);
@@ -35,7 +43,7 @@ export async function loadForestOgres(THREE){
 
   function playLoop(name){
    const next=actions[name];
-   if(!next||(activeAction===next&&!locked))return;
+   if(!next||locked||activeAction===next)return;
    if(activeAction&&activeAction!==next)activeAction.fadeOut(.12);
    next.reset();next.enabled=true;next.setLoop(THREE.LoopRepeat,Infinity);
    next.clampWhenFinished=false;next.fadeIn(.12).play();

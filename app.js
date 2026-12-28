@@ -1907,7 +1907,7 @@ function scheduleForestOgres(){
  forestOgreLoadStarted=true;
  const begin=()=>setTimeout(async()=>{
   try{
-   const module=await import('./forest-ogres.js?v=1');
+   const module=await import('./forest-ogres.js?v=2');
    forestOgreFactory=await module.loadForestOgres(THREE);
    if(typeof forestOgreFactory!=='function')throw new Error('No se pudo crear el generador de ogros.');
    forestOgreLoadStarted=false;
