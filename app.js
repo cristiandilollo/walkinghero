@@ -117,6 +117,28 @@ function terrainTexture(kind){
 grass.map=terrainTexture('grass');grass.map.repeat.set(4000,4000);grass.bumpMap=terrainTexture('relief');grass.bumpMap.repeat.set(4000,4000);grass.bumpScale=.035;grass.needsUpdate=true;
 pathMat.map=terrainTexture('path');pathMat.map.repeat.set(1,4900);pathMat.bumpMap=terrainTexture('relief');pathMat.bumpMap.repeat.set(1,4900);pathMat.bumpScale=.055;pathMat.needsUpdate=true;
 const scenery=[],forestTrees=[],forestRocks=[],forestFlowers=[],distantHills=[];
+const forestMushrooms=[];
+{
+ const grove=new THREE.Group();
+ const stemMat=mat(0xc9b99b),capMats=[mat(0x76506f),mat(0x557c70),mat(0x8a6654)];
+ const spotMats=[mat(0xc8b8a5),mat(0x9bb8a0)];
+ for(let i=0;i<18;i++){
+  const g=new THREE.Group(),side=i%2?1:-1,z=7-Math.floor(i/2)*15-(i%3)*2;
+  const x=side*(3.8+(i%4)*.62),scale=.72+(i%4)*.18;
+  const stem=new THREE.Mesh(new THREE.CylinderGeometry(.2,.32,1.5,9),stemMat);stem.position.y=.75;stem.castShadow=true;g.add(stem);
+  const cap=new THREE.Mesh(new THREE.SphereGeometry(1,12,8,0,Math.PI*2,0,Math.PI*.58),capMats[i%3]);cap.scale.set(1.05,.55,.95);cap.position.y=1.58;cap.castShadow=true;g.add(cap);
+  for(let k=0;k<5;k++){
+   const a=k*Math.PI*2/5,r=.56;
+   const spot=new THREE.Mesh(new THREE.SphereGeometry(.075,7,5),spotMats[k%2]);
+   spot.position.set(Math.cos(a)*r,1.82+Math.sin(a)*.12,Math.sin(a)*r);g.add(spot);
+  }
+  g.position.set(x,0,z);g.scale.setScalar(scale);g.visible=false;grove.add(g);
+  forestMushrooms.push(g);
+ }
+ scene.add(grove);
+ forestMushrooms.forEach(g=>scenery.push(g));
+}
+
 function addTree(x,z,s=1){
  const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(s);
  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.13,.21,1.45,14,3),bark);trunk.position.y=.72;trunk.castShadow=true;g.add(trunk);
@@ -1729,7 +1751,7 @@ function applyTheme(){enemyAssaultTriggeredLevel=0;FOREST.forEach((v,i)=>{themes
  else{tufts.visible=level!==1;sky.visible=!(level===1&&dungeonTick);path.visible=!(level===1&&dungeonTick);}
  for(const o of new Set(Object.values(outdoors)))o.show(false);
  if(level>=3&&level<=30){const snow=[3,4,9,10,13].includes(level),inside=level<6&&!!dungeonTick;
-  [...worldDress.flatMap(w=>w.variants),...themedDistricts,...forestTrees,...forestRocks,...forestFlowers,...distantHills,...props,tufts,orb,sky,path,...edgeMeshes].forEach(o=>o.visible=false);
+  [...worldDress.flatMap(w=>w.variants),...themedDistricts,...forestTrees,...forestRocks,...forestFlowers,...distantHills,...props,tufts,orb,sky,path,...edgeMeshes,...forestMushrooms].forEach(o=>o.visible=false);
   marketDistrict.visible=inside;outdoors[level]?.show(true,!inside);snowFloor.visible=snow&&inside;
   ground.material=new THREE.MeshStandardMaterial({color:snow?0xdfe9f5:inside?0x2a2530:0x3f8f3a,roughness:1});
   gfx.setTheme(snow?['#3f5f8c','#8fadcc','#d5e3f2']:['#2f86dd','#8fd0ff','#eaf8ff'],snow?0xcfe4ff:0xffe6a0);
@@ -1955,7 +1977,7 @@ function scheduleForestOgres(){
  if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(begin,{timeout:7000});
  else setTimeout(begin,3500);
 }
-function campaignLook(){if(!campaign||!kit)return;const c=campaign.level(level),t=enemyType(),forest=level>10&&level<=20,village=level>20,townEnvironment=forest||village;
+function campaignLook(){if(!campaign||!kit)return;const c=campaign.level(level),t=enemyType(),forest=level>10&&level<=20,village=level>20,townEnvironment=village;
  foes.forEach((f,i)=>{
   restoreForestOgreFlags(f);
   f.userData.sway=0;f.userData.hp=enemyHP(t);f.children[t].clear();
@@ -1973,11 +1995,12 @@ function campaignLook(){if(!campaign||!kit)return;const c=campaign.level(level),
  marketDistrict.visible=level<=10;if(cryptDistrict)cryptDistrict.visible=false;
  for(const o of new Set(Object.values(outdoors)))o.show(false);
  const woods=Object.values(outdoors).find(o=>o.snow===snow);if(forest&&woods)woods.group.visible=true;
- campaign.town.visible=townEnvironment;snowFloor.material.color.set(0xa7bad6);snowFloor.material.opacity=1;renderer.toneMappingExposure=forest?.78:snow?.74:.98;noGlow=forest||snow||rain;campaign.setWeather(c.weather);snowFloor.visible=snow&&level<=10;
+ if(forest){forestTrees.forEach(o=>o.visible=true);forestRocks.forEach(o=>o.visible=true);forestFlowers.forEach(o=>o.visible=true);forestMushrooms.forEach(o=>o.visible=true);path.visible=true;sky.visible=false;}
+ campaign.town.visible=townEnvironment;snowFloor.material.color.set(0xa7bad6);snowFloor.material.opacity=1;renderer.toneMappingExposure=forest?.58:snow?.74:.98;noGlow=forest||snow||rain;gradeShader.uniforms.forestMode.value=forest?1:0;campaign.setWeather(c.weather);snowFloor.visible=snow&&level<=10;
  ground.material=new THREE.MeshStandardMaterial({color:snow?0x9fb2ce:fire?0x3a1f1a:forest?0x3f8f3a:village?0x6a9a4a:0x2a2530,roughness:1});
  const skyColors=forest?(snow?['#526c86','#91a9bf','#cbd9e5']:rain?['#35495c','#657b8b','#a1b0b9']:['#477ca7','#91b5cc','#cbd9d5']):fire?['#1a0605','#5a1a0c','#c2501c']:snow?['#14233f','#2c456e','#5d7699']:rain?['#3a4658','#697789','#9aa6b4']:level<=10?['#0c0a18','#231d36','#3d2c3a']:['#2f86dd','#8fd0ff','#eaf8ff'];
- gfx.setTheme(skyColors,forest?0xc4d8c7:fire?0xff6a2a:snow?0xcfe4ff:0xffe6a0);scene.fog.color.set(skyColors[2]);scene.fog.near=forest?30:22;scene.fog.far=forest?105:level<=4?70:82;
- hemi.intensity=forest?(rain?.68:snow?.76:.82):snow?.7:1.1;sun.intensity=forest?(rain?.62:snow?.78:1.02):rain?1.1:snow?1:2;moteMat.opacity=0;
+ gfx.setTheme(skyColors,forest?0x718c78:fire?0xff6a2a:snow?0xcfe4ff:0xffe6a0);scene.fog.color.set(forest?(snow?0x9baea8:rain?0x536c68:0x71877d):skyColors[2]);scene.fog.near=forest?18:22;scene.fog.far=forest?78:level<=4?70:82;
+ hemi.intensity=forest?(rain?.42:snow?.52:.58):snow?.7:1.1;sun.intensity=forest?(rain?.28:snow?.42:.48):rain?1.1:snow?1:2;moteMat.opacity=0;
  theme={...theme,name:c.name};bossNames[level-1]=c.boss;}
 let noGlow=false,nextSword=0;
 const swordParts=[[new THREE.BoxGeometry(.13,.07,.85),0xdfe8f5,.2],[new THREE.BoxGeometry(.45,.09,.1),0xffb020,-.25],[new THREE.BoxGeometry(.09,.09,.3),0x6b3a1e,-.45]].map(([g,c,z])=>[g,new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:.35}),z]);
