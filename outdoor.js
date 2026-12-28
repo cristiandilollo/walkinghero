@@ -84,7 +84,7 @@ export function makeOutdoor(THREE, scene, snow) {
 // Obstáculos del bosque: tronco caído, rocas y tocón.
 export function forestObstacles(THREE, logs) {
   const mat = color => new THREE.MeshStandardMaterial({color, roughness: .9, flatShading: true});
-  const bark = mat(0x6b4226), wood = mat(0xd9a866), stone = mat(0x8f93a3), moss = mat(0x5aa83c);
+  const bark = mat(0x6b4226), wood = mat(0xd9a866), stone = mat(0x756b55), moss = mat(0x477d3d), earth = mat(0x806044);
   const ring = new THREE.RingGeometry(.82, 1, 32), ringMat = new THREE.MeshBasicMaterial({color: 0xffb020, transparent: true, opacity: .75, depthWrite: false});
   logs.forEach((log, i) => {
     const kit = new THREE.Group(), kind = i % 3;
@@ -96,20 +96,23 @@ export function forestObstacles(THREE, logs) {
       for (const s of [-1, 1]) add(new THREE.CylinderGeometry(.25, .25, .04, 9), wood, s * .91, .34, 0).rotation.z = Math.PI / 2;
       add(new THREE.IcosahedronGeometry(.2, 0), moss, .25, .64, 0, 1.8, .5, 1.2);
     } else if (kind === 1) {
-      const rock = new THREE.DodecahedronGeometry(1);
-      add(rock, stone, -.3, .36, 0, .52, .5, .45); add(rock, stone, .4, .26, .05, .4);
+      const rock = new THREE.DodecahedronGeometry(1,1);
+      add(rock, earth, -.34, .25, 0, .48, .3, .4);
+      add(rock, stone, .34, .2, .08, .34, .24, .3);
+      add(rock, earth, .05, .13, -.28, .28, .18, .24);
       for (const [x, z, rz] of [[-.72,.12,-.32],[.72,.08,.32],[-.38,-.42,-.55],[.4,-.4,.48]]) {
         const root = add(new THREE.CylinderGeometry(.07,.14,.9,7),bark,x,.16,z,.8,.75,.8);
         root.rotation.z=rz;
       }
-      add(new THREE.IcosahedronGeometry(.2,1), moss, -.32, .62, 0, 1.4, .35, 1.1);
+      add(new THREE.IcosahedronGeometry(.2,1), moss, -.32, .48, 0, 1.4, .35, 1.1);
     } else {
-      add(new THREE.CylinderGeometry(.48, .66, .7, 9), bark, 0, .35, 0); add(new THREE.CylinderGeometry(.42, .42, .04, 9), wood, 0, .72, 0);
-      for (const x of [-.62,.62]) {
-        const root=add(new THREE.CylinderGeometry(.08,.15,.72,7),bark,x,.14,.04,.8,.7,.8);
+      add(new THREE.CylinderGeometry(.4,.52,.62,8), bark, 0, .31, 0);
+      add(new THREE.CylinderGeometry(.34,.34,.035,9), wood, 0, .63, 0);
+      for (const x of [-.68,.68]) {
+        const root=add(new THREE.CylinderGeometry(.07,.14,.8,7),bark,x,.13,.04,.8,.7,.8);
         root.rotation.z=x>0?-.62:.62;
       }
-      add(new THREE.IcosahedronGeometry(.2,1),moss,.1,.77,.05,1.7,.35,1.1);
+      add(new THREE.IcosahedronGeometry(.2,1),moss,.1,.65,.05,1.7,.35,1.1);
     }
     const width = [1.9, 1.6, 1.25][kind], r = add(ring, ringMat, 0, .07, 0, width * .65, width * .45, 1);
     r.rotation.x = -Math.PI / 2; r.castShadow = false;
