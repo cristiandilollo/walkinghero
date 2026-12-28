@@ -24,9 +24,9 @@ export async function loadForestPack(THREE, worlds, logs) {
     return snowy.get(material);
   }
   // nombre, cantidad cada 16 m, x mínima, x variable, altura mínima, altura variable
-  const layout = [['Tree_1_A', 3, 6.8, 7, 3.6, 2], ['Tree_2_A', 3, 6.8, 7, 3.2, 2], ['Tree_3_A', 2, 7.5, 8, 3.8, 2], ['Tree_4_A', 2, 7.5, 8, 3.4, 2],
-    ['Tree_Bare_1_A', 1, 8, 6, 3, 1], ['Bush_1_A', 5, 5.4, 2.5, .6, .6], ['Bush_2_A', 5, 5.6, 3, .5, .5],
-    ['Grass_1_A', 22, 4.9, 4, .3, .3], ['Grass_2_A', 22, 4.9, 4, .25, .3], ['Rock_1_A', 2, 5.1, 2, .3, .5], ['Rock_3_A', 2, 5.2, 3, .3, .6]];
+  const layout = [['Tree_1_A', 2, 8.2, 5, 3.6, 2], ['Tree_2_A', 2, 8.2, 5, 3.2, 2], ['Tree_3_A', 1, 8.5, 5, 3.8, 2], ['Tree_4_A', 1, 8.5, 5, 3.4, 2],
+    ['Tree_Bare_1_A', 1, 8.8, 5, 3, 1], ['Bush_1_A', 3, 6.6, 2, .6, .6], ['Bush_2_A', 3, 6.8, 2, .5, .5],
+    ['Grass_1_A', 12, 5.8, 3, .3, .3], ['Grass_2_A', 12, 5.8, 3, .25, .3], ['Rock_1_A', 1, 6.6, 2, .3, .5], ['Rock_3_A', 1, 6.8, 2, .3, .6]];
   const dummy = new THREE.Object3D();
   for (const {group, snow} of worlds) {
     for (const child of [...group.children]) if (child.isInstancedMesh) group.remove(child);
