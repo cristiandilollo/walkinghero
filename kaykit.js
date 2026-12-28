@@ -70,7 +70,7 @@ export async function loadKayKit(THREE) {
     };
     const resumeLocomotion = () => playLoop(locomotion === 'run' ? 'Running_A' : 'Walking_A');
     mixer.addEventListener('finished', event => {
-      if (locked && (mode === 'attack' || mode === 'hit')) resumeLocomotion();
+      if (locked && (mode === 'Melee_1H_Attack_Chop' || mode === 'Hit_A')) resumeLocomotion();
     });
     group.userData.move = 'patrol';
     group.userData.animatedGLB = true;
@@ -78,7 +78,7 @@ export async function loadKayKit(THREE) {
     group.userData.react = what => {
       if (what === 'die') playOnce('Death_A');
       else if (what === 'hit') playOnce('Hit_A');
-      else if (what === 'revive' && mode === 'die') resumeLocomotion();
+      else if (what === 'revive' && mode === 'Death_A') resumeLocomotion();
     };
     group.userData.setLocomotion = kind => {
       const next = kind === 'run' ? 'run' : 'walk';

@@ -4,7 +4,7 @@ import {loadIceFoe} from './icefoe.js?v=95';
 import {makeOutdoor,forestObstacles} from './outdoor.js?v=96';
 import {loadDungeon,loadObstacles} from './dungeon.js?v=97';
 let kit=null,ally=null,outdoors={},dungeonTick=null,cryptTick=null,cryptDistrict=null;
-import {loadKayKit} from './kaykit.js?v=97';
+import {loadKayKit} from './kaykit.js?v=98';
 import {createGraphics,gradeShader} from './graphics.js?v=95';
 // WalkHero 3D v1.22 — diagnóstico y carga robusta del protagonista GLB.
 // Carga resiliente de Three.js: si un CDN no responde, prueba proveedores alternativos.
@@ -1863,14 +1863,28 @@ const createCampaignSkeleton=(name,height,move,variant=0)=>{
  skeleton.userData.move=move;
  return skeleton;
 };
-let forestOrcLoadStarted=false,forestOrcLoadAttempted=false;
+let forestOrcLoadAttempted=false;
+function installForestOrcs(){
+ if(!kit?.orcAvailable||!campaign||level<=10||level>20)return;
+ const t=enemyType(),c=campaign.level(level),chasing=run%LEVEL_M>=LEVEL_M*.5;
+ foes.forEach((f,i)=>{
+  if(i%4!==2)return;
+  const actor=kit.orc();if(!actor)return;
+  actor.userData.move=chasing?'pursue':(c.move||'patrol');
+  f.children[t].clear();
+  f.children[t].add(actor);
+  f.children[t].visible=true;
+  f.userData.customGLB=true;
+  f.userData.enemyKind='ogre';
+  f.userData.sway=0;
+ });
+}
 function campaignLook(){if(!campaign||!kit)return;const c=campaign.level(level),t=enemyType(),forest=level>10&&level<=20,village=level>20;
  if(forest&&kit.loadOrc&&!kit.orcAvailable&&!forestOrcLoadAttempted){
-  forestOrcLoadAttempted=true;forestOrcLoadStarted=true;
+  forestOrcLoadAttempted=true;
   kit.loadOrc().then(ok=>{
-   forestOrcLoadStarted=false;
-   if(ok&&level>10&&level<=20)campaignLook();
-  });
+   if(ok&&level>10&&level<=20)installForestOrcs();
+  }).catch(error=>console.warn('Falló la instalación del orco del bosque:',error));
  }
  foes.forEach((f,i)=>{f.userData.sway=0;f.userData.hp=enemyHP(t);f.children[t].clear();
   const enemyName=i%3===1?c.main:c.prev;
@@ -1878,8 +1892,8 @@ function campaignLook(){if(!campaign||!kit)return;const c=campaign.level(level),
   const orc=useOrc?kit.orc():null;
   const actor=orc||(level<=10?kit.enemy(i+level):campaign.actor(enemyName,campaign.H[enemyName],c.move,i+level));
   if(actor.userData.move==='march')actor.userData.move='patrol';
-  if(orc){actor.userData.move=c.move||'patrol';f.userData.customGLB=true;f.userData.enemyKind='ogre';}
-  else{f.userData.customGLB=false;f.userData.enemyKind='';}
+  if(orc){actor.userData.move=run%LEVEL_M>=LEVEL_M*.5?'pursue':(c.move||'patrol');f.userData.customGLB=true;f.userData.enemyKind='ogre';}
+  else if(level>2){f.userData.customGLB=false;f.userData.enemyKind='';}
   f.children[t].add(actor);f.children[t].visible=true;
  });
  const big=level<=10?kit.demon():campaign.actor(c.main,level===30?2.3:1.85,'',level+1000);boss.children[t].clear();boss.children[t].add(big);boss.children[t].visible=true;
