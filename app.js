@@ -1,11 +1,11 @@
-import {makeCampaign} from './world30.js?v=96';
+import {makeCampaign} from './world30.js?v=97';
 import {loadForestPack} from './forest.js?v=95';
 import {loadIceFoe} from './icefoe.js?v=95';
 import {makeOutdoor,forestObstacles} from './outdoor.js?v=96';
 import {loadDungeon,loadObstacles} from './dungeon.js?v=97';
 let kit=null,ally=null,outdoors={},dungeonTick=null,cryptTick=null,cryptDistrict=null;
 import {loadKayKit} from './kaykit.js?v=96';
-import {createGraphics,gradeShader} from './graphics.js?v=95';
+import {createGraphics,gradeShader} from './graphics.js?v=96';
 // WalkHero 3D v1.22 — diagnóstico y carga robusta del protagonista GLB.
 // Carga resiliente de Three.js: si un CDN no responde, prueba proveedores alternativos.
 async function loadThree(){
@@ -1990,13 +1990,13 @@ function campaignLook(){if(!campaign||!kit)return;const c=campaign.level(level),
   f.children[t].add(actor);f.children[t].visible=true;
  });
  const big=level<=10?kit.demon():campaign.actor(c.main,level===30?2.3:1.85,'',level+1000);boss.children[t].clear();boss.children[t].add(big);boss.children[t].visible=true;
- [...worldDress.flatMap(w=>w.variants),...themedDistricts,...forestTrees,...forestRocks,...forestFlowers,...distantHills,...props,tufts,orb,sky,path,...edgeMeshes].forEach(o=>o.visible=false);
+ [...worldDress.flatMap(w=>w.variants),...themedDistricts,...forestTrees,...forestRocks,...forestFlowers,...distantHills,...props,tufts,orb,sky,path,...edgeMeshes,...forestMushrooms].forEach(o=>o.visible=false);
  const snow=c.weather==='snow',fire=!forest&&c.weather==='ember',rain=c.weather==='rain';
  marketDistrict.visible=level<=10;if(cryptDistrict)cryptDistrict.visible=false;
  for(const o of new Set(Object.values(outdoors)))o.show(false);
  const woods=Object.values(outdoors).find(o=>o.snow===snow);if(forest&&woods)woods.group.visible=true;
  if(forest){forestTrees.forEach(o=>o.visible=true);forestRocks.forEach(o=>o.visible=true);forestFlowers.forEach(o=>o.visible=true);forestMushrooms.forEach(o=>o.visible=true);path.visible=true;sky.visible=false;}
- campaign.town.visible=townEnvironment;snowFloor.material.color.set(0xa7bad6);snowFloor.material.opacity=1;renderer.toneMappingExposure=forest?.58:snow?.74:.98;noGlow=forest||snow||rain;gradeShader.uniforms.forestMode.value=forest?1:0;campaign.setWeather(c.weather);snowFloor.visible=snow&&level<=10;
+ campaign.town.visible=townEnvironment;snowFloor.material.color.set(0xa7bad6);snowFloor.material.opacity=1;renderer.toneMappingExposure=forest?.58:snow?.74:.98;noGlow=forest||snow||rain;if(window.__gradePass)window.__gradePass.uniforms.forestMode.value=forest?1:0;campaign.setWeather(c.weather);snowFloor.visible=snow&&level<=10;
  ground.material=new THREE.MeshStandardMaterial({color:snow?0x9fb2ce:fire?0x3a1f1a:forest?0x3f8f3a:village?0x6a9a4a:0x2a2530,roughness:1});
  const skyColors=forest?(snow?['#526c86','#91a9bf','#cbd9e5']:rain?['#35495c','#657b8b','#a1b0b9']:['#477ca7','#91b5cc','#cbd9d5']):fire?['#1a0605','#5a1a0c','#c2501c']:snow?['#14233f','#2c456e','#5d7699']:rain?['#3a4658','#697789','#9aa6b4']:level<=10?['#0c0a18','#231d36','#3d2c3a']:['#2f86dd','#8fd0ff','#eaf8ff'];
  gfx.setTheme(skyColors,forest?0x718c78:fire?0xff6a2a:snow?0xcfe4ff:0xffe6a0);scene.fog.color.set(forest?(snow?0x9baea8:rain?0x536c68:0x71877d):skyColors[2]);scene.fog.near=forest?18:22;scene.fog.far=forest?78:level<=4?70:82;
@@ -2208,4 +2208,4 @@ new ResizeObserver(()=>{camera.aspect=root.clientWidth/root.clientHeight;camera.
 const [{EffectComposer},{RenderPass},{UnrealBloomPass},{OutputPass},{ShaderPass}]=await Promise.all(['EffectComposer','RenderPass','UnrealBloomPass','OutputPass','ShaderPass'].map(n=>import(base+n+'.js')));
 const w=root.clientWidth,h=root.clientHeight,pr=renderer.getPixelRatio();
 const c=new EffectComposer(renderer,new THREE.WebGLRenderTarget(Math.floor(w*pr),Math.floor(h*pr),{samples:4,type:THREE.HalfFloatType}));
-c.addPass(new RenderPass(scene,camera));const glowPass=new UnrealBloomPass(new THREE.Vector2(Math.floor(w*.65),Math.floor(h*.65)),.38,.45,.86);window.__glow=glowPass;c.addPass(glowPass);c.addPass(new OutputPass());c.addPass(new ShaderPass(gradeShader));c.setSize(w,h);composer=c;}catch(e){console.warn('Sin bloom',e);}})();
+c.addPass(new RenderPass(scene,camera));const glowPass=new UnrealBloomPass(new THREE.Vector2(Math.floor(w*.65),Math.floor(h*.65)),.38,.45,.86);window.__glow=glowPass;c.addPass(glowPass);c.addPass(new OutputPass());const gradePass=new ShaderPass(gradeShader);window.__gradePass=gradePass;c.addPass(gradePass);c.setSize(w,h);composer=c;}catch(e){console.warn('Sin bloom',e);}})();
