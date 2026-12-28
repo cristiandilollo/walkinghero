@@ -1841,9 +1841,42 @@ function yetis(now,dt){
   if(Math.abs(b.m.position.z-hero.position.z)<.45&&Math.abs(b.m.position.x-hero.position.x)<.6&&hero.position.y<.45&&now>safeUntil){hurt(now);b.life=0;}
   if(b.life<=0){scene.remove(b.m);balls.splice(i,1);}}
 }
-function exitGate(){const g=document.createElement('div');g.className='gate';g.innerHTML='<i></i><i></i><strong>¡Saliste del calabozo!<small>Te espera el bosque</small></strong>';document.body.append(g);
+function exitGate(){
+ const g=document.createElement('div');
+ g.className='gate';
+ g.setAttribute('role','status');
+ g.innerHTML=`
+  <div class="gate-stoneframe" aria-hidden="true">
+   <span class="gate-jamb gate-jamb-left"></span>
+   <span class="gate-jamb gate-jamb-right"></span>
+   <span class="gate-lintel"></span>
+   <span class="gate-threshold"></span>
+   <span class="gate-keystone">
+    <svg viewBox="0 0 80 80" fill="none">
+     <path d="M40 5 69 16v21c0 17-11 29-29 38C22 66 11 54 11 37V16L40 5Z" fill="#26334a" stroke="#e4c17b" stroke-width="3"/>
+     <path d="m40 17 6.2 14.1L61 37l-14.8 5.9L40 58l-6.2-15.1L19 37l14.8-5.9L40 17Z" fill="#f1d18a" stroke="#fff0c3" stroke-width="1.4"/>
+     <circle cx="40" cy="37" r="4.5" fill="#fff5d9"/>
+    </svg>
+   </span>
+  </div>
+  <i class="gate-leaf gate-leaf-left" aria-hidden="true">
+   <span class="gate-rail gate-rail-outer"></span><span class="gate-rail gate-rail-inner"></span>
+   <span class="gate-iron gate-iron-top"></span><span class="gate-iron gate-iron-middle"></span><span class="gate-iron gate-iron-bottom"></span>
+   <span class="gate-emblem"><svg viewBox="0 0 100 120" fill="none"><path d="M50 5 91 21v31c0 28-17 48-41 63C26 100 9 80 9 52V21L50 5Z" fill="#27354a" stroke="#d9b66c" stroke-width="5"/><path d="m50 25 8 19 20 8-20 8-8 20-8-20-20-8 20-8 8-19Z" fill="#f5d99c" stroke="#fff1cc" stroke-width="2"/><circle cx="50" cy="52" r="5" fill="#fff9e9"/></svg></span>
+   <span class="gate-hinge gate-hinge-a"></span><span class="gate-hinge gate-hinge-b"></span><span class="gate-hinge gate-hinge-c"></span>
+  </i>
+  <i class="gate-leaf gate-leaf-right" aria-hidden="true">
+   <span class="gate-rail gate-rail-outer"></span><span class="gate-rail gate-rail-inner"></span>
+   <span class="gate-iron gate-iron-top"></span><span class="gate-iron gate-iron-middle"></span><span class="gate-iron gate-iron-bottom"></span>
+   <span class="gate-emblem"><svg viewBox="0 0 100 120" fill="none"><path d="M50 5 91 21v31c0 28-17 48-41 63C26 100 9 80 9 52V21L50 5Z" fill="#27354a" stroke="#d9b66c" stroke-width="5"/><path d="m50 25 8 19 20 8-20 8-8 20-8-20-20-8 20-8 8-19Z" fill="#f5d99c" stroke="#fff1cc" stroke-width="2"/><circle cx="50" cy="52" r="5" fill="#fff9e9"/></svg></span>
+   <span class="gate-hinge gate-hinge-a"></span><span class="gate-hinge gate-hinge-b"></span><span class="gate-hinge gate-hinge-c"></span>
+  </i>
+  <strong class="gate-message">¡Saliste del calabozo!<small>Te espera el bosque</small></strong>
+ `;
+ document.body.append(g);
  paused=true;thud(180,.8);[523,659,784,1047].forEach((n,i)=>tone(n,n,.5,.09,'triangle',.9+i*.18));
- setTimeout(()=>{g.remove();paused=false;safeUntil=performance.now()+2000;},3800);}
+ setTimeout(()=>{g.remove();paused=false;safeUntil=performance.now()+2000;},3800);
+}
 const FOREST=[
  ['Puglin',1,1.15,'hop','Bosque de los Saltos','Puglin Brincador'],['Imp',1,1.3,'charge','Sendero Rojo','Imp Embestidor'],
  ['Puglin',2,1.2,'patrol','Claro Azul','Puglin Centinela'],['Imp',2,1.3,'ambush','Raíces Heladas','Imp Emboscador'],
