@@ -1562,6 +1562,17 @@ function pickHero(i,preview=false){
  if(archmageVisual){archmageVisual.visible=preview||i===0;archmageVisual.position.x=preview?-.7:0;}
  if(fireMageVisual){fireMageVisual.visible=preview||i===1;fireMageVisual.position.x=preview?.7:0;}
  ({arms,legs,cape}=heroes[i]);
+ const attackButton=$('spellButton');
+ if(attackButton){
+  const mage=i===0;
+  const label=attackButton.querySelector('.control-label');
+  if(label)label.textContent=mage?'HECHIZO':'ESPADA';
+  attackButton.setAttribute('aria-label',mage?'Lanzar magia':'Lanzar espada');
+  const spellIcon=attackButton.querySelector('.icon-spell');
+  const swordIcon=attackButton.querySelector('.icon-sword');
+  if(spellIcon)spellIcon.style.display=mage?'block':'none';
+  if(swordIcon)swordIcon.style.display=mage?'none':'block';
+ }
 }
 pickHero(Number(localStorage.whHero)===1?1:0,true);
 const shadow=new THREE.Mesh(new THREE.CircleGeometry(.52,32),new THREE.MeshBasicMaterial({color:0x173c2c,transparent:true,opacity:.3}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.012;hero.add(shadow);
@@ -1797,7 +1808,7 @@ for(let wi=1;wi<21;wi++)buildThemedDistrict(wi);
 
 const snowFloor=new THREE.Mesh(new THREE.PlaneGeometry(12.6,160),new THREE.MeshStandardMaterial({color:0xeef5ff,roughness:.95,transparent:true,opacity:.9}));
 snowFloor.rotation.x=-Math.PI/2;snowFloor.position.y=.035;snowFloor.receiveShadow=true;snowFloor.visible=false;scene.add(snowFloor);
-function applyTheme(){enemyAssaultTriggeredLevel=0;FOREST.forEach((v,i)=>{themes[i+5].name=v[4];bossNames[i+5]=v[5];});clearBalls();['Calabozo Nevado','Fosa de Hielo','Patio del Sol','Bosque Libre'].forEach((n,i)=>themes[i+2].name=n);for(const c of boss.children)c.children[0]?.userData.react?.('revive');diff=Math.min(5,1+.2*Math.floor((level-1)/5));pace=Math.sqrt(diff);if(!shooter())darkWizardHits=0;for(const q of hostileSpells)removeProjectile(q.m);hostileSpells.length=0;for(const q of spells)removeProjectile(q.m);spells.length=0;for(const q of boneProjectiles)scene.remove(q.m);boneProjectiles.length=0;heroSwordAttack=null;foes.forEach(f=>{f.userData.pendingBoneThrow=null;});for(const q of finalProjectiles)scene.remove(q.m);finalProjectiles.length=0;for(const e of fx){if(e.o.parent)e.o.parent.remove(e.o);e.o.material?.dispose();}fx.length=0;bossIntroTimer=0;bossDying=false;bossDeathTimer=0;theme=themes[Math.min(level-1,20)];
+function applyTheme(){enemyAssaultTriggeredLevel=0;FOREST.forEach((v,i)=>{themes[i+5].name=v[4];bossNames[i+5]=v[5];});clearBalls();['Calabozo Nevado','Fosa de Hielo','Patio del Sol','Bosque Libre'].forEach((n,i)=>themes[i+2].name=n);for(const c of boss.children)c.children[0]?.userData.react?.('revive');diff=Math.min(5,1+.2*Math.floor((level-1)/5));pace=Math.sqrt(diff);if(!shooter())darkWizardHits=0;for(const q of hostileSpells)removeProjectile(q.m);hostileSpells.length=0;for(const q of spells)removeProjectile(q.m);spells.length=0;for(const q of boneProjectiles)scene.remove(q.m);boneProjectiles.length=0;heroAttack=null;foes.forEach(f=>{f.userData.pendingBoneThrow=null;});for(const q of finalProjectiles)scene.remove(q.m);finalProjectiles.length=0;for(const e of fx){if(e.o.parent)e.o.parent.remove(e.o);e.o.material?.dispose();}fx.length=0;bossIntroTimer=0;bossDying=false;bossDeathTimer=0;theme=themes[Math.min(level-1,20)];
  const previousBackground=scene.background;
  scene.background=canvasTex(64,512,g=>{const q=g.createLinearGradient(0,0,0,512);theme.sky.forEach((c,i)=>q.addColorStop(i*.4,c));q.addColorStop(1,theme.sky[2]);g.fillStyle=q;g.fillRect(0,0,64,512);g.fillStyle='rgba(6,8,24,.22)';g.fillRect(0,0,64,512);});
  if(previousBackground?.isTexture)previousBackground.dispose();
@@ -2129,16 +2140,16 @@ function makeSwordProjectile(dir){
  return sword;
 }
 function shotSound(){tone(520,760,.12,.11,'triangle');tone(1040,920,.18,.055,'sine',.035);tone(260,120,.12,.035,'sine');}
-let heroSwordAttack=null;
-function beginHeroSwordThrow(dir){
+let heroAttack=null;
+function beginHeroAttack(dir){
  const heroIndex=Number(localStorage.whHero)===1?1:0;
  const mixer=heroIndex===0?archmageMixer:fireMageMixer;
  const actions=heroIndex===0?archmageActions:fireMageActions;
  const currentName=heroIndex===0?archmageActionName:fireMageActionName;
  const attack=actions.attack;
- if(heroSwordAttack)return false;
+ if(heroAttack)return false;
  if(!mixer||!attack){
-  heroSwordAttack={heroIndex,dir,elapsed:0,duration:.76,releaseAt:.39,launched:false,fallback:true};
+  heroAttack={heroIndex,dir,elapsed:0,duration:.76,releaseAt:.39,launched:false,fallback:true};
   return true;
  }
  const previous=actions[currentName]||actions.idle;
@@ -2146,12 +2157,13 @@ function beginHeroSwordThrow(dir){
  attack.reset();attack.setLoop(THREE.LoopOnce,1);attack.clampWhenFinished=true;attack.play();
  if(previous&&previous!==attack)attack.crossFadeFrom(previous,.13,false);
  if(heroIndex===0)archmageActionName='attack';else fireMageActionName='attack';
- heroSwordAttack={heroIndex,dir,elapsed:0,duration,releaseAt:duration*.63,launched:false,fallback:false};
+ heroAttack={heroIndex,dir,elapsed:0,duration,releaseAt:duration*.63,launched:false,fallback:false};
  return true;
 }
 function launchHeroSword(dir){
  const m=makeSwordProjectile(dir);
- m.scale.setScalar(1+Math.min(spellPowerLevel*.07,.55));
+ const size=1+Math.min(spellPowerLevel*.07,.55);
+ m.scale.setScalar(size);
  m.position.set(hero.position.x,hero.position.y+1.12,hero.position.z+dir*.78);
  scene.add(m);spells.push({m,dir,life:1.25,speed:18,isSword:true,trailAt:0});
  if(perk==='triple')for(const offset of [-.55,.55]){
@@ -2162,11 +2174,58 @@ function launchHeroSword(dir){
  shotSound();
  $('status').textContent='¡Espada lanzada!';
 }
+function makeArcaneProjectile(){
+ const color=spellMat.color.getHex();
+ const orb=new THREE.Group();
+ const core=new THREE.Mesh(spellGeo,spellMat.clone());
+ core.name='arcane-core';core.castShadow=false;orb.add(core);
+ const shell=new THREE.Mesh(new THREE.SphereGeometry(.255,20,16),
+  new THREE.MeshBasicMaterial({color,transparent:true,opacity:.2,wireframe:true,depthWrite:false}));
+ shell.name='arcane-shell';orb.add(shell);
+ const ringMat=new THREE.MeshBasicMaterial({color,transparent:true,opacity:.95});
+ const ringA=new THREE.Mesh(new THREE.TorusGeometry(.31,.018,8,36),ringMat);
+ ringA.rotation.x=Math.PI/2;ringA.name='arcane-ring-a';orb.add(ringA);
+ const ringB=new THREE.Mesh(new THREE.TorusGeometry(.25,.014,8,32),ringMat.clone());
+ ringB.rotation.set(.7,.45,.35);ringB.name='arcane-ring-b';orb.add(ringB);
+ const whiteCore=new THREE.Mesh(new THREE.SphereGeometry(.075,16,12),
+  new THREE.MeshBasicMaterial({color:0xffffff}));
+ whiteCore.name='arcane-heart';orb.add(whiteCore);
+ const shardCount=6+Math.min(6,spellPowerLevel);
+ for(let i=0;i<shardCount;i++){
+  const angle=i*Math.PI*2/shardCount;
+  const shard=new THREE.Mesh(new THREE.OctahedronGeometry(.045,0),
+   new THREE.MeshBasicMaterial({color:i%2?color:0xffffff}));
+  shard.position.set(Math.cos(angle)*.36,Math.sin(angle)*.36,0);
+  shard.name='arcane-shard';orb.add(shard);
+ }
+ orb.userData.arcane=true;
+ return orb;
+}
+function playArcaneSound(){
+ const color=spellMat.color.getHex();
+ tone(620,980,.15,.09,'sine');tone(980,1450,.2,.055,'triangle',.035);
+ tone(420,250,.17,.035,'sine',.02);
+}
+function launchHeroMagic(dir){
+ const size=1+Math.min(spellPowerLevel*.07,.55);
+ const launchOne=offset=>{
+  const m=makeArcaneProjectile();
+  m.scale.setScalar(size);
+  m.position.set(hero.position.x+offset,hero.position.y+.92,hero.position.z+dir*.72);
+  scene.add(m);glow(spellMat.color.getHex(),1.55,m);glow(0xffffff,.55,m);
+  flash(m.position.clone(),spellMat.color.getHex(),2.2,.2,10);
+  spells.push({m,dir,life:1.1,speed:14,isMagic:true,baseScale:size,trailAt:0});
+ };
+ launchOne(0);
+ if(perk==='triple'){launchOne(-.48);launchOne(.48);}
+ playArcaneSound();
+ $('status').textContent='¡Hechizo lanzado!';
+}
 function cast(){
  unlockAudio();
  const now=performance.now(),dir=Math.cos(hero.rotation.y)>0?1:-1;
- if(paused||gpsMode||now-lastSpell<450||heroSwordAttack)return;
- if(!beginHeroSwordThrow(dir))return;
+ if(paused||gpsMode||now-lastSpell<450||heroAttack)return;
+ if(!beginHeroAttack(dir))return;
  lastSpell=now;
 }
 function magic(){[1047,1319,1568,2093,2637,3136].forEach((f,i)=>{tone(f,f*1.01,.45,.07,'sine',i*.04);tone(f*1.006,f*1.02,.3,.03,'triangle',i*.04+.02);});tone(400,1800,.35,.05,'triangle');}
@@ -2206,9 +2265,13 @@ function combat(now,dt){fight(now,dt);logs.forEach(l=>l.visible=!bossOn&&l.userD
  if(level===99&&bossOn){for(let i=finalProjectiles.length-1;i>=0;i--){const q=finalProjectiles[i];q.life-=dt;q.m.position.addScaledVector(q.v,dt);q.m.rotation.x+=dt*3;q.m.rotation.y+=dt*2;if(q.life<=0||Math.abs(q.m.position.z-hero.position.z)>18){scene.remove(q.m);finalProjectiles.splice(i,1);continue;}if(Math.hypot(hero.position.x-q.m.position.x,hero.position.z-q.m.position.z)<.9&&Math.abs(hero.position.y+.7-q.m.position.y)<1.1&&now>safeUntil){scene.remove(q.m);finalProjectiles.splice(i,1);hurt(now);$('status').textContent='¡Impacto del mago gigante!';}}}
  for(let i=spells.length-1;i>=0;i--){const q=spells[i];q.life-=dt;q.m.position.z+=q.dir*(q.speed||14)*dt;q.m.position.x+=(q.vx||0)*dt;
   if(q.isSword){q.m.rotation.z+=dt*1.15;if(now>(q.trailAt||0)){q.trailAt=now+65;flash(q.m.position.clone(),spellColor(),.38,.12,-1);}}
-  else if(!q.m.isGroup)for(let k=0;k<2;k++){const p=q.m.position.clone();p.x+=(Math.random()-.5)*.3;p.y+=(Math.random()-.5)*.3;p.z-=q.dir*k*.2;flash(p,k?0xffffff:spellColor(),.5,.22,-1);}
+  else if(q.isMagic){
+   q.m.rotation.y+=dt*3.1;q.m.rotation.x+=dt*1.8;
+   const pulse=1+Math.sin(now*.018+i)*.07;q.m.scale.setScalar(q.baseScale*pulse);
+   if(now>(q.trailAt||0)){q.trailAt=now+55;flash(q.m.position.clone(),spellMat.color.getHex(),.34,.1,-1);}
+  }else if(!q.m.isGroup)for(let k=0;k<2;k++){const p=q.m.position.clone();p.x+=(Math.random()-.5)*.3;p.y+=(Math.random()-.5)*.3;p.z-=q.dir*k*.2;flash(p,k?0xffffff:spellColor(),.5,.22,-1);}
   const f=foes.find(f=>f.visible&&!f.userData.dead&&Math.abs(f.position.z-q.m.position.z)<.6&&Math.abs(f.position.x-q.m.position.x)<.75&&(level===99||q.m.position.y<2.1));
-  if(f){burst(q.m.position);flash(q.m.position,spellColor(),1.2,.3,12);f.userData.hp-=spellDamage;if(f.userData.hp<=0)kill(f);else f.children[enemyType()]?.children[0]?.userData.react?.('hit'),$('status').textContent='Impacto de espada · '+Math.ceil(f.userData.hp)+' impactos restantes';q.life=0;}
+  if(f){burst(q.m.position);flash(q.m.position,spellColor(),1.2,.3,12);f.userData.hp-=spellDamage;if(f.userData.hp<=0)kill(f);else f.children[enemyType()]?.children[0]?.userData.react?.('hit'),$('status').textContent=(q.isMagic?'Impacto mágico · ':'Impacto de espada · ')+Math.ceil(f.userData.hp)+' impactos restantes';q.life=0;}
   else if(bossOn&&!bossDying&&bossIntroTimer<=0&&Math.abs(boss.position.z-q.m.position.z)<(level===99?1.8:.9)&&Math.abs(boss.position.x-q.m.position.x)<(level===99?4.6:1.2)){q.life=0;flash(q.m.position,spellColor(),1.8,.35,14);hitBoss(spellDamage);}
   if(q.life<=0){removeProjectile(q.m);spells.splice(i,1);}}
  for(const f of foes){
@@ -2267,7 +2330,7 @@ function obstacleBlocksAxis(nextX,nextZ,axis){
  const nextGap=axis==='x'?Math.abs(nextX-hit.position.x):Math.abs(nextZ-hit.position.z);
  return nextGap>oldGap+.001?null:hit;
 }
-function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-prev)/1000,.05);prev=now;if(bossDying)dt*=.72;else if(bossIntroTimer>0)dt*=.9; if(paused){heroSwordAttack=null;moveVelocityX=0;moveVelocityZ=0;if(archmageMixer){setArchmageMotion('idle');archmageMixer.update(dt);}if(fireMageMixer){setFireMageMotion('idle');fireMageMixer.update(dt);}if(!$('start').hidden){heroes.forEach((h,i)=>{h.g.rotation.z=Math.sin(now*.00115+i*1.7)*.012;h.cape.rotation.x=.035+Math.sin(now*.0013+i)*.018;});hero.rotation.y=Math.sin(now*.0009)*.7;camera.position.set(0,1.8,hero.position.z+5.3);camera.fov=camera.aspect<.7?62:51;camera.updateProjectionMatrix();camera.lookAt(0,.75,hero.position.z);portal.visible=true;portal.position.set(0,.12,hero.position.z-3.4);portal.scale.setScalar(.72+.025*Math.sin(now*.0012));portal.rotation.y=Math.sin(now*.00045)*.1;for(const [i,r] of (portal.userData.runes||[]).entries()){r.material.opacity=.38+.16*Math.sin(now*.001+i);r.rotation.z+=dt*(i?-.18:.13);}for(const [i,n] of (portal.userData.energyNodes||[]).entries()){n.material.opacity=.55+.25*Math.sin(now*.002+i);n.rotation.y+=dt*(.5+i*.025);}}draw();return;}const k=(a,b)=>keys[a]||keys[b]?1:0;
+function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-prev)/1000,.05);prev=now;if(bossDying)dt*=.72;else if(bossIntroTimer>0)dt*=.9; if(paused){heroAttack=null;moveVelocityX=0;moveVelocityZ=0;if(archmageMixer){setArchmageMotion('idle');archmageMixer.update(dt);}if(fireMageMixer){setFireMageMotion('idle');fireMageMixer.update(dt);}if(!$('start').hidden){heroes.forEach((h,i)=>{h.g.rotation.z=Math.sin(now*.00115+i*1.7)*.012;h.cape.rotation.x=.035+Math.sin(now*.0013+i)*.018;});hero.rotation.y=Math.sin(now*.0009)*.7;camera.position.set(0,1.8,hero.position.z+5.3);camera.fov=camera.aspect<.7?62:51;camera.updateProjectionMatrix();camera.lookAt(0,.75,hero.position.z);portal.visible=true;portal.position.set(0,.12,hero.position.z-3.4);portal.scale.setScalar(.72+.025*Math.sin(now*.0012));portal.rotation.y=Math.sin(now*.00045)*.1;for(const [i,r] of (portal.userData.runes||[]).entries()){r.material.opacity=.38+.16*Math.sin(now*.001+i);r.rotation.z+=dt*(i?-.18:.13);}for(const [i,n] of (portal.userData.energyNodes||[]).entries()){n.material.opacity=.55+.25*Math.sin(now*.002+i);n.rotation.y+=dt*(.5+i*.025);}}draw();return;}const k=(a,b)=>keys[a]||keys[b]?1:0;
  let ix=joy.x+k('ArrowRight','KeyD')-k('ArrowLeft','KeyA'),iy=joy.y+k('ArrowDown','KeyS')-k('ArrowUp','KeyW');
  const len=Math.hypot(ix,iy);if(len>1){ix/=len;iy/=len;}
  const hasInput=len>.12;if(!hasInput){ix=0;iy=0;}
@@ -2305,26 +2368,28 @@ function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-prev)/
  }
  const motion=jumpY>0?'jump':moving?'run':'idle';
  const selectedHero=Number(localStorage.whHero)===1?1:0;
- if(heroSwordAttack){
-  heroSwordAttack.elapsed+=dt;
-  if(!heroSwordAttack.launched&&heroSwordAttack.elapsed>=heroSwordAttack.releaseAt){
-   launchHeroSword(heroSwordAttack.dir);heroSwordAttack.launched=true;
+ if(heroAttack){
+  heroAttack.elapsed+=dt;
+  if(!heroAttack.launched&&heroAttack.elapsed>=heroAttack.releaseAt){
+   if(heroAttack.heroIndex===0)launchHeroMagic(heroAttack.dir);
+   else launchHeroSword(heroAttack.dir);
+   heroAttack.launched=true;
   }
-  if(heroSwordAttack.elapsed>=heroSwordAttack.duration){
-   const finishedHero=heroSwordAttack.heroIndex;heroSwordAttack=null;
+  if(heroAttack.elapsed>=heroAttack.duration){
+   const finishedHero=heroAttack.heroIndex;heroAttack=null;
    if(finishedHero===0)setArchmageMotion(selectedHero===0?motion:'idle');
    else setFireMageMotion(selectedHero===1?motion:'idle');
   }
  }
- if(archmageMixer){if(heroSwordAttack?.heroIndex!==0)setArchmageMotion(selectedHero===0?motion:'idle');archmageMixer.update(dt);}
- if(fireMageMixer){if(heroSwordAttack?.heroIndex!==1)setFireMageMotion(selectedHero===1?motion:'idle');fireMageMixer.update(dt);}
+ if(archmageMixer){if(heroAttack?.heroIndex!==0)setArchmageMotion(selectedHero===0?motion:'idle');archmageMixer.update(dt);}
+ if(fireMageMixer){if(heroAttack?.heroIndex!==1)setFireMageMotion(selectedHero===1?motion:'idle');fireMageMixer.update(dt);}
  farZ=Math.min(farZ,hero.position.z);
  flies.position.z=hero.position.z;flies.children.forEach((f,i)=>f.position.y=f.userData.y+Math.sin(now*.002+i)*.25);
  const mp=moteGeo.attributes.position.array;for(let i=0;i<moteCount;i++){const j=i*3;mp[j+1]+=(Math.sin(now*.0008+i)*.12)*dt;mp[j+2]+=moteSpeeds[i]*dt;if(mp[j+2]>hero.position.z+9){mp[j]=(Math.random()-.5)*13;mp[j+1]=Math.random()*5.5+.2;mp[j+2]=hero.position.z-34-Math.random()*8;}}moteGeo.attributes.position.needsUpdate=true;motes.position.z=hero.position.z;
  phase+=dt*(moving?10+Math.max(0,-iy)*3:2);
  arms.forEach(o=>{o.obj.rotation.x=moving?Math.sin(phase+o.phase)*.75:Math.sin(phase+o.phase)*.03;o.low.rotation.x=moving?-1.3:-.15;});
- if(heroSwordAttack?.fallback){
-  const t=THREE.MathUtils.clamp(heroSwordAttack.elapsed/heroSwordAttack.duration,0,1);
+ if(heroAttack?.fallback){
+  const t=THREE.MathUtils.clamp(heroAttack.elapsed/heroAttack.duration,0,1);
   const swing=t<.52?THREE.MathUtils.smoothstep(t,0,.52):1-THREE.MathUtils.smoothstep(t,.52,1);
   const weaponArm=arms[1];
   if(weaponArm){
@@ -2381,7 +2446,7 @@ requestAnimationFrame(animate);
  try{await loadObstacles(THREE,logs);applyTheme();}catch(error){console.warn('Sin obstáculos nuevos',error);}
  try{cryptDistrict=new THREE.Group();cryptDistrict.visible=false;scene.add(cryptDistrict);cryptTick=await loadDungeon(THREE,cryptDistrict,glow,true);dungeonTick=await loadDungeon(THREE,marketDistrict,glow);applyTheme();}catch(error){console.warn('No se pudo cargar la mazmorra.',error);$('status').textContent='Escenario no cargado: '+error.message;}
  pickHero(Number(localStorage.whHero)===1?1:0,true);startLook();startStage();
- requestAnimationFrame(()=>requestAnimationFrame(()=>{const b=$('playButton');b.disabled=false;b.innerHTML='COMENZAR AVENTURA';$('loadText').textContent=archmageLoaded?'¡Todo listo!':'Listo · personaje alternativo';b.onclick=()=>{if(level===11)setTimeout(exitGate,0);renderer.toneMappingExposure=.98;$('spellButton').querySelector('.control-label').textContent='ESPADA';applyTheme();coins.forEach(c=>c.visible=!c.userData.taken);unlockAudio();startCampaignClock();pickHero(Number(localStorage.whHero)===1?1:0,false);moveVelocityX=0;moveVelocityZ=0;hero.rotation.y=Math.PI;portal.visible=false;$('start').hidden=true;document.body.classList.remove('start-mode');paused=false;if(level<=20)scheduleForestOgres();safeUntil=performance.now()+2000;banner('Nivel '+level+' · '+theme.name);};}));
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{const b=$('playButton');b.disabled=false;b.innerHTML='COMENZAR AVENTURA';$('loadText').textContent=archmageLoaded?'¡Todo listo!':'Listo · personaje alternativo';b.onclick=()=>{if(level===11)setTimeout(exitGate,0);renderer.toneMappingExposure=.98;// pickHero sincroniza el texto e icono de ataque con el personaje seleccionado.applyTheme();coins.forEach(c=>c.visible=!c.userData.taken);unlockAudio();startCampaignClock();pickHero(Number(localStorage.whHero)===1?1:0,false);moveVelocityX=0;moveVelocityZ=0;hero.rotation.y=Math.PI;portal.visible=false;$('start').hidden=true;document.body.classList.remove('start-mode');paused=false;if(level<=20)scheduleForestOgres();safeUntil=performance.now()+2000;banner('Nivel '+level+' · '+theme.name);};}));
 })();
 new ResizeObserver(()=>{camera.aspect=root.clientWidth/root.clientHeight;camera.updateProjectionMatrix();renderer.setSize(root.clientWidth,root.clientHeight);composer?.setSize(root.clientWidth,root.clientHeight);}).observe(root);
 
