@@ -4,7 +4,7 @@ import {loadIceFoe} from './icefoe.js?v=95';
 import {makeOutdoor,forestObstacles} from './outdoor.js?v=97';
 import {loadDungeon,loadObstacles} from './dungeon.js?v=97';
 let kit=null,ally=null,outdoors={},dungeonTick=null,cryptTick=null,cryptDistrict=null;
-import {loadKayKit} from './kaykit.js?v=96';
+import {loadKayKit} from './kaykit.js?v=97';
 import {createGraphics,gradeShader} from './graphics.js?v=96';
 // WalkHero 3D v1.22 — diagnóstico y carga robusta del protagonista GLB.
 // Carga resiliente de Three.js: si un CDN no responde, prueba proveedores alternativos.
@@ -2136,19 +2136,28 @@ function beginHeroSwordThrow(dir){
  const actions=heroIndex===0?archmageActions:fireMageActions;
  const currentName=heroIndex===0?archmageActionName:fireMageActionName;
  const attack=actions.attack;
- if(!mixer||!attack||heroSwordAttack)return false;
+ if(heroSwordAttack)return false;
+ if(!mixer||!attack){
+  heroSwordAttack={heroIndex,dir,elapsed:0,duration:.76,releaseAt:.39,launched:false,fallback:true};
+  return true;
+ }
  const previous=actions[currentName]||actions.idle;
  const duration=attack.getClip()?.duration||1.2;
  attack.reset();attack.setLoop(THREE.LoopOnce,1);attack.clampWhenFinished=true;attack.play();
  if(previous&&previous!==attack)attack.crossFadeFrom(previous,.13,false);
  if(heroIndex===0)archmageActionName='attack';else fireMageActionName='attack';
- heroSwordAttack={heroIndex,dir,elapsed:0,duration,releaseAt:duration*.63,launched:false};
+ heroSwordAttack={heroIndex,dir,elapsed:0,duration,releaseAt:duration*.63,launched:false,fallback:false};
  return true;
 }
 function launchHeroSword(dir){
  const m=makeSwordProjectile(dir);
+ m.scale.setScalar(1+Math.min(spellPowerLevel*.07,.55));
  m.position.set(hero.position.x,hero.position.y+1.12,hero.position.z+dir*.78);
  scene.add(m);spells.push({m,dir,life:1.25,speed:18,isSword:true,trailAt:0});
+ if(perk==='triple')for(const offset of [-.55,.55]){
+  const extra=m.clone(true);extra.position.x+=offset;scene.add(extra);
+  spells.push({m:extra,dir,life:1.25,speed:18,isSword:true,trailAt:0});
+ }
  flash(m.position.clone(),spellColor(),1.25,.18,8);
  shotSound();
  $('status').textContent='¡Espada lanzada!';
@@ -2314,6 +2323,16 @@ function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-prev)/
  const mp=moteGeo.attributes.position.array;for(let i=0;i<moteCount;i++){const j=i*3;mp[j+1]+=(Math.sin(now*.0008+i)*.12)*dt;mp[j+2]+=moteSpeeds[i]*dt;if(mp[j+2]>hero.position.z+9){mp[j]=(Math.random()-.5)*13;mp[j+1]=Math.random()*5.5+.2;mp[j+2]=hero.position.z-34-Math.random()*8;}}moteGeo.attributes.position.needsUpdate=true;motes.position.z=hero.position.z;
  phase+=dt*(moving?10+Math.max(0,-iy)*3:2);
  arms.forEach(o=>{o.obj.rotation.x=moving?Math.sin(phase+o.phase)*.75:Math.sin(phase+o.phase)*.03;o.low.rotation.x=moving?-1.3:-.15;});
+ if(heroSwordAttack?.fallback){
+  const t=THREE.MathUtils.clamp(heroSwordAttack.elapsed/heroSwordAttack.duration,0,1);
+  const swing=t<.52?THREE.MathUtils.smoothstep(t,0,.52):1-THREE.MathUtils.smoothstep(t,.52,1);
+  const weaponArm=arms[1];
+  if(weaponArm){
+   weaponArm.obj.rotation.x=-1.15*swing;
+   weaponArm.obj.rotation.z=-.9*swing;
+   weaponArm.low.rotation.x=-.55*swing;
+  }
+ }
  legs.forEach(o=>{o.obj.rotation.x=moving?Math.sin(phase+o.phase)*.8:0;o.low.rotation.x=moving?Math.max(0,Math.cos(phase+o.phase))*1.3:0;});
  locks.forEach((l,i)=>{l.rotation.x=(moving?.3:.04)+Math.sin(phase*(moving?1:.6)+i)*.1;l.rotation.z=l.userData.x*.35;});
  cape.rotation.x=(moving?.35:.08)+Math.sin(phase*.9)*.09;
