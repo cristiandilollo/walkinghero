@@ -45,6 +45,49 @@ const hemi=new THREE.HemisphereLight(0xe8f8ff,0x52724c,2.1);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xfff2d6,2.3);sun.position.set(-7,12,7);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.radius=3;Object.assign(sun.shadow.camera,{left:-12,right:12,top:14,bottom:-14,far:65});sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.0004;sun.shadow.normalBias=.02;scene.add(sun,sun.target);
 const gfx=createGraphics(THREE,renderer,scene);gfx.setTheme(['#0b5ed7','#4fc3ff','#fff2c2']);
 function canvasTex(w,h,draw){const c=document.createElement('canvas');const q=w===256?2:1;c.width=w*q;c.height=h*q;const x=c.getContext('2d');x.scale(q,q);draw(x);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=renderer.capabilities.getMaxAnisotropy();return t;}
+
+// Cielo 3D del bosque: nubes volumétricas y sol visibles según el clima.
+function makeForestWeather(THREE,scene){
+ const root=new THREE.Group();root.visible=false;scene.add(root);
+ const cloudGeo=new THREE.SphereGeometry(1,18,12);
+ const cloudMats={
+  sun:new THREE.MeshStandardMaterial({color:0xf7fbff,roughness:1,fog:false}),
+  rain:new THREE.MeshStandardMaterial({color:0x465564,roughness:1,fog:false}),
+  snow:new THREE.MeshStandardMaterial({color:0xb9c9d8,roughness:1,fog:false})
+ };
+ const clouds=[];
+ for(let i=0;i<9;i++){
+  const g=new THREE.Group(),baseX=((i%3)-1)*13+(Math.sin(i*8.1)*2.2),baseY=11.5+(i%3)*1.15,baseZ=-27-Math.floor(i/3)*17;
+  const parts=[[-1.45,0,0,1.65],[-.25,.55,0,2.05],[1.2,.12,0,1.55],[.25,-.12,.45,1.35]];
+  for(const [x,y,z,r] of parts){const m=new THREE.Mesh(cloudGeo,cloudMats.sun);m.position.set(x*r*.52,y*r*.5,z);m.scale.set(r,r*.62,r*.68);m.castShadow=false;m.receiveShadow=false;g.add(m);}
+  g.position.set(baseX,baseY,baseZ);root.add(g);clouds.push({group:g,x:baseX,y:baseY,z:baseZ,phase:i*1.37});
+ }
+ const sunGroup=new THREE.Group();
+ const sunCore=new THREE.Mesh(new THREE.SphereGeometry(1.65,24,18),new THREE.MeshBasicMaterial({color:0xffe9a8,fog:false}));
+ const sunHalo=new THREE.Mesh(new THREE.SphereGeometry(2.35,24,18),new THREE.MeshBasicMaterial({color:0xffe5a0,transparent:true,opacity:.18,depthWrite:false,fog:false}));
+ sunHalo.scale.set(1.25,1.25,.35);sunGroup.add(sunHalo,sunCore);sunGroup.position.set(-10,15,-43);root.add(sunGroup);
+ let weather='';
+ function setWeather(next){
+  weather=next||'';
+  root.visible=['sun','rain','snow'].includes(weather);
+  sunGroup.visible=weather==='sun';
+  const material=cloudMats[weather]||cloudMats.sun;
+  clouds.forEach(({group})=>group.traverse(o=>{if(o.isMesh)o.material=material;}));
+ }
+ function tick(now,heroZ){
+  if(!root.visible)return;
+  root.position.z=heroZ;
+  clouds.forEach(({group,x,y,z,phase})=>{
+   group.position.x=x+Math.sin(now*.00012+phase)*.85;
+   group.position.y=y+Math.sin(now*.00018+phase)*.12;
+   group.position.z=z;
+  });
+  sunGroup.rotation.y=Math.sin(now*.0001)*.04;
+ }
+ return{setWeather,tick};
+}
+const forestWeather=makeForestWeather(THREE,scene);
+
 function speckle(base,dots,rx,ry){const t=canvasTex(256,256,g=>{g.fillStyle=base;g.fillRect(0,0,256,256);for(let i=0;i<1400;i++){g.fillStyle=dots[i%dots.length];g.beginPath();g.arc(Math.random()*256,Math.random()*256,.7+Math.random()*2,0,7);g.fill();}});t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);return t;}
 scene.background=canvasTex(64,512,g=>{const s=g.createLinearGradient(0,0,0,512);s.addColorStop(0,'#0b5ed7');s.addColorStop(.45,'#4fc3ff');s.addColorStop(1,'#fff2c2');g.fillStyle=s;g.fillRect(0,0,64,512);});scene.fog.color.set(0xbfe4ff);
 const ramp=new THREE.DataTexture(new Uint8Array([60,72,96,135,180,215,240,255]),8,1,THREE.RedFormat);ramp.minFilter=ramp.magFilter=THREE.LinearFilter;ramp.needsUpdate=true;
@@ -1320,11 +1363,42 @@ const heroes=[makeHero(0),makeHero(1)];heroes.forEach(h=>{h.g.scale.setScalar(.7
 // Protagonista 1: modelo GLB con materiales mejorados y clips Idle/Walk/Run.
 let archmageVisual=null,archmageMixer=null,archmageActions={},archmageActionName='';
 let archmageLoaded=false,archmageLoadError=null;
+
+// Añade raíces expuestas y musgo a los obstáculos existentes sin cambiar sus posiciones ni colisiones.
+function addForestObstacleDetails(){
+ const bark=new THREE.MeshStandardMaterial({color:0x60412c,roughness:1,flatShading:true});
+ const barkLight=new THREE.MeshStandardMaterial({color:0x8a6240,roughness:1,flatShading:true});
+ const moss=new THREE.MeshStandardMaterial({color:0x477d3d,roughness:1,flatShading:true});
+ const up=new THREE.Vector3(0,1,0);
+ function branch(parent,a,b,r,material){
+  const start=new THREE.Vector3(...a),end=new THREE.Vector3(...b),delta=end.clone().sub(start);
+  const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r*.72,r,delta.length(),7),material);
+  mesh.position.copy(start).add(end).multiplyScalar(.5);mesh.quaternion.setFromUnitVectors(up,delta.normalize());mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);
+ }
+ logs.forEach((log,i)=>{
+  const kit=log.userData.forest;if(!kit)return;
+  if(i%3===1){
+   // Raíces gruesas que salen de la roca y se abren sobre el sendero.
+   branch(kit,[-.12,.25,.08],[-.72,.13,.2],.14,bark);
+   branch(kit,[-.08,.24,.08],[.72,.12,.12],.13,bark);
+   branch(kit,[-.12,.22,.08],[-.48,.1,-.48],.11,barkLight);
+   branch(kit,[.08,.22,.08],[.48,.1,-.48],.105,barkLight);
+   for(const x of [-.5,.35]){const patch=new THREE.Mesh(new THREE.IcosahedronGeometry(.19,1),moss);patch.position.set(x,.23,.08);patch.scale.set(1.5,.38,1);patch.castShadow=true;kit.add(patch);}
+  }else if(i%3===2){
+   // Musgo y pequeñas raíces entre el grupo de rocas original.
+   for(const x of [-.48,.18,.58]){
+    const patch=new THREE.Mesh(new THREE.IcosahedronGeometry(.17,1),moss);patch.position.set(x,.16,.12);patch.scale.set(1.5,.42,1.15);patch.castShadow=true;kit.add(patch);
+   }
+   branch(kit,[-.62,.1,.2],[-.22,.08,.34],.075,bark);
+   branch(kit,[.28,.1,.22],[.68,.08,.36],.07,bark);
+  }
+ });
+}
 async function useKayKit(){
  try{
   kit=await loadKayKit(THREE);
   
-  const snowy=makeOutdoor(THREE,scene,true),meadow=makeOutdoor(THREE,scene,false);outdoors={3:snowy,4:snowy};for(let l=6;l<=15;l++)outdoors[l]=[9,10,13].includes(l)?snowy:meadow;forestObstacles(THREE,logs);try{await loadForestPack(THREE,[snowy,meadow],logs);}catch(error){console.warn('Sin pack de bosque',error);}
+  const snowy=makeOutdoor(THREE,scene,true),meadow=makeOutdoor(THREE,scene,false);outdoors={3:snowy,4:snowy};for(let l=6;l<=15;l++)outdoors[l]=[9,10,13].includes(l)?snowy:meadow;forestObstacles(THREE,logs);try{await loadForestPack(THREE,[snowy,meadow],logs);}catch(error){console.warn('Sin pack de bosque',error);}addForestObstacleDetails();
   [['skeleton','skeleton','dwarf'],['skeleton','dwarf','skeleton'],['skeleton','dwarf','bandit'],['skeleton','skeleton','bandit']].forEach((kinds,n)=>{const t=n+2;build(t);
    foes.forEach((f,i)=>{const kind=kinds[i%kinds.length];f.children[t].clear();f.children[t].add(kind==='skeleton'?kit.enemy(i+n):kit.foe(kind,kind==='dwarf'?1.5:1.35));});
    const big=n===0?kit.foe('dwarf',1.9):n===1?kit.boss():kit.enemy(1);
@@ -1999,6 +2073,12 @@ function campaignLook(){if(!campaign||!kit)return;const c=campaign.level(level),
  campaign.town.visible=townEnvironment;snowFloor.material.color.set(0xa7bad6);snowFloor.material.opacity=1;renderer.toneMappingExposure=forest?.58:snow?.74:.98;noGlow=forest||snow||rain;if(window.__gradePass)window.__gradePass.uniforms.forestMode.value=forest?1:0;campaign.setWeather(c.weather);snowFloor.visible=snow&&level<=10;
  ground.material=new THREE.MeshStandardMaterial({color:snow?0x9fb2ce:fire?0x3a1f1a:forest?0x3f8f3a:village?0x6a9a4a:0x2a2530,roughness:1});
  const skyColors=forest?(snow?['#526c86','#91a9bf','#cbd9e5']:rain?['#35495c','#657b8b','#a1b0b9']:['#477ca7','#91b5cc','#cbd9d5']):fire?['#1a0605','#5a1a0c','#c2501c']:snow?['#14233f','#2c456e','#5d7699']:rain?['#3a4658','#697789','#9aa6b4']:level<=10?['#0c0a18','#231d36','#3d2c3a']:['#2f86dd','#8fd0ff','#eaf8ff'];
+ if(forest){
+  const previous=scene.background;
+  scene.background=canvasTex(64,512,g=>{const grad=g.createLinearGradient(0,0,0,512);skyColors.forEach((color,i)=>grad.addColorStop(i*.5,color));g.fillStyle=grad;g.fillRect(0,0,64,512);});
+  if(previous?.isTexture)previous.dispose();
+ }
+ forestWeather.setWeather(forest?c.weather:'');
  gfx.setTheme(skyColors,forest?0x718c78:fire?0xff6a2a:snow?0xcfe4ff:0xffe6a0);scene.fog.color.set(forest?(snow?0x9baea8:rain?0x536c68:0x71877d):skyColors[2]);scene.fog.near=forest?18:22;scene.fog.far=forest?78:level<=4?70:82;
  hemi.intensity=forest?(rain?.42:snow?.52:.58):snow?.7:1.1;sun.intensity=forest?(rain?.28:snow?.42:.48):rain?1.1:snow?1:2;moteMat.opacity=0;
  theme={...theme,name:c.name};bossNames[level-1]=c.boss;}
@@ -2166,7 +2246,7 @@ function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-prev)/
   if(Math.hypot(hero.position.x-p.position.x,hero.position.z-p.position.z)<1.05&&hero.position.y<1.35){burst(p.position.clone().setY(1));scene.remove(p);powerPotionDrops.splice(i,1);spellPowerLevel++;spellDamage*=1.25;haptic([12,24,18]);localStorage.whSpellLevel=spellPowerLevel;localStorage.whSpellDamage=spellDamage;updateSpellAppearance();refresh();playCoinSound();tone(659,1318,.42,.18,'triangle',.08);$('status').textContent='¡Poción de poder! Hechizos x'+spellDamage.toFixed(2);banner('¡PODER AUMENTADO! x'+spellDamage.toFixed(2));}}
  combat(now,dt);
  if(window.__glow)window.__glow.enabled=!noGlow;
- campaign?.tick(dt,hero.position.z);if(level<=10)dungeonTick?.(now,hero.position.z);
+ campaign?.tick(dt,hero.position.z);forestWeather.tick(now,hero.position.z);if(level<=10)dungeonTick?.(now,hero.position.z);
  yetis(now,dt);demonAttack(now);
  snowFloor.position.z=hero.position.z-60;
  outdoors[level]?.tick(now,dt,hero.position.z);
