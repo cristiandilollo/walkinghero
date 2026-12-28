@@ -1955,7 +1955,7 @@ function scheduleForestOgres(){
  if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(begin,{timeout:7000});
  else setTimeout(begin,3500);
 }
-function campaignLook(){if(!campaign||!kit)return;const c=campaign.level(level),t=enemyType(),forest=level>10&&level<=20,village=level>20;
+function campaignLook(){if(!campaign||!kit)return;const c=campaign.level(level),t=enemyType(),forest=level>10&&level<=20,village=level>20,townEnvironment=forest||village;
  foes.forEach((f,i)=>{
   restoreForestOgreFlags(f);
   f.userData.sway=0;f.userData.hp=enemyHP(t);f.children[t].clear();
@@ -1969,15 +1969,15 @@ function campaignLook(){if(!campaign||!kit)return;const c=campaign.level(level),
  });
  const big=level<=10?kit.demon():campaign.actor(c.main,level===30?2.3:1.85,'',level+1000);boss.children[t].clear();boss.children[t].add(big);boss.children[t].visible=true;
  [...worldDress.flatMap(w=>w.variants),...themedDistricts,...forestTrees,...forestRocks,...forestFlowers,...distantHills,...props,tufts,orb,sky,path,...edgeMeshes].forEach(o=>o.visible=false);
- const snow=c.weather==='snow',fire=c.weather==='ember',rain=c.weather==='rain';
+ const snow=c.weather==='snow',fire=!forest&&c.weather==='ember',rain=c.weather==='rain';
  marketDistrict.visible=level<=10;if(cryptDistrict)cryptDistrict.visible=false;
  for(const o of new Set(Object.values(outdoors)))o.show(false);
  const woods=Object.values(outdoors).find(o=>o.snow===snow);if(forest&&woods)woods.group.visible=true;
- campaign.town.visible=village;snowFloor.material.color.set(0xa7bad6);snowFloor.material.opacity=1;renderer.toneMappingExposure=snow?.74:.98;noGlow=snow;campaign.setWeather(c.weather);snowFloor.visible=snow&&level<=10;
+ campaign.town.visible=townEnvironment;snowFloor.material.color.set(0xa7bad6);snowFloor.material.opacity=1;renderer.toneMappingExposure=forest?.78:snow?.74:.98;noGlow=forest||snow||rain;campaign.setWeather(c.weather);snowFloor.visible=snow&&level<=10;
  ground.material=new THREE.MeshStandardMaterial({color:snow?0x9fb2ce:fire?0x3a1f1a:forest?0x3f8f3a:village?0x6a9a4a:0x2a2530,roughness:1});
- const skyColors=fire?['#1a0605','#5a1a0c','#c2501c']:snow?['#14233f','#2c456e','#5d7699']:rain?['#3a4658','#697789','#9aa6b4']:level<=10?['#0c0a18','#231d36','#3d2c3a']:['#2f86dd','#8fd0ff','#eaf8ff'];
- gfx.setTheme(skyColors,fire?0xff6a2a:snow?0xcfe4ff:0xffe6a0);scene.fog.color.set(skyColors[2]);scene.fog.near=22;scene.fog.far=level<=4?70:82;
- hemi.intensity=snow?.7:1.1;sun.intensity=rain?1.1:snow?1:2;moteMat.opacity=0;
+ const skyColors=forest?(snow?['#526c86','#91a9bf','#cbd9e5']:rain?['#35495c','#657b8b','#a1b0b9']:['#477ca7','#91b5cc','#cbd9d5']):fire?['#1a0605','#5a1a0c','#c2501c']:snow?['#14233f','#2c456e','#5d7699']:rain?['#3a4658','#697789','#9aa6b4']:level<=10?['#0c0a18','#231d36','#3d2c3a']:['#2f86dd','#8fd0ff','#eaf8ff'];
+ gfx.setTheme(skyColors,forest?0xc4d8c7:fire?0xff6a2a:snow?0xcfe4ff:0xffe6a0);scene.fog.color.set(skyColors[2]);scene.fog.near=forest?30:22;scene.fog.far=forest?105:level<=4?70:82;
+ hemi.intensity=forest?(rain?.68:snow?.76:.82):snow?.7:1.1;sun.intensity=forest?(rain?.62:snow?.78:1.02):rain?1.1:snow?1:2;moteMat.opacity=0;
  theme={...theme,name:c.name};bossNames[level-1]=c.boss;}
 let noGlow=false,nextSword=0;
 const swordParts=[[new THREE.BoxGeometry(.13,.07,.85),0xdfe8f5,.2],[new THREE.BoxGeometry(.45,.09,.1),0xffb020,-.25],[new THREE.BoxGeometry(.09,.09,.3),0x6b3a1e,-.45]].map(([g,c,z])=>[g,new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:.35}),z]);
