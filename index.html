@@ -21,22 +21,60 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=95">
+  <link rel="stylesheet" href="styles.css?v=96">
 </head>
 <body class="start-mode">
   <div id="splash">
     <div class="sp-foot"><div class="sp-bar"><i id="spFill"></i></div><p id="spText">Cargando aventura…</p><button id="spGo" hidden>TOCÁ PARA JUGAR</button></div>
   </div>
   <div class="card start-screen" id="start">
-    <div class="sel-top"><h2>Elegí a tu héroe</h2><p>Los esqueletos se llevaron la corona del reino.</p></div>
-    <div class="choose">
-      <div class="picks">
-        <button class="pick" id="hero0" aria-label="Elegir maga"><strong>MAGA</strong><small>Magia arcana</small></button>
-        <button class="pick" id="hero1" aria-label="Elegir guardabosques"><strong>GUARDABOSQUES</strong><small>Flechas certeras</small></button>
+    <div class="start-header">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 40 40" fill="none"><path d="M20 3.8 34 9v10.2c0 8.3-5.8 13.7-14 17-8.2-3.3-14-8.7-14-17V9l14-5.2Z" stroke="currentColor" stroke-width="1.5"/><path d="m20 10 2.6 7.2 7.4 2.8-7.4 2.8L20 30l-2.6-7.2L10 20l7.4-2.8L20 10Z" fill="currentColor"/></svg>
       </div>
-      <button id="playButton" disabled>COMENZAR AVENTURA</button>
-      <p id="loadText" role="status" aria-live="polite">Preparando el reino…</p>
+      <div class="brand-copy">
+        <small>CAMPAÑA PRINCIPAL</small>
+        <strong>WALKHERO <b>3D</b></strong>
+      </div>
+      <div class="campaign-pill">EL REINO TE NECESITA</div>
     </div>
+
+    <div class="start-copy">
+      <div class="start-kicker">UNA NUEVA AVENTURA COMIENZA</div>
+      <h2>Elegí tu <em>héroe</em></h2>
+      <p>Los esqueletos se llevaron la corona del reino.<br>Es hora de recuperarla.</p>
+    </div>
+
+    <section class="hero-picker" aria-label="Selección de personaje">
+      <div class="picker-heading">
+        <span>ESCOGÉ TU CLASE</span>
+        <small>2 ESTILOS DE COMBATE</small>
+      </div>
+      <div class="picks">
+        <button class="pick" id="hero0" aria-label="Elegir maga" aria-pressed="false">
+          <span class="pick-symbol amber" aria-hidden="true">
+            <svg viewBox="0 0 40 40" fill="none"><path d="m10 29 16-16m-11 1 10 10m-2-18 2.1 5.9L31 14l-5.9 2.1L23 22l-2.1-5.9L15 14l5.9-2.1L23 6Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="m8 8 .9 2.5 2.6.9-2.6.9L8 15l-.9-2.7-2.6-.9 2.6-.9L8 8Z" fill="currentColor"/></svg>
+          </span>
+          <strong>MAGA</strong>
+          <small>Magia arcana · hechizos poderosos</small>
+          <span class="pick-state">SELECCIONAR</span>
+        </button>
+        <button class="pick" id="hero1" aria-label="Elegir guardabosques" aria-pressed="false">
+          <span class="pick-symbol blue" aria-hidden="true">
+            <svg viewBox="0 0 40 40" fill="none"><path d="M9 5c17 1 24 13 22 30M9 5c-1 13 8 24 22 30M8 5l8 8m-3-9 5 13m11 15-1-8m1 8-8-2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="m15 20 10-1m-10 1-6 6m6-6-3-7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          </span>
+          <strong>GUARDABOSQUES</strong>
+          <small>Arco de precisión · ataques a distancia</small>
+          <span class="pick-state">SELECCIONAR</span>
+        </button>
+      </div>
+
+      <div class="start-launch">
+        <button id="playButton" disabled><span>COMENZAR AVENTURA</span><b aria-hidden="true">↗</b></button>
+        <p id="loadText" role="status" aria-live="polite">Preparando el reino…</p>
+        <div class="start-footer"><i>✦</i> ELEGÍ TU CAMINO <i>✦</i> FORJÁ TU LEYENDA</div>
+      </div>
+    </section>
   </div>
   <script>
   (()=>{const $=id=>document.getElementById(id);let p=4;
