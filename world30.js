@@ -12,8 +12,8 @@ const L=[
 ['infernal','','ember','Fragua Ardiente','Demonio de la Fragua'],
 ['infernal','','ember','Galería de Lava','Demonio de Lava'],
 ['infernal','','ember','Trono de Fuego','Señor Infernal'],
-['hongo','hop','sun','Claro de Hongos','Hongo Anciano'],['hongo','zigzag','rain','Sendero Verde','Ninja Mayor'],['extra','hop','sun','Nido del Dragón','Dragoncito Rey'],['hongo','ambush','snow','Hongos Nevados','Hongo de Escarcha'],['duende','throw','rain','Choza del Duende','Gran Brujo'],
-['extra','leap','sun','Ladera del Dragón','Dragón Saltarín'],['hongo','roll','snow','Ladera Blanca','Hongo Rodante'],['duende','patrol','rain','Pantano Verde','Rey Duende'],['extra','zigzag','sun','Arboleda Alta','Dragón Veloz'],['extra','leap','sun','Corazón del Bosque','Dragón del Bosque'],
+['hongo','hop','sun','Claro de Hongos','Hongo Anciano'],['hongo','zigzag','sun','Sendero Verde','Ninja Mayor'],['extra','hop','sun','Nido del Dragón','Dragoncito Rey'],['hongo','ambush','rain','Hongos Nevados','Hongo de Escarcha'],['duende','throw','rain','Choza del Duende','Gran Brujo'],
+['extra','leap','rain','Ladera del Dragón','Dragón Saltarín'],['hongo','roll','rain','Ladera Blanca','Hongo Rodante'],['duende','patrol','snow','Pantano Verde','Rey Duende'],['extra','zigzag','snow','Arboleda Alta','Dragón Veloz'],['extra','leap','snow','Corazón del Bosque','Dragón del Bosque'],
 ['zombie','march','sun','Plaza del Pueblo','Alcalde Zombi'],['zombie','patrol','rain','Calle Mojada','Zombi Mayor'],['robot','charge','sun','Mercado','Autómata Cargador'],['robot','zigzag','snow','Pueblo Nevado','Autómata de Nieve'],['bicho','march','rain','Taller','Gigante de Lata'],
 ['zombie','ambush','rain','Cementerio','Rey Zombi'],['bicho','patrol','snow','Tejados Blancos','Coloso de Cobre'],['robot','hop','sun','Feria','Autómata Saltarín'],['bicho','charge','rain','Puente Viejo','Máquina Furiosa'],['bicho','march','sun','La Última Plaza','Señor de la Corona']];
 
