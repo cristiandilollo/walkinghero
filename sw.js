@@ -1,4 +1,4 @@
-const CACHE='walkhero-v100';
+const CACHE='walkhero-v101';
 // Solo la portada se guarda de entrada; el resto se guarda a medida que se usa.
 const CORE=['./','./index.html','./assets/portada.webp'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>Promise.allSettled(CORE.map(u=>c.add(u)))).then(()=>self.skipWaiting())));
