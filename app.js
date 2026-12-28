@@ -1863,8 +1863,40 @@ const createCampaignSkeleton=(name,height,move,variant=0)=>{
  skeleton.userData.move=move;
  return skeleton;
 };
+let level11Ogre=null,level11OgreLoadStarted=false,level11OgreLoadFailed=false;
+function restoreLevel11OgreFlags(foe){
+ if(!foe.userData.level11OgreActive)return;
+ foe.userData.customGLB=foe.userData.level11OgrePreviousCustomGLB;
+ foe.userData.enemyKind=foe.userData.level11OgrePreviousEnemyKind;
+ foe.userData.level11OgreActive=false;
+ delete foe.userData.level11OgrePreviousCustomGLB;delete foe.userData.level11OgrePreviousEnemyKind;
+}
+function attachLevel11Ogre(foe,slot){
+ if(!level11Ogre||foe.userData.level11OgreActive)return false;
+ foe.userData.level11OgrePreviousCustomGLB=foe.userData.customGLB;
+ foe.userData.level11OgrePreviousEnemyKind=foe.userData.enemyKind;
+ foe.userData.level11OgreActive=true;foe.userData.customGLB=true;foe.userData.enemyKind='ogre';
+ level11Ogre.userData.move='patrol';slot.clear();slot.add(level11Ogre);slot.visible=true;return true;
+}
+function scheduleLevel11Ogre(){
+ if(level>11||level11Ogre||level11OgreLoadStarted||level11OgreLoadFailed)return;
+ level11OgreLoadStarted=true;
+ const begin=()=>setTimeout(async()=>{
+  try{
+   const module=await import('./ogre-level11.js?v=1');
+   const actor=await module.loadLevel11Ogre(THREE);
+   if(!actor?.userData?.isLevel11Ogre)throw new Error('El módulo no devolvió un ogro válido.');
+   level11Ogre=actor;level11OgreLoadStarted=false;
+   if(level===11&&campaign&&kit){const foe=foes[2],slot=foe?.children[enemyType()];if(foe&&slot&&!foe.userData.dead&&attachLevel11Ogre(foe,slot))foe.userData.hp=enemyHP(enemyType());}
+  }catch(error){level11OgreLoadStarted=false;level11OgreLoadFailed=true;console.warn('Ogro opcional no disponible; se conservan enemigos originales.',error);}
+ },1200);
+ if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(begin,{timeout:10000});else setTimeout(begin,5000);
+}
 function campaignLook(){if(!campaign||!kit)return;const c=campaign.level(level),t=enemyType(),forest=level>10&&level<=20,village=level>20;
- foes.forEach((f,i)=>{f.userData.sway=0;f.userData.hp=enemyHP(t);f.children[t].clear();
+ foes.forEach((f,i)=>{
+  restoreLevel11OgreFlags(f);
+  f.userData.sway=0;f.userData.hp=enemyHP(t);f.children[t].clear();
+  if(level===11&&i===2&&level11Ogre){if(attachLevel11Ogre(f,f.children[t]))return;}
   const enemyName=i%3===1?c.main:c.prev;
   const actor=level<=10?kit.enemy(i+level):campaign.actor(enemyName,campaign.H[enemyName],c.move,i+level);
   if(actor.userData.move==='march')actor.userData.move='patrol';
@@ -1937,14 +1969,20 @@ function combat(now,dt){fight(now,dt);logs.forEach(l=>l.visible=!bossOn&&l.userD
   if(f){burst(q.m.position);flash(q.m.position,spellColor(),1.2,.3,12);f.userData.hp-=spellDamage;if(f.userData.hp<=0)kill(f);else f.children[enemyType()]?.children[0]?.userData.react?.('hit'),$('status').textContent='Impacto mágico · '+Math.ceil(f.userData.hp)+' impactos restantes';q.life=0;}
   else if(bossOn&&!bossDying&&bossIntroTimer<=0&&Math.abs(boss.position.z-q.m.position.z)<(level===99?1.8:.9)&&Math.abs(boss.position.x-q.m.position.x)<(level===99?4.6:1.2)){q.life=0;flash(q.m.position,spellColor(),1.8,.35,14);hitBoss(spellDamage);}
   if(q.life<=0){removeProjectile(q.m);spells.splice(i,1);}}
- for(const f of foes){f.visible=level!==99&&(!f.userData.dead||performance.now()<f.userData.dyingUntil)&&!bossOn&&!(shooter()&&f.userData.p%6);if(!f.visible||f.userData.dead)continue;f.children[enemyType()]?.children[0]?.userData.react?.('revive');{const v=f.children[enemyType()]?.children[0],move=v?.userData.move;if(v){if(v.userData.attack&&!v.userData.canThrowBones&&!f.userData.dead){const d=hero.position.z-f.position.z;if(d>0&&d<4.5)v.userData.attack();}if(move==='hop')v.position.y=Math.abs(Math.sin(now*.004+f.position.z))*.55;if(move==='patrol'){const x=Math.sin(now*.0016+f.position.z)*1.1;f.position.x+=x-(f.userData.sway||0);f.userData.sway=x;}const gap=hero.position.z-f.position.z;if(move==='zigzag'){const x=Math.sin(now*.0042+f.id)*1.7;f.position.x+=x-(f.userData.sway||0);f.userData.sway=x;}if(move==='leap')v.position.y=Math.max(0,Math.sin(now*.0032+f.id))*1.7;if(move==='blink')v.visible=Math.sin(now*.004+f.id)>-.35;if(move==='ambush')v.position.y+=((gap<9?0:-1.8)-v.position.y)*Math.min(1,dt*6);if(move==='pursue'){
+ for(const f of foes){
+  f.visible=level!==99&&(!f.userData.dead||performance.now()<f.userData.dyingUntil)&&!bossOn&&!(shooter()&&f.userData.p%6);
+  const currentActor=f.children[enemyType()]?.children[0];
+  if(f.visible)currentActor?.userData.updateAnimation?.(dt);
+  if(!f.visible||f.userData.dead)continue;
+  currentActor?.userData.react?.('revive');
+  {const v=currentActor,move=v?.userData.move;if(v){v.userData.setLocomotion?.(move==='pursue'?'run':'walk');if(v.userData.attack&&!v.userData.canThrowBones&&!f.userData.dead){const d=hero.position.z-f.position.z;if(d>0&&d<4.5)v.userData.attack();}if(move==='hop')v.position.y=Math.abs(Math.sin(now*.004+f.position.z))*.55;if(move==='patrol'){const x=Math.sin(now*.0016+f.position.z)*1.1;f.position.x+=x-(f.userData.sway||0);f.userData.sway=x;}const gap=hero.position.z-f.position.z;if(move==='zigzag'){const x=Math.sin(now*.0042+f.id)*1.7;f.position.x+=x-(f.userData.sway||0);f.userData.sway=x;}if(move==='leap')v.position.y=Math.max(0,Math.sin(now*.0032+f.id))*1.7;if(move==='blink')v.visible=Math.sin(now*.004+f.id)>-.35;if(move==='ambush')v.position.y+=((gap<9?0:-1.8)-v.position.y)*Math.min(1,dt*6);if(move==='pursue'){
  const distanceToPlayer=hero.position.z-f.position.z;
  if(distanceToPlayer>1.15&&distanceToPlayer<36)f.position.z+=dt*1.35;
  f.userData.x+=(hero.position.x-f.userData.x)*Math.min(1,dt*1.6);
 }if(move==='roll'&&gap>0&&gap<13){f.position.z+=dt*2.6;v.rotation.y+=dt*11;}if(move==='charge'&&f.position.z<hero.position.z&&hero.position.z-f.position.z<14)f.position.z+=dt*1.6;}}const u=f.userData,dz=hero.position.z-f.position.z;
   u.clock=(u.clock||u.p)+dt*pace;const c=u.clock,kind=(u.p/2+level)%4;
   const off=kind===0?Math.sin(c*1.2)*1.1:kind===1?Math.asin(Math.sin(c*2))*1.05:kind===2?Math.sin(c*.8)*.7:Math.cos(c*1.8)*.9;
-  if(!u.customGLB)animateFoe(f.children[enemyType()].children[0],enemyType(),c+u.p);else{const enemyModel=f.children[enemyType()].children[0].children[0];if(enemyModel){if(u.enemyKind==='gargoyle')enemyModel.rotation.z=Math.sin(c*3)*.09;else if(u.enemyKind==='wisp'){enemyModel.rotation.y+=dt*.9;enemyModel.position.y=.12+Math.sin(c*3.4)*.1;}else if(u.enemyKind==='owl')enemyModel.rotation.z=Math.sin(c*2.4)*.1;else enemyModel.rotation.y=Math.sin(c*1.3)*.12;}}f.position.x=THREE.MathUtils.clamp(u.x+off,-2.5,2.5);f.position.y=kind===2&&level%10!==4?Math.max(0,Math.sin(c*3))*.65:Math.abs(Math.sin(c*6))*.08;if(kind===3)f.position.z+=Math.sin(c*1.8)*1.7*dt*pace;f.rotation.y=dz>0?0:Math.PI;
+  if(!u.customGLB)animateFoe(f.children[enemyType()].children[0],enemyType(),c+u.p);else{const enemyModel=f.children[enemyType()].children[0].children[0];if(enemyModel){if(u.enemyKind==='gargoyle')enemyModel.rotation.z=Math.sin(c*3)*.09;else if(u.enemyKind==='wisp'){enemyModel.rotation.y+=dt*.9;enemyModel.position.y=.12+Math.sin(c*3.4)*.1;}else if(u.enemyKind==='owl')enemyModel.rotation.z=Math.sin(c*2.4)*.1;else if(u.enemyKind!=='ogre')enemyModel.rotation.y=Math.sin(c*1.3)*.12;}}f.position.x=THREE.MathUtils.clamp(u.enemyKind==='ogre'?u.x:u.x+off,-2.5,2.5);f.position.y=u.enemyKind==='ogre'?0:(kind===2&&level%10!==4?Math.max(0,Math.sin(c*3))*.65:Math.abs(Math.sin(c*6))*.08);if(kind===3&&u.enemyKind!=='ogre')f.position.z+=Math.sin(c*1.8)*1.7*dt*pace;f.rotation.y=dz>0?0:Math.PI;
   if(Math.abs(dz)<.6&&Math.abs(hero.position.x-f.position.x)<.75&&hero.position.y<1.15){
    if(vy<0&&hero.position.y>.35){kill(f);vy=6;}else if(now>safeUntil)hurt(now);}}
  skeletonBoneAttacks(now,dt);
@@ -2073,7 +2111,7 @@ requestAnimationFrame(animate);
  try{await loadObstacles(THREE,logs);applyTheme();}catch(error){console.warn('Sin obstáculos nuevos',error);}
  try{cryptDistrict=new THREE.Group();cryptDistrict.visible=false;scene.add(cryptDistrict);cryptTick=await loadDungeon(THREE,cryptDistrict,glow,true);dungeonTick=await loadDungeon(THREE,marketDistrict,glow);applyTheme();}catch(error){console.warn('No se pudo cargar la mazmorra.',error);$('status').textContent='Escenario no cargado: '+error.message;}
  pickHero(Number(localStorage.whHero)===1?1:0,true);startLook();startStage();
- requestAnimationFrame(()=>requestAnimationFrame(()=>{const b=$('playButton');b.disabled=false;b.innerHTML='COMENZAR AVENTURA';$('loadText').textContent=archmageLoaded?'¡Todo listo!':'Listo · personaje alternativo';b.onclick=()=>{if(level===11)setTimeout(exitGate,0);renderer.toneMappingExposure=.98;$('spellButton').textContent=isArcher()?'FLECHA':'HECHIZO';applyTheme();coins.forEach(c=>c.visible=!c.userData.taken);unlockAudio();startCampaignClock();pickHero(Number(localStorage.whHero)===1?1:0,false);moveVelocityX=0;moveVelocityZ=0;hero.rotation.y=Math.PI;portal.visible=false;$('start').hidden=true;document.body.classList.remove('start-mode');paused=false;safeUntil=performance.now()+2000;banner('Nivel '+level+' · '+theme.name);};}));
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{const b=$('playButton');b.disabled=false;b.innerHTML='COMENZAR AVENTURA';$('loadText').textContent=archmageLoaded?'¡Todo listo!':'Listo · personaje alternativo';b.onclick=()=>{if(level===11)setTimeout(exitGate,0);renderer.toneMappingExposure=.98;$('spellButton').textContent=isArcher()?'FLECHA':'HECHIZO';applyTheme();coins.forEach(c=>c.visible=!c.userData.taken);unlockAudio();startCampaignClock();pickHero(Number(localStorage.whHero)===1?1:0,false);moveVelocityX=0;moveVelocityZ=0;hero.rotation.y=Math.PI;portal.visible=false;$('start').hidden=true;document.body.classList.remove('start-mode');paused=false;if(level<=11)scheduleLevel11Ogre();safeUntil=performance.now()+2000;banner('Nivel '+level+' · '+theme.name);};}));
 })();
 new ResizeObserver(()=>{camera.aspect=root.clientWidth/root.clientHeight;camera.updateProjectionMatrix();renderer.setSize(root.clientWidth,root.clientHeight);composer?.setSize(root.clientWidth,root.clientHeight);}).observe(root);
 
