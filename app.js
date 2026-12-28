@@ -4,7 +4,7 @@ import {loadIceFoe} from './icefoe.js?v=95';
 import {makeOutdoor,forestObstacles} from './outdoor.js?v=96';
 import {loadDungeon,loadObstacles} from './dungeon.js?v=97';
 let kit=null,ally=null,outdoors={},dungeonTick=null,cryptTick=null,cryptDistrict=null;
-import {loadKayKit} from './kaykit.js?v=96';
+import {loadKayKit} from './kaykit.js?v=97';
 import {createGraphics,gradeShader} from './graphics.js?v=95';
 // WalkHero 3D v1.22 — diagnóstico y carga robusta del protagonista GLB.
 // Carga resiliente de Three.js: si un CDN no responde, prueba proveedores alternativos.
@@ -1863,11 +1863,23 @@ const createCampaignSkeleton=(name,height,move,variant=0)=>{
  skeleton.userData.move=move;
  return skeleton;
 };
+let forestOrcLoadStarted=false,forestOrcLoadAttempted=false;
 function campaignLook(){if(!campaign||!kit)return;const c=campaign.level(level),t=enemyType(),forest=level>10&&level<=20,village=level>20;
+ if(forest&&kit.loadOrc&&!kit.orcAvailable&&!forestOrcLoadAttempted){
+  forestOrcLoadAttempted=true;forestOrcLoadStarted=true;
+  kit.loadOrc().then(ok=>{
+   forestOrcLoadStarted=false;
+   if(ok&&level>10&&level<=20)campaignLook();
+  });
+ }
  foes.forEach((f,i)=>{f.userData.sway=0;f.userData.hp=enemyHP(t);f.children[t].clear();
   const enemyName=i%3===1?c.main:c.prev;
-  const actor=level<=10?kit.enemy(i+level):campaign.actor(enemyName,campaign.H[enemyName],c.move,i+level);
+  const useOrc=forest&&i%4===2&&kit.orcAvailable;
+  const orc=useOrc?kit.orc():null;
+  const actor=orc||(level<=10?kit.enemy(i+level):campaign.actor(enemyName,campaign.H[enemyName],c.move,i+level));
   if(actor.userData.move==='march')actor.userData.move='patrol';
+  if(orc){actor.userData.move=c.move||'patrol';f.userData.customGLB=true;f.userData.enemyKind='ogre';}
+  else{f.userData.customGLB=false;f.userData.enemyKind='';}
   f.children[t].add(actor);f.children[t].visible=true;
  });
  const big=level<=10?kit.demon():campaign.actor(c.main,level===30?2.3:1.85,'',level+1000);boss.children[t].clear();boss.children[t].add(big);boss.children[t].visible=true;
@@ -1937,14 +1949,14 @@ function combat(now,dt){fight(now,dt);logs.forEach(l=>l.visible=!bossOn&&l.userD
   if(f){burst(q.m.position);flash(q.m.position,spellColor(),1.2,.3,12);f.userData.hp-=spellDamage;if(f.userData.hp<=0)kill(f);else f.children[enemyType()]?.children[0]?.userData.react?.('hit'),$('status').textContent='Impacto mágico · '+Math.ceil(f.userData.hp)+' impactos restantes';q.life=0;}
   else if(bossOn&&!bossDying&&bossIntroTimer<=0&&Math.abs(boss.position.z-q.m.position.z)<(level===99?1.8:.9)&&Math.abs(boss.position.x-q.m.position.x)<(level===99?4.6:1.2)){q.life=0;flash(q.m.position,spellColor(),1.8,.35,14);hitBoss(spellDamage);}
   if(q.life<=0){removeProjectile(q.m);spells.splice(i,1);}}
- for(const f of foes){f.visible=level!==99&&(!f.userData.dead||performance.now()<f.userData.dyingUntil)&&!bossOn&&!(shooter()&&f.userData.p%6);if(!f.visible||f.userData.dead)continue;f.children[enemyType()]?.children[0]?.userData.react?.('revive');{const v=f.children[enemyType()]?.children[0],move=v?.userData.move;if(v){if(v.userData.attack&&!v.userData.canThrowBones&&!f.userData.dead){const d=hero.position.z-f.position.z;if(d>0&&d<4.5)v.userData.attack();}if(move==='hop')v.position.y=Math.abs(Math.sin(now*.004+f.position.z))*.55;if(move==='patrol'){const x=Math.sin(now*.0016+f.position.z)*1.1;f.position.x+=x-(f.userData.sway||0);f.userData.sway=x;}const gap=hero.position.z-f.position.z;if(move==='zigzag'){const x=Math.sin(now*.0042+f.id)*1.7;f.position.x+=x-(f.userData.sway||0);f.userData.sway=x;}if(move==='leap')v.position.y=Math.max(0,Math.sin(now*.0032+f.id))*1.7;if(move==='blink')v.visible=Math.sin(now*.004+f.id)>-.35;if(move==='ambush')v.position.y+=((gap<9?0:-1.8)-v.position.y)*Math.min(1,dt*6);if(move==='pursue'){
+ for(const f of foes){f.visible=level!==99&&(!f.userData.dead||performance.now()<f.userData.dyingUntil)&&!bossOn&&!(shooter()&&f.userData.p%6);if(!f.visible||f.userData.dead)continue;f.children[enemyType()]?.children[0]?.userData.react?.('revive');{const v=f.children[enemyType()]?.children[0],move=v?.userData.move;if(v){v.userData.setLocomotion?.(move==='pursue'?'run':'walk');if(v.userData.attack&&!v.userData.canThrowBones&&!f.userData.dead){const d=hero.position.z-f.position.z;if(d>0&&d<4.5)v.userData.attack();}if(move==='hop')v.position.y=Math.abs(Math.sin(now*.004+f.position.z))*.55;if(move==='patrol'){const x=Math.sin(now*.0016+f.position.z)*1.1;f.position.x+=x-(f.userData.sway||0);f.userData.sway=x;}const gap=hero.position.z-f.position.z;if(move==='zigzag'){const x=Math.sin(now*.0042+f.id)*1.7;f.position.x+=x-(f.userData.sway||0);f.userData.sway=x;}if(move==='leap')v.position.y=Math.max(0,Math.sin(now*.0032+f.id))*1.7;if(move==='blink')v.visible=Math.sin(now*.004+f.id)>-.35;if(move==='ambush')v.position.y+=((gap<9?0:-1.8)-v.position.y)*Math.min(1,dt*6);if(move==='pursue'){
  const distanceToPlayer=hero.position.z-f.position.z;
  if(distanceToPlayer>1.15&&distanceToPlayer<36)f.position.z+=dt*1.35;
  f.userData.x+=(hero.position.x-f.userData.x)*Math.min(1,dt*1.6);
 }if(move==='roll'&&gap>0&&gap<13){f.position.z+=dt*2.6;v.rotation.y+=dt*11;}if(move==='charge'&&f.position.z<hero.position.z&&hero.position.z-f.position.z<14)f.position.z+=dt*1.6;}}const u=f.userData,dz=hero.position.z-f.position.z;
   u.clock=(u.clock||u.p)+dt*pace;const c=u.clock,kind=(u.p/2+level)%4;
   const off=kind===0?Math.sin(c*1.2)*1.1:kind===1?Math.asin(Math.sin(c*2))*1.05:kind===2?Math.sin(c*.8)*.7:Math.cos(c*1.8)*.9;
-  if(!u.customGLB)animateFoe(f.children[enemyType()].children[0],enemyType(),c+u.p);else{const enemyModel=f.children[enemyType()].children[0].children[0];if(enemyModel){if(u.enemyKind==='gargoyle')enemyModel.rotation.z=Math.sin(c*3)*.09;else if(u.enemyKind==='wisp'){enemyModel.rotation.y+=dt*.9;enemyModel.position.y=.12+Math.sin(c*3.4)*.1;}else if(u.enemyKind==='owl')enemyModel.rotation.z=Math.sin(c*2.4)*.1;else enemyModel.rotation.y=Math.sin(c*1.3)*.12;}}f.position.x=THREE.MathUtils.clamp(u.x+off,-2.5,2.5);f.position.y=kind===2&&level%10!==4?Math.max(0,Math.sin(c*3))*.65:Math.abs(Math.sin(c*6))*.08;if(kind===3)f.position.z+=Math.sin(c*1.8)*1.7*dt*pace;f.rotation.y=dz>0?0:Math.PI;
+  if(!u.customGLB)animateFoe(f.children[enemyType()].children[0],enemyType(),c+u.p);else{const enemyModel=f.children[enemyType()].children[0].children[0];if(enemyModel){if(u.enemyKind==='gargoyle')enemyModel.rotation.z=Math.sin(c*3)*.09;else if(u.enemyKind==='wisp'){enemyModel.rotation.y+=dt*.9;enemyModel.position.y=.12+Math.sin(c*3.4)*.1;}else if(u.enemyKind==='owl')enemyModel.rotation.z=Math.sin(c*2.4)*.1;else if(u.enemyKind!=='ogre')enemyModel.rotation.y=Math.sin(c*1.3)*.12;}}f.position.x=THREE.MathUtils.clamp(move==='pursue'?u.x:u.x+off,-2.5,2.5);f.position.y=u.enemyKind==='ogre'?0:(kind===2&&level%10!==4?Math.max(0,Math.sin(c*3))*.65:Math.abs(Math.sin(c*6))*.08);if(kind===3&&u.enemyKind!=='ogre')f.position.z+=Math.sin(c*1.8)*1.7*dt*pace;f.rotation.y=dz>0?0:Math.PI;
   if(Math.abs(dz)<.6&&Math.abs(hero.position.x-f.position.x)<.75&&hero.position.y<1.15){
    if(vy<0&&hero.position.y>.35){kill(f);vy=6;}else if(now>safeUntil)hurt(now);}}
  skeletonBoneAttacks(now,dt);

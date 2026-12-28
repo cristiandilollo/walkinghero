@@ -5,6 +5,98 @@ export async function loadKayKit(THREE) {
     import(base + 'loaders/GLTFLoader.js'), import(base + 'utils/SkeletonUtils.js')]);
   const loader = new GLTFLoader();
   const load = name => loader.loadAsync(new URL('./assets/heroes/' + name + '.glb', document.baseURI).href);
+  let orcGLTF = null, orcLoadPromise = null;
+  const loadOrc = () => {
+    if (orcGLTF) return Promise.resolve(true);
+    if (!orcLoadPromise) {
+      const url = new URL('./assets/chars/ogro_orco_bosque_v5.glb', document.baseURI).href;
+      orcLoadPromise = loader.loadAsync(url).then(gltf => {
+        const required = ['Idle_A','Walking_A','Running_A','Melee_1H_Attack_Chop','Hit_A','Death_A'];
+        const available = new Set((gltf.animations || []).map(clip => clip.name));
+        const missing = required.filter(name => !available.has(name));
+        if (!gltf.scene || missing.length) throw new Error('GLB del orco incompleto. Animaciones faltantes: ' + missing.join(', '));
+        orcGLTF = gltf;
+        return true;
+      }).catch(error => {
+        console.warn('No se pudo cargar el GLB del orco del bosque:', error);
+        return false;
+      });
+    }
+    return orcLoadPromise;
+  };
+  function makeOrc() {
+    if (!orcGLTF?.scene) return null;
+    const model = SkeletonUtils.clone(orcGLTF.scene);
+    model.traverse(o => {
+      if (!o.isMesh) return;
+      o.castShadow = o.receiveShadow = true;
+      o.frustumCulled = false;
+      const materials = Array.isArray(o.material) ? o.material : [o.material];
+      for (const material of materials) {
+        if (material?.map) {
+          material.map.colorSpace = THREE.SRGBColorSpace;
+          material.map.needsUpdate = true;
+        }
+      }
+    });
+    // Se conserva la escala y transformación raíz del GLB; no recalcular ni redimensionar.
+    const group = new THREE.Group();
+    group.add(model);
+    const mixer = new THREE.AnimationMixer(model), actions = {};
+    for (const name of ['Idle_A','Walking_A','Running_A','Melee_1H_Attack_Chop','Hit_A','Death_A']) {
+      const clip = THREE.AnimationClip.findByName(orcGLTF.animations, name);
+      if (clip) actions[name] = mixer.clipAction(clip);
+    }
+    let mode = '', locked = false, locomotion = 'walk', lastFrame = -1;
+    const playLoop = key => {
+      const action = actions[key] || actions.Walking_A || actions.Idle_A;
+      if (!action) return;
+      mixer.stopAllAction();
+      action.reset();
+      action.setLoop(THREE.LoopRepeat, Infinity);
+      action.clampWhenFinished = false;
+      action.play();
+      mode = key; locked = false;
+    };
+    const playOnce = key => {
+      const action = actions[key];
+      if (!action || locked) return;
+      mixer.stopAllAction();
+      action.reset();
+      action.setLoop(THREE.LoopOnce, 1);
+      action.clampWhenFinished = true;
+      action.play();
+      mode = key; locked = true;
+    };
+    const resumeLocomotion = () => playLoop(locomotion === 'run' ? 'Running_A' : 'Walking_A');
+    mixer.addEventListener('finished', event => {
+      if (locked && (mode === 'attack' || mode === 'hit')) resumeLocomotion();
+    });
+    group.userData.move = 'patrol';
+    group.userData.animatedGLB = true;
+    group.userData.attack = () => playOnce('Melee_1H_Attack_Chop');
+    group.userData.react = what => {
+      if (what === 'die') playOnce('Death_A');
+      else if (what === 'hit') playOnce('Hit_A');
+      else if (what === 'revive' && mode === 'die') resumeLocomotion();
+    };
+    group.userData.setLocomotion = kind => {
+      const next = kind === 'run' ? 'run' : 'walk';
+      locomotion = next;
+      if (!locked && mode !== (next === 'run' ? 'Running_A' : 'Walking_A')) resumeLocomotion();
+    };
+    resumeLocomotion();
+    let skin;
+    model.traverse(o => { if (!skin && o.isSkinnedMesh) skin = o; });
+    if (skin) skin.onBeforeRender = () => {
+      const now = performance.now();
+      if (now !== lastFrame) {
+        mixer.update(Math.min((now - (lastFrame < 0 ? now : lastFrame)) / 1000, .05));
+        lastFrame = now;
+      }
+    };
+    return group;
+  }
   const [general, movement, mage, ranger, barbarian, knight, rogueFull, hooded, ...skeletons] = await Promise.all(
     ['Rig_Medium_General', 'Rig_Medium_MovementBasic', 'Mage', 'Ranger', 'Barbarian', 'Knight', 'Rogue', 'Rogue_Hooded', 'Skeleton_Minion', 'Skeleton_Warrior', 'Skeleton_Rogue'].map(load));
   const melee = await load('animations/Rig_Medium_CombatMelee').catch(() => null);
@@ -93,6 +185,9 @@ export async function loadKayKit(THREE) {
     return e.group;
   }
   return {
+    get orcAvailable() { return !!orcGLTF; },
+    loadOrc,
+    orc: makeOrc,
     demon,
     foe,
     ally: () => { const c = make(mage, 1.5, {idle: 'Idle_A', run: 'Running_A'}); dress(c, {tint: 0x5f8dff, parts: ['Hat', 'Cape', 'Body'], beard: 0xffffff}); return c; },
