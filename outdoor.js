@@ -97,9 +97,19 @@ export function forestObstacles(THREE, logs) {
       add(new THREE.IcosahedronGeometry(.2, 0), moss, .25, .64, 0, 1.8, .5, 1.2);
     } else if (kind === 1) {
       const rock = new THREE.DodecahedronGeometry(1);
-      add(rock, stone, -.3, .36, 0, .52, .5, .45); add(rock, stone, .4, .26, .05, .4); add(rock, moss, -.32, .76, 0, .28, .12, .28);
+      add(rock, stone, -.3, .36, 0, .52, .5, .45); add(rock, stone, .4, .26, .05, .4);
+      for (const [x, z, rz] of [[-.72,.12,-.32],[.72,.08,.32],[-.38,-.42,-.55],[.4,-.4,.48]]) {
+        const root = add(new THREE.CylinderGeometry(.07,.14,.9,7),bark,x,.16,z,.8,.75,.8);
+        root.rotation.z=rz;
+      }
+      add(new THREE.IcosahedronGeometry(.2,1), moss, -.32, .62, 0, 1.4, .35, 1.1);
     } else {
       add(new THREE.CylinderGeometry(.48, .66, .7, 9), bark, 0, .35, 0); add(new THREE.CylinderGeometry(.42, .42, .04, 9), wood, 0, .72, 0);
+      for (const x of [-.62,.62]) {
+        const root=add(new THREE.CylinderGeometry(.08,.15,.72,7),bark,x,.14,.04,.8,.7,.8);
+        root.rotation.z=x>0?-.62:.62;
+      }
+      add(new THREE.IcosahedronGeometry(.2,1),moss,.1,.77,.05,1.7,.35,1.1);
     }
     const width = [1.9, 1.6, 1.25][kind], r = add(ring, ringMat, 0, .07, 0, width * .65, width * .45, 1);
     r.rotation.x = -Math.PI / 2; r.castShadow = false;
