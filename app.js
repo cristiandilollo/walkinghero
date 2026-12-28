@@ -1763,7 +1763,7 @@ function triggerEnemyAssault(){
   [392,494,659].forEach((n,i)=>tone(n,n*1.35,.32,.15,'triangle',i*.12));
  }
 }
-function progress(m){run+=m;totalMeters+=m;sessionMeters+=m;localStorage.whMeters=totalMeters;if(!bossDead)run=Math.min(run,level===99?20*LEVEL_M:level*LEVEL_M-1);localStorage.whRun3=run;const l=Math.min(30,1+Math.floor(run/LEVEL_M));if(l!==level){level=l;applyTheme();levelCard(l-1);[523,659,784,1047].forEach((f,i)=>tone(f,f,.35,.2,'square',i*.13));}if(level<=30&&enemyAssaultTriggeredLevel!==level&&run%LEVEL_M>=LEVEL_M*.5)triggerEnemyAssault();refresh();}
+function progress(m){run+=m;totalMeters+=m;sessionMeters+=m;localStorage.whMeters=totalMeters;if(!bossDead)run=Math.min(run,level===99?20*LEVEL_M:level*LEVEL_M-1);localStorage.whRun3=run;const l=Math.min(30,1+Math.floor(run/LEVEL_M));if(l!==level){level=l;applyTheme();if(level>10&&level<=20)requestForestOrc();levelCard(l-1);[523,659,784,1047].forEach((f,i)=>tone(f,f,.35,.2,'square',i*.13));}if(level<=30&&enemyAssaultTriggeredLevel!==level&&run%LEVEL_M>=LEVEL_M*.5)triggerEnemyAssault();refresh();}
 function refresh(){$('toNext').textContent=level===99?'¡JEFE FINAL!':run>=level*LEVEL_M-1?'¡JEFE!':Math.floor(run%LEVEL_M)+' / '+LEVEL_M+' m';$('distance').textContent=fmt(sessionMeters);$('totalDistance').textContent=fmt(totalMeters);$('xp').textContent=xp;$('totalXp').textContent=xp+' XP';$('coins').textContent=coinCount;$('totalCoins').textContent=coinCount;$('level').textContent=level;if($('spellPower'))$('spellPower').textContent='x'+spellDamage.toFixed(2);}
 let joy={x:0,y:0},gpsActive=false,watchId=null,lastPos=null,prev=performance.now(),phase=0,moveVelocityX=0,moveVelocityZ=0;
 let audioCtx=null,master=null,noise=null,muted=false,note=0;
