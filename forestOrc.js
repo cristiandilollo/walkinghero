@@ -38,6 +38,7 @@ export async function loadForestOrc(THREE) {
     let activeAction = null;
     let locked = false;
     let locomotion = 'walk';
+    let nextAttackAt = 0;
 
     function playLoop(name) {
       const next = actions[name];
@@ -59,7 +60,7 @@ export async function loadForestOrc(THREE) {
 
     function playOnce(name, interrupt = false) {
       const next = actions[name];
-      if (!next || activeName === 'Death_A' || (locked && !interrupt)) return;
+      if (!next || activeName === 'Death_A' || (locked && !interrupt)) return false;
       if (activeAction && activeAction !== next) activeAction.fadeOut(0.08);
       next.reset();
       next.enabled = true;
@@ -69,6 +70,7 @@ export async function loadForestOrc(THREE) {
       activeAction = next;
       activeName = name;
       locked = true;
+      return true;
     }
 
     mixer.addEventListener('finished', event => {
@@ -85,7 +87,13 @@ export async function loadForestOrc(THREE) {
       locomotion = kind === 'run' ? 'run' : 'walk';
       if (!locked) resumeLocomotion();
     };
-    actor.userData.attack = () => playOnce('Melee_1H_Attack_Chop');
+    actor.userData.attack = () => {
+      const now = performance.now();
+      if (now < nextAttackAt) return false;
+      const started = playOnce('Melee_1H_Attack_Chop');
+      if (started) nextAttackAt = now + 1650;
+      return started;
+    };
     actor.userData.react = what => {
       if (what === 'die') playOnce('Death_A', true);
       else if (what === 'hit') playOnce('Hit_A', true);
