@@ -443,3 +443,9 @@ body.start-mode .scene-wrap::after{
  #start .start-copy .start-kicker{margin-bottom:7px}
  #start .start-copy h2{line-height:1.02}
 }
+
+/* Fix: respetar el atributo hidden en la pantalla de selección.
+   Mantiene la secuencia splash -> selección -> juego sin dejar la selección superpuesta. */
+#start.start-screen[hidden] {
+  display: none !important;
+}
