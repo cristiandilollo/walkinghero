@@ -59,14 +59,14 @@ export function createGraphics(THREE, renderer, scene) {
 }
 
 export const gradeShader = {
-  uniforms: {tDiffuse: {value: null}},
+  uniforms: {tDiffuse: {value: null}, forestMode: {value: 0}},
   vertexShader: `varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-  fragmentShader: `uniform sampler2D tDiffuse;varying vec2 v;
+  fragmentShader: `uniform sampler2D tDiffuse;uniform float forestMode;varying vec2 v;
     void main(){vec3 c=texture2D(tDiffuse,v).rgb;
       float l=dot(c,vec3(.2126,.7152,.0722));
-      c=mix(vec3(l),c,1.14);
-      c=mix(c,c*c*(3.-2.*c),.22);
+      c=mix(vec3(l),c,mix(1.14,.88,forestMode));
+      c=mix(c,c*c*(3.-2.*c),mix(.22,.08,forestMode));
       c*=mix(vec3(.95,.98,1.07),vec3(1.05,1.01,.95),smoothstep(.15,.8,l));
-      c*=1.-.32*smoothstep(.35,.85,distance(v,vec2(.5)));
+      c*=1.-mix(.32,.12,forestMode)*smoothstep(.35,.85,distance(v,vec2(.5)));
       gl_FragColor=vec4(c,1.);}`
 };
