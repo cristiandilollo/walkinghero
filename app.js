@@ -1863,40 +1863,72 @@ const createCampaignSkeleton=(name,height,move,variant=0)=>{
  skeleton.userData.move=move;
  return skeleton;
 };
-let level11Ogre=null,level11OgreLoadStarted=false,level11OgreLoadFailed=false;
-function restoreLevel11OgreFlags(foe){
- if(!foe.userData.level11OgreActive)return;
- foe.userData.customGLB=foe.userData.level11OgrePreviousCustomGLB;
- foe.userData.enemyKind=foe.userData.level11OgrePreviousEnemyKind;
- foe.userData.level11OgreActive=false;
- delete foe.userData.level11OgrePreviousCustomGLB;delete foe.userData.level11OgrePreviousEnemyKind;
+let forestOgreFactory=null,forestOgreLoadStarted=false,forestOgreLoadFailed=false;
+const FOREST_OGRE_SLOTS=[2,6,10];
+const forestOgreInstances=new Map();
+function restoreForestOgreFlags(foe){
+ if(!foe.userData.forestOgreActive)return;
+ foe.userData.customGLB=foe.userData.forestOgrePreviousCustomGLB;
+ foe.userData.enemyKind=foe.userData.forestOgrePreviousEnemyKind;
+ foe.userData.forestOgreActive=false;
+ delete foe.userData.forestOgrePreviousCustomGLB;
+ delete foe.userData.forestOgrePreviousEnemyKind;
 }
-function attachLevel11Ogre(foe,slot){
- if(!level11Ogre||foe.userData.level11OgreActive)return false;
- foe.userData.level11OgrePreviousCustomGLB=foe.userData.customGLB;
- foe.userData.level11OgrePreviousEnemyKind=foe.userData.enemyKind;
- foe.userData.level11OgreActive=true;foe.userData.customGLB=true;foe.userData.enemyKind='ogre';
- level11Ogre.userData.move='patrol';slot.clear();slot.add(level11Ogre);slot.visible=true;return true;
+function attachForestOgre(foe,slot,index){
+ if(!forestOgreFactory)return false;
+ let actor=forestOgreInstances.get(index);
+ if(!actor){
+  actor=forestOgreFactory(index);
+  if(!actor?.userData?.isForestOgre)throw new Error('La instancia del ogro no es válida.');
+  forestOgreInstances.set(index,actor);
+ }
+ foe.userData.forestOgrePreviousCustomGLB=foe.userData.customGLB;
+ foe.userData.forestOgrePreviousEnemyKind=foe.userData.enemyKind;
+ foe.userData.forestOgreActive=true;
+ foe.userData.customGLB=true;
+ foe.userData.enemyKind='ogre';
+ actor.userData.move=(foe.userData.pursuing||(run%LEVEL_M>=LEVEL_M*.5&&foe.userData.assaultEligible))?'pursue':'patrol';
+ slot.clear();
+ slot.add(actor);
+ slot.visible=true;
+ return true;
 }
-function scheduleLevel11Ogre(){
- if(level>11||level11Ogre||level11OgreLoadStarted||level11OgreLoadFailed)return;
- level11OgreLoadStarted=true;
+function installForestOgres(){
+ if(!forestOgreFactory||!campaign||level<11||level>20)return;
+ const t=enemyType();
+ for(const index of FOREST_OGRE_SLOTS){
+  const foe=foes[index],slot=foe?.children[t];
+  if(!foe||!slot||foe.userData.dead||foe.userData.forestOgreActive)continue;
+  attachForestOgre(foe,slot,index);
+ }
+}
+function scheduleForestOgres(){
+ if(level>20||forestOgreFactory||forestOgreLoadStarted||forestOgreLoadFailed)return;
+ forestOgreLoadStarted=true;
  const begin=()=>setTimeout(async()=>{
   try{
-   const module=await import('./ogre-level11.js?v=1');
-   const actor=await module.loadLevel11Ogre(THREE);
-   if(!actor?.userData?.isLevel11Ogre)throw new Error('El módulo no devolvió un ogro válido.');
-   level11Ogre=actor;level11OgreLoadStarted=false;
-   if(level===11&&campaign&&kit){const foe=foes[2],slot=foe?.children[enemyType()];if(foe&&slot&&!foe.userData.dead&&attachLevel11Ogre(foe,slot))foe.userData.hp=enemyHP(enemyType());}
-  }catch(error){level11OgreLoadStarted=false;level11OgreLoadFailed=true;console.warn('Ogro opcional no disponible; se conservan enemigos originales.',error);}
- },1200);
- if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(begin,{timeout:10000});else setTimeout(begin,5000);
+   const module=await import('./forest-ogres.js?v=1');
+   forestOgreFactory=await module.loadForestOgres(THREE);
+   if(typeof forestOgreFactory!=='function')throw new Error('No se pudo crear el generador de ogros.');
+   forestOgreLoadStarted=false;
+   installForestOgres();
+   console.info('Ogros del bosque precargados para los niveles 11–20.');
+  }catch(error){
+   forestOgreLoadStarted=false;
+   forestOgreLoadFailed=true;
+   console.warn('Los ogros opcionales no pudieron cargarse; se conservan los enemigos originales.',error);
+  }
+ },900);
+ if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(begin,{timeout:7000});
+ else setTimeout(begin,3500);
 }
 function campaignLook(){if(!campaign||!kit)return;const c=campaign.level(level),t=enemyType(),forest=level>10&&level<=20,village=level>20;
  foes.forEach((f,i)=>{
-  restoreLevel11OgreFlags(f);
+  restoreForestOgreFlags(f);
   f.userData.sway=0;f.userData.hp=enemyHP(t);f.children[t].clear();
-  if(level===11&&i===2&&level11Ogre){if(attachLevel11Ogre(f,f.children[t]))return;}
+  if(forest&&FOREST_OGRE_SLOTS.includes(i)&&forestOgreFactory){
+   if(attachForestOgre(f,f.children[t],i))return;
+  }
   const enemyName=i%3===1?c.main:c.prev;
   const actor=level<=10?kit.enemy(i+level):campaign.actor(enemyName,campaign.H[enemyName],c.move,i+level);
   if(actor.userData.move==='march')actor.userData.move='patrol';
@@ -2111,7 +2143,7 @@ requestAnimationFrame(animate);
  try{await loadObstacles(THREE,logs);applyTheme();}catch(error){console.warn('Sin obstáculos nuevos',error);}
  try{cryptDistrict=new THREE.Group();cryptDistrict.visible=false;scene.add(cryptDistrict);cryptTick=await loadDungeon(THREE,cryptDistrict,glow,true);dungeonTick=await loadDungeon(THREE,marketDistrict,glow);applyTheme();}catch(error){console.warn('No se pudo cargar la mazmorra.',error);$('status').textContent='Escenario no cargado: '+error.message;}
  pickHero(Number(localStorage.whHero)===1?1:0,true);startLook();startStage();
- requestAnimationFrame(()=>requestAnimationFrame(()=>{const b=$('playButton');b.disabled=false;b.innerHTML='COMENZAR AVENTURA';$('loadText').textContent=archmageLoaded?'¡Todo listo!':'Listo · personaje alternativo';b.onclick=()=>{if(level===11)setTimeout(exitGate,0);renderer.toneMappingExposure=.98;$('spellButton').textContent=isArcher()?'FLECHA':'HECHIZO';applyTheme();coins.forEach(c=>c.visible=!c.userData.taken);unlockAudio();startCampaignClock();pickHero(Number(localStorage.whHero)===1?1:0,false);moveVelocityX=0;moveVelocityZ=0;hero.rotation.y=Math.PI;portal.visible=false;$('start').hidden=true;document.body.classList.remove('start-mode');paused=false;if(level<=11)scheduleLevel11Ogre();safeUntil=performance.now()+2000;banner('Nivel '+level+' · '+theme.name);};}));
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{const b=$('playButton');b.disabled=false;b.innerHTML='COMENZAR AVENTURA';$('loadText').textContent=archmageLoaded?'¡Todo listo!':'Listo · personaje alternativo';b.onclick=()=>{if(level===11)setTimeout(exitGate,0);renderer.toneMappingExposure=.98;$('spellButton').textContent=isArcher()?'FLECHA':'HECHIZO';applyTheme();coins.forEach(c=>c.visible=!c.userData.taken);unlockAudio();startCampaignClock();pickHero(Number(localStorage.whHero)===1?1:0,false);moveVelocityX=0;moveVelocityZ=0;hero.rotation.y=Math.PI;portal.visible=false;$('start').hidden=true;document.body.classList.remove('start-mode');paused=false;if(level<=20)scheduleForestOgres();safeUntil=performance.now()+2000;banner('Nivel '+level+' · '+theme.name);};}));
 })();
 new ResizeObserver(()=>{camera.aspect=root.clientWidth/root.clientHeight;camera.updateProjectionMatrix();renderer.setSize(root.clientWidth,root.clientHeight);composer?.setSize(root.clientWidth,root.clientHeight);}).observe(root);
 
