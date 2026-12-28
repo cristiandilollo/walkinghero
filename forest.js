@@ -62,8 +62,32 @@ export async function loadForestPack(THREE, worlds, logs) {
     const kit = log.userData.forest; if (!kit) return;
     const ring = kit.children[kit.children.length - 1];
     kit.clear(); kit.add(ring);
-    if (i % 3 === 0) kit.add(fit('Tree_Bare_1_A', 1.9, .75, true));
-    else if (i % 3 === 1) kit.add(fit('Rock_2_A', 1.6, .85));
-    else for (const x of [-.34, .34]) { const r = fit('Rock_1_A', .75, .75); r.position.x = x; kit.add(r); }
+    if (i % 3 === 0) {
+      // Tronco caído original, apoyado en el suelo del sendero.
+      kit.add(fit('Tree_Bare_1_A', 1.9, .75, true));
+    } else if (i % 3 === 1) {
+      // Grupo irregular de piedras pequeñas: se evita el bloque monolítico de Rock_2_A.
+      const stones = [
+        ['Rock_1_A', .82, .58, -.43, 0],
+        ['Rock_3_A', .72, .52, .35, .08],
+        ['Rock_1_A', .48, .38, .02, -.23]
+      ];
+      for (const [name,width,height,x,z] of stones) {
+        const rock = fit(name,width,height);
+        rock.position.set(x,0,z);
+        rock.rotation.y = x * 1.7;
+        kit.add(rock);
+      }
+      const moss = fit('Bush_1_A', .88, .3);
+      moss.position.set(0,.02,.05);
+      kit.add(moss);
+    } else {
+      for (const x of [-.34, .34]) {
+        const r = fit('Rock_1_A', .75, .75);
+        r.position.x = x; kit.add(r);
+      }
+      const moss = fit('Grass_2_A', .62, .22);
+      moss.position.set(0,.02,.08);kit.add(moss);
+    }
   });
 }
