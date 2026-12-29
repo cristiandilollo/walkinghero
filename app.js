@@ -1879,7 +1879,90 @@ try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch{}
 for(const ev of ['touchend','pointerup','click','keydown'])addEventListener(ev,unlockAudio,true);
 function tone(f,end,dur,vol,type='sine',delay=0){if(!audioCtx)return;const t=audioCtx.currentTime+delay,o=audioCtx.createOscillator(),g=audioCtx.createGain(),pan=audioCtx.createStereoPanner?audioCtx.createStereoPanner():null;o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(end,t+dur);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);if(pan){pan.pan.setValueAtTime(THREE.MathUtils.clamp(hero.position.x/3.2,-.72,.72),t);g.connect(pan);pan.connect(master);}else g.connect(master);o.start(t);o.stop(t+dur+.02);}
 function thud(freq,vol){if(!audioCtx)return;const src=audioCtx.createBufferSource(),f=audioCtx.createBiquadFilter(),g=audioCtx.createGain();src.buffer=noise;f.type='lowpass';f.frequency.value=freq;g.gain.value=vol;src.connect(f);f.connect(g);g.connect(master);src.start();}
-function music(){if(paused||document.hidden||audioCtx.state!=='running')return;const m=[523,0,659,784,0,880,784,0,659,0,587,523,0,440,523,0],n=m[note%16];if(n)tone(n*theme.pitch,n*theme.pitch,.5,.12,'triangle');if(note%8===0)tone((note%16?220:262)*theme.pitch,(note%16?220:262)*theme.pitch,1.6,.14);note++;}
+// Banda sonora original procedural: cuerdas cálidas, flauta, arpa y percusión suave.
+function musicFrequency(midi){
+ return 440*Math.pow(2,(midi-69)/12)*(theme?.pitch||1);
+}
+function musicString(freq,duration,volume){
+ if(!audioCtx||!master)return;
+ const t=audioCtx.currentTime,filter=audioCtx.createBiquadFilter(),env=audioCtx.createGain();
+ filter.type='lowpass';filter.frequency.setValueAtTime(1250,t);filter.frequency.exponentialRampToValueAtTime(850,t+duration);
+ filter.Q.value=.55;env.gain.setValueAtTime(.0001,t);env.gain.exponentialRampToValueAtTime(volume,t+.34);
+ env.gain.setValueAtTime(volume*.82,t+duration*.68);env.gain.exponentialRampToValueAtTime(.0001,t+duration);
+ filter.connect(env);env.connect(master);
+ for(const [wave,detune,level] of [['sawtooth',-5,.38],['sawtooth',5,.38],['triangle',0,.5]]){
+  const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
+  osc.type=wave;osc.frequency.setValueAtTime(freq,t);osc.detune.value=detune;gain.gain.value=level;
+  osc.connect(gain);gain.connect(filter);osc.start(t);osc.stop(t+duration+.04);
+ }
+}
+function musicFlute(freq,duration,volume){
+ if(!audioCtx||!master)return;
+ const t=audioCtx.currentTime,osc=audioCtx.createOscillator(),harmonic=audioCtx.createOscillator(),filter=audioCtx.createBiquadFilter(),env=audioCtx.createGain();
+ filter.type='lowpass';filter.frequency.value=2350;filter.Q.value=.65;
+ osc.type='sine';osc.frequency.setValueAtTime(freq,t);
+ harmonic.type='triangle';harmonic.frequency.setValueAtTime(freq*2,t);
+ const blend=audioCtx.createGain();blend.gain.value=.13;
+ osc.connect(filter);harmonic.connect(blend);blend.connect(filter);filter.connect(env);env.connect(master);
+ env.gain.setValueAtTime(.0001,t);env.gain.exponentialRampToValueAtTime(volume,t+.075);
+ env.gain.setValueAtTime(volume*.72,t+duration*.62);env.gain.exponentialRampToValueAtTime(.0001,t+duration);
+ osc.start(t);harmonic.start(t);osc.stop(t+duration+.04);harmonic.stop(t+duration+.04);
+}
+function musicPluck(freq,duration,volume){
+ if(!audioCtx||!master)return;
+ const t=audioCtx.currentTime,osc=audioCtx.createOscillator(),harmonic=audioCtx.createOscillator(),filter=audioCtx.createBiquadFilter(),env=audioCtx.createGain();
+ filter.type='lowpass';filter.frequency.value=3200;osc.type='triangle';osc.frequency.setValueAtTime(freq,t);
+ harmonic.type='sine';harmonic.frequency.setValueAtTime(freq*2.01,t);
+ const blend=audioCtx.createGain();blend.gain.value=.18;
+ osc.connect(filter);harmonic.connect(blend);blend.connect(filter);filter.connect(env);env.connect(master);
+ env.gain.setValueAtTime(.0001,t);env.gain.exponentialRampToValueAtTime(volume,t+.012);env.gain.exponentialRampToValueAtTime(.0001,t+duration);
+ osc.start(t);harmonic.start(t);osc.stop(t+duration+.03);harmonic.stop(t+duration+.03);
+}
+function musicBass(freq,duration,volume){
+ if(!audioCtx||!master)return;
+ const t=audioCtx.currentTime,osc=audioCtx.createOscillator(),filter=audioCtx.createBiquadFilter(),env=audioCtx.createGain();
+ osc.type='triangle';osc.frequency.setValueAtTime(freq,t);osc.frequency.exponentialRampToValueAtTime(freq*.985,t+duration);
+ filter.type='lowpass';filter.frequency.value=420;osc.connect(filter);filter.connect(env);env.connect(master);
+ env.gain.setValueAtTime(.0001,t);env.gain.exponentialRampToValueAtTime(volume,t+.045);env.gain.exponentialRampToValueAtTime(.0001,t+duration);
+ osc.start(t);osc.stop(t+duration+.03);
+}
+function musicDrum(){
+ if(!audioCtx||!master)return;
+ const t=audioCtx.currentTime,osc=audioCtx.createOscillator(),env=audioCtx.createGain(),filter=audioCtx.createBiquadFilter();
+ osc.type='sine';osc.frequency.setValueAtTime(92,t);osc.frequency.exponentialRampToValueAtTime(43,t+.22);
+ filter.type='lowpass';filter.frequency.value=150;osc.connect(filter);filter.connect(env);env.connect(master);
+ env.gain.setValueAtTime(.0001,t);env.gain.exponentialRampToValueAtTime(.055,t+.012);env.gain.exponentialRampToValueAtTime(.0001,t+.28);
+ osc.start(t);osc.stop(t+.3);
+}
+function music(){
+ if(paused||document.hidden||!audioCtx||audioCtx.state!=='running')return;
+ const step=note%32,bar=Math.floor(step/8),beat=step%8;
+ const minor=(theme?.pitch||1)<.86;
+ const scale=minor?[0,2,3,5,7,8,10]:[0,2,4,5,7,9,11];
+ const progression=minor?[0,5,6,4]:[0,5,3,4];
+ const chord=progression[bar],degreeMidi=d=>55+scale[d%7]+12*Math.floor(d/7);
+ const root=musicFrequency(43+scale[chord]);
+ // Una cama de cuerdas sostenidas establece la armonía al inicio de cada compás.
+ if(beat===0){
+  for(const d of [chord,chord+2,chord+4])musicString(musicFrequency(degreeMidi(d)),2.48,.012);
+  musicBass(root,1.65,.045);musicDrum();
+ }
+ // Melodía de flauta con frases diferentes en los ambientes mayores y menores.
+ const majorPhrase=[4,2,0,2,4,5,4,2,3,4,5,6,5,4,2,0];
+ const minorPhrase=[4,2,0,2,3,4,3,2,5,4,3,2,0,2,3,1];
+ if(beat%2===0){
+  const phrase=minor?minorPhrase:majorPhrase,index=(bar*4+beat/2)%16;
+  const degree=phrase[index];
+  musicFlute(musicFrequency(degreeMidi(degree+7)),.52,.032);
+ }
+ // Arpegios de arpa discretos entre las notas principales.
+ if(beat===2||beat===6){
+  const arpeggio=[chord+2,chord+4,chord+2,chord+6];
+  musicPluck(musicFrequency(degreeMidi(arpeggio[(bar+(beat===6?1:0))%4]+7)),.72,.022);
+ }
+ if(beat===4){musicBass(root*.5,1.25,.034);musicDrum();}
+ note=(note+1)%32;
+}
 function playCoinSound(){tone(988,988,.12,.12,'square');tone(1319,1319,.3,.12,'square',.08);}
 addEventListener('pointerdown',unlockAudio);
 $('muteButton').onclick=()=>{unlockAudio();tone(660,990,.25,.2,'square');muted=!muted;if(master)master.gain.value=muted?0:1;$('muteButton').textContent=muted?'🔇':'🔊';};
@@ -1895,7 +1978,18 @@ function moveStick(e){const r=area.getBoundingClientRect(),cx=r.left+r.width/2,c
 area.addEventListener('pointerdown',e=>{unlockAudio();pointer=e.pointerId;area.setPointerCapture(pointer);moveStick(e);});area.addEventListener('pointermove',e=>{if(pointer===e.pointerId)moveStick(e);});function release(){pointer=null;joy.x=0;joy.y=0;stick.style.transform='translate(0,0)';}area.addEventListener('pointerup',release);area.addEventListener('pointercancel',release);
 
 let lives=Number(localStorage.whLives||5),safeUntil=0,lastSpell=0;
-function hearts(){$('lives').innerHTML=Array.from({length:5},(_,i)=>`<span class="life-wand ${i<lives?'is-active':'is-empty'}" aria-hidden="true">🪄</span>`).join('');$('lives').setAttribute('aria-label',`${lives} de 5 varitas de vida`);localStorage.whLives=lives;}
+function hearts(){
+ const shield=`<svg viewBox="0 0 28 32" role="presentation" focusable="false">
+  <path class="shield-outline" d="M14 1.8 25 5.4v8.1c0 7.2-4.1 12.5-11 16.2C7.1 26 3 20.7 3 13.5V5.4L14 1.8Z"/>
+  <path class="shield-inset" d="M14 4.4 22.2 7v6.4c0 5.7-3.1 10.1-8.2 13.2-5.1-3.1-8.2-7.5-8.2-13.2V7L14 4.4Z"/>
+  <path class="shield-crystal" d="m14 7.4 5.1 6.2L14 23l-5.1-9.4L14 7.4Z"/>
+  <path class="shield-glint" d="m14 7.4 0 15.6 5.1-9.4L14 7.4Z"/>
+  <path class="shield-star" d="m14 9.8 1.1 3.1 3.1 1.1-3.1 1.1-1.1 3.1-1.1-3.1-3.1-1.1 3.1-1.1 1.1-3.1Z"/>
+ </svg>`;
+ $('lives').innerHTML=Array.from({length:5},(_,i)=>`<span class="life-shield ${i<lives?'is-active':'is-empty'}" aria-hidden="true">${shield}</span>`).join('');
+ $('lives').setAttribute('aria-label',`${lives} de 5 escudos de vida`);
+ localStorage.whLives=lives;
+}
 function kill(f){shake=.12;f.userData.dead=true;f.visible=false;const sk=level<=30&&f.children[enemyType()]?.children[0]?.userData.react;if(sk){sk('die');f.userData.dyingUntil=performance.now()+1400;}burst(f.position.clone().setY(.8));xp+=25;localStorage.whXp=xp;refresh();tone(520,260,.18,.08,'sine');}
 const balls=[],ballGeo=new THREE.IcosahedronGeometry(.3,2),ballMat=new THREE.MeshStandardMaterial({color:0x2f9bff,emissive:0x0b62e0,emissiveIntensity:.9,roughness:.35});
 const fireMat=new THREE.MeshStandardMaterial({color:0xff7a1a,emissive:0xff4a00,emissiveIntensity:1.4});
