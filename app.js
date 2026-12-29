@@ -1,10 +1,10 @@
-import {makeCampaign} from './world30.js?v=97';
+import {makeCampaign} from './world30.js?v=98';
 import {loadForestPack} from './forest.js?v=97';
 import {loadIceFoe} from './icefoe.js?v=95';
 import {makeOutdoor,forestObstacles} from './outdoor.js?v=97';
 import {loadDungeon,loadObstacles} from './dungeon.js?v=97';
 let kit=null,ally=null,outdoors={},dungeonTick=null,cryptTick=null,cryptDistrict=null;
-import {loadKayKit} from './kaykit.js?v=97';
+import {loadKayKit} from './kaykit.js?v=98';
 import {createGraphics,gradeShader} from './graphics.js?v=96';
 // WalkHero 3D v1.22 — diagnóstico y carga robusta del protagonista GLB.
 // Carga resiliente de Three.js: si un CDN no responde, prueba proveedores alternativos.
@@ -2266,11 +2266,12 @@ function campaignLook(){if(!campaign||!kit)return;const c=campaign.level(level),
  const big=level<=10?kit.demon():campaign.actor(c.main,level===30?2.3:1.85,'',level+1000);boss.children[t].clear();boss.children[t].add(big);boss.children[t].visible=true;
  [...worldDress.flatMap(w=>w.variants),...themedDistricts,...forestTrees,...forestRocks,...forestFlowers,...distantHills,...props,tufts,orb,sky,path,...edgeMeshes,...forestMushrooms].forEach(o=>o.visible=false);
  const snow=c.weather==='snow',fire=!forest&&c.weather==='ember',rain=c.weather==='rain';
+ flies.visible=!(forest&&snow);
  marketDistrict.visible=level<=10;if(cryptDistrict)cryptDistrict.visible=false;
  for(const o of new Set(Object.values(outdoors)))o.show(false);
  const woods=Object.values(outdoors).find(o=>o.snow===snow);if(forest&&woods)woods.group.visible=true;
  if(forest){forestTrees.forEach(o=>o.visible=true);forestRocks.forEach(o=>o.visible=true);forestFlowers.forEach(o=>o.visible=true);forestMushrooms.forEach(o=>o.visible=true);path.visible=true;sky.visible=false;}
- campaign.town.visible=townEnvironment;snowFloor.material.color.set(0xa7bad6);snowFloor.material.opacity=1;renderer.toneMappingExposure=forest?(rain?.68:snow?.72:1.02):snow?.74:.98;noGlow=forest||snow||rain;if(window.__gradePass)window.__gradePass.uniforms.forestMode.value=forest?(rain?.35:snow?.2:0):0;campaign.setWeather(c.weather);snowFloor.visible=snow&&level<=10;
+ campaign.town.visible=townEnvironment;snowFloor.material.color.set(0xa7bad6);snowFloor.material.opacity=1;renderer.toneMappingExposure=forest?(rain?.68:snow?.72:1.02):snow?.74:.98;noGlow=forest||snow||rain;if(window.__gradePass)window.__gradePass.uniforms.forestMode.value=forest?(rain?.35:snow?.2:0):0;campaign.setWeather(c.weather,forest&&snow);snowFloor.visible=snow&&level<=10;
  ground.material=new THREE.MeshStandardMaterial({color:snow?0x9fb2ce:fire?0x3a1f1a:forest?0x3f8f3a:village?0x6a9a4a:0x2a2530,roughness:1});
  const skyColors=forest?(snow?['#526c86','#91a9bf','#cbd9e5']:rain?['#465967','#71828d','#b0bdc4']:['#087fe8','#42b2f5','#c7edff']):fire?['#1a0605','#5a1a0c','#c2501c']:snow?['#14233f','#2c456e','#5d7699']:rain?['#3a4658','#697789','#9aa6b4']:level<=10?['#0c0a18','#231d36','#3d2c3a']:['#2f86dd','#8fd0ff','#eaf8ff'];
  if(forest){
