@@ -1892,7 +1892,7 @@ function music(){
   backgroundMusic=new Audio();
   backgroundMusic.loop=true;
   backgroundMusic.preload='auto';
-  backgroundMusic.volume=.24;
+  backgroundMusic.volume=.12;
   backgroundMusic.muted=muted;
   const preferred=BACKGROUND_MUSIC_SOURCES.find(source=>backgroundMusic.canPlayType(source.type)!=='');
   const selected=preferred||BACKGROUND_MUSIC_SOURCES[1];
