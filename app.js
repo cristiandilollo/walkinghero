@@ -2148,8 +2148,8 @@ function beginHeroAttack(dir){
  const currentName=heroIndex===0?archmageActionName:fireMageActionName;
  const attack=actions.attack;
  if(heroAttack)return false;
- // El guardabosques ejecuta el gesto de lanzamiento 1,7 veces más rápido.
- const speedMultiplier=heroIndex===1?1.7:1;
+ // Ambos protagonistas ejecutan el gesto de ataque 1,7 veces más rápido.
+ const speedMultiplier=1.7;
  if(!mixer||!attack){
   const duration=.76/speedMultiplier;
   heroAttack={heroIndex,dir,elapsed:0,duration,releaseAt:.39/speedMultiplier,launched:false,fallback:true,speedMultiplier};
@@ -2334,7 +2334,7 @@ function obstacleBlocksAxis(nextX,nextZ,axis){
  const nextGap=axis==='x'?Math.abs(nextX-hit.position.x):Math.abs(nextZ-hit.position.z);
  return nextGap>oldGap+.001?null:hit;
 }
-function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-prev)/1000,.05);prev=now;if(bossDying)dt*=.72;else if(bossIntroTimer>0)dt*=.9; if(paused){heroAttack=null;moveVelocityX=0;moveVelocityZ=0;if(archmageMixer){setArchmageMotion('idle');archmageMixer.update(dt);}if(fireMageMixer){setFireMageMotion('idle');fireMageMixer.update(dt);}if(!$('start').hidden){heroes.forEach((h,i)=>{h.g.rotation.z=Math.sin(now*.00115+i*1.7)*.012;h.cape.rotation.x=.035+Math.sin(now*.0013+i)*.018;});hero.rotation.y=Math.sin(now*.0009)*.7;camera.position.set(0,1.8,hero.position.z+5.3);camera.fov=camera.aspect<.7?62:51;camera.updateProjectionMatrix();camera.lookAt(0,.75,hero.position.z);portal.visible=true;portal.position.set(0,.12,hero.position.z-3.4);portal.scale.setScalar(.72+.025*Math.sin(now*.0012));portal.rotation.y=Math.sin(now*.00045)*.1;for(const [i,r] of (portal.userData.runes||[]).entries()){r.material.opacity=.38+.16*Math.sin(now*.001+i);r.rotation.z+=dt*(i?-.18:.13);}for(const [i,n] of (portal.userData.energyNodes||[]).entries()){n.material.opacity=.55+.25*Math.sin(now*.002+i);n.rotation.y+=dt*(.5+i*.025);}}draw();return;}const k=(a,b)=>keys[a]||keys[b]?1:0;
+function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-prev)/1000,.05);prev=now;if(bossDying)dt*=.72;else if(bossIntroTimer>0)dt*=.9; if(paused){heroAttack=null;if(archmageActions.attack)archmageActions.attack.timeScale=1;if(fireMageActions.attack)fireMageActions.attack.timeScale=1;moveVelocityX=0;moveVelocityZ=0;if(archmageMixer){setArchmageMotion('idle');archmageMixer.update(dt);}if(fireMageMixer){setFireMageMotion('idle');fireMageMixer.update(dt);}if(!$('start').hidden){heroes.forEach((h,i)=>{h.g.rotation.z=Math.sin(now*.00115+i*1.7)*.012;h.cape.rotation.x=.035+Math.sin(now*.0013+i)*.018;});hero.rotation.y=Math.sin(now*.0009)*.7;camera.position.set(0,1.8,hero.position.z+5.3);camera.fov=camera.aspect<.7?62:51;camera.updateProjectionMatrix();camera.lookAt(0,.75,hero.position.z);portal.visible=true;portal.position.set(0,.12,hero.position.z-3.4);portal.scale.setScalar(.72+.025*Math.sin(now*.0012));portal.rotation.y=Math.sin(now*.00045)*.1;for(const [i,r] of (portal.userData.runes||[]).entries()){r.material.opacity=.38+.16*Math.sin(now*.001+i);r.rotation.z+=dt*(i?-.18:.13);}for(const [i,n] of (portal.userData.energyNodes||[]).entries()){n.material.opacity=.55+.25*Math.sin(now*.002+i);n.rotation.y+=dt*(.5+i*.025);}}draw();return;}const k=(a,b)=>keys[a]||keys[b]?1:0;
  let ix=joy.x+k('ArrowRight','KeyD')-k('ArrowLeft','KeyA'),iy=joy.y+k('ArrowDown','KeyS')-k('ArrowUp','KeyW');
  const len=Math.hypot(ix,iy);if(len>1){ix/=len;iy/=len;}
  const hasInput=len>.12;if(!hasInput){ix=0;iy=0;}
@@ -2381,8 +2381,10 @@ function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-prev)/
   }
   if(heroAttack.elapsed>=heroAttack.duration){
    const finishedHero=heroAttack.heroIndex;heroAttack=null;
-   if(finishedHero===0)setArchmageMotion(selectedHero===0?motion:'idle');
-   else{
+   if(finishedHero===0){
+    if(archmageActions.attack)archmageActions.attack.timeScale=1;
+    setArchmageMotion(selectedHero===0?motion:'idle');
+   }else{
     if(fireMageActions.attack)fireMageActions.attack.timeScale=1;
     setFireMageMotion(selectedHero===1?motion:'idle');
    }
