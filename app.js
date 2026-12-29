@@ -1873,99 +1873,34 @@ function triggerEnemyAssault(){
 function progress(m){run+=m;totalMeters+=m;sessionMeters+=m;localStorage.whMeters=totalMeters;if(!bossDead)run=Math.min(run,level===99?20*LEVEL_M:level*LEVEL_M-1);localStorage.whRun3=run;const l=Math.min(30,1+Math.floor(run/LEVEL_M));if(l!==level){level=l;applyTheme();levelCard(l-1);[523,659,784,1047].forEach((f,i)=>tone(f,f,.35,.2,'square',i*.13));}if(level<=30&&enemyAssaultTriggeredLevel!==level&&run%LEVEL_M>=LEVEL_M*.5)triggerEnemyAssault();refresh();}
 function refresh(){$('toNext').textContent=level===99?'¡JEFE FINAL!':run>=level*LEVEL_M-1?'¡JEFE!':Math.floor(run%LEVEL_M)+' / '+LEVEL_M+' m';$('distance').textContent=fmt(sessionMeters);$('totalDistance').textContent=fmt(totalMeters);$('xp').textContent=xp;$('totalXp').textContent=xp+' XP';$('coins').textContent=coinCount;$('totalCoins').textContent=coinCount;$('level').textContent=level;if($('spellPower'))$('spellPower').textContent='x'+spellDamage.toFixed(2);}
 let joy={x:0,y:0},gpsActive=false,watchId=null,lastPos=null,prev=performance.now(),phase=0,moveVelocityX=0,moveVelocityZ=0;
-let audioCtx=null,master=null,noise=null,muted=false,note=0;
+let audioCtx=null,master=null,noise=null,muted=false;
 function unlockAudio(){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;if(!audioCtx){audioCtx=new AC();master=audioCtx.createGain();master.gain.value=muted?0:1;const comp=audioCtx.createDynamicsCompressor(),vol=audioCtx.createGain();vol.gain.value=2.2;master.connect(vol);vol.connect(comp);comp.connect(audioCtx.destination);noise=audioCtx.createBuffer(1,audioCtx.sampleRate*.2,audioCtx.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);setInterval(music,320);}if(audioCtx.state!=='running'){audioCtx.resume().catch(()=>{});const b=audioCtx.createBufferSource();b.buffer=audioCtx.createBuffer(1,1,22050);b.connect(audioCtx.destination);b.start();}}
 try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch{}
 for(const ev of ['touchend','pointerup','click','keydown'])addEventListener(ev,unlockAudio,true);
 function tone(f,end,dur,vol,type='sine',delay=0){if(!audioCtx)return;const t=audioCtx.currentTime+delay,o=audioCtx.createOscillator(),g=audioCtx.createGain(),pan=audioCtx.createStereoPanner?audioCtx.createStereoPanner():null;o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(end,t+dur);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);if(pan){pan.pan.setValueAtTime(THREE.MathUtils.clamp(hero.position.x/3.2,-.72,.72),t);g.connect(pan);pan.connect(master);}else g.connect(master);o.start(t);o.stop(t+dur+.02);}
 function thud(freq,vol){if(!audioCtx)return;const src=audioCtx.createBufferSource(),f=audioCtx.createBiquadFilter(),g=audioCtx.createGain();src.buffer=noise;f.type='lowpass';f.frequency.value=freq;g.gain.value=vol;src.connect(f);f.connect(g);g.connect(master);src.start();}
-// Banda sonora original procedural: cuerdas cálidas, flauta, arpa y percusión suave.
-function musicFrequency(midi){
- return 440*Math.pow(2,(midi-69)/12)*(theme?.pitch||1);
-}
-function musicString(freq,duration,volume){
- if(!audioCtx||!master)return;
- const t=audioCtx.currentTime,filter=audioCtx.createBiquadFilter(),env=audioCtx.createGain();
- filter.type='lowpass';filter.frequency.setValueAtTime(1250,t);filter.frequency.exponentialRampToValueAtTime(850,t+duration);
- filter.Q.value=.55;env.gain.setValueAtTime(.0001,t);env.gain.exponentialRampToValueAtTime(volume,t+.34);
- env.gain.setValueAtTime(volume*.82,t+duration*.68);env.gain.exponentialRampToValueAtTime(.0001,t+duration);
- filter.connect(env);env.connect(master);
- for(const [wave,detune,level] of [['sawtooth',-5,.38],['sawtooth',5,.38],['triangle',0,.5]]){
-  const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
-  osc.type=wave;osc.frequency.setValueAtTime(freq,t);osc.detune.value=detune;gain.gain.value=level;
-  osc.connect(gain);gain.connect(filter);osc.start(t);osc.stop(t+duration+.04);
- }
-}
-function musicFlute(freq,duration,volume){
- if(!audioCtx||!master)return;
- const t=audioCtx.currentTime,osc=audioCtx.createOscillator(),harmonic=audioCtx.createOscillator(),filter=audioCtx.createBiquadFilter(),env=audioCtx.createGain();
- filter.type='lowpass';filter.frequency.value=2350;filter.Q.value=.65;
- osc.type='sine';osc.frequency.setValueAtTime(freq,t);
- harmonic.type='triangle';harmonic.frequency.setValueAtTime(freq*2,t);
- const blend=audioCtx.createGain();blend.gain.value=.13;
- osc.connect(filter);harmonic.connect(blend);blend.connect(filter);filter.connect(env);env.connect(master);
- env.gain.setValueAtTime(.0001,t);env.gain.exponentialRampToValueAtTime(volume,t+.075);
- env.gain.setValueAtTime(volume*.72,t+duration*.62);env.gain.exponentialRampToValueAtTime(.0001,t+duration);
- osc.start(t);harmonic.start(t);osc.stop(t+duration+.04);harmonic.stop(t+duration+.04);
-}
-function musicPluck(freq,duration,volume){
- if(!audioCtx||!master)return;
- const t=audioCtx.currentTime,osc=audioCtx.createOscillator(),harmonic=audioCtx.createOscillator(),filter=audioCtx.createBiquadFilter(),env=audioCtx.createGain();
- filter.type='lowpass';filter.frequency.value=3200;osc.type='triangle';osc.frequency.setValueAtTime(freq,t);
- harmonic.type='sine';harmonic.frequency.setValueAtTime(freq*2.01,t);
- const blend=audioCtx.createGain();blend.gain.value=.18;
- osc.connect(filter);harmonic.connect(blend);blend.connect(filter);filter.connect(env);env.connect(master);
- env.gain.setValueAtTime(.0001,t);env.gain.exponentialRampToValueAtTime(volume,t+.012);env.gain.exponentialRampToValueAtTime(.0001,t+duration);
- osc.start(t);harmonic.start(t);osc.stop(t+duration+.03);harmonic.stop(t+duration+.03);
-}
-function musicBass(freq,duration,volume){
- if(!audioCtx||!master)return;
- const t=audioCtx.currentTime,osc=audioCtx.createOscillator(),filter=audioCtx.createBiquadFilter(),env=audioCtx.createGain();
- osc.type='triangle';osc.frequency.setValueAtTime(freq,t);osc.frequency.exponentialRampToValueAtTime(freq*.985,t+duration);
- filter.type='lowpass';filter.frequency.value=420;osc.connect(filter);filter.connect(env);env.connect(master);
- env.gain.setValueAtTime(.0001,t);env.gain.exponentialRampToValueAtTime(volume,t+.045);env.gain.exponentialRampToValueAtTime(.0001,t+duration);
- osc.start(t);osc.stop(t+duration+.03);
-}
-function musicDrum(){
- if(!audioCtx||!master)return;
- const t=audioCtx.currentTime,osc=audioCtx.createOscillator(),env=audioCtx.createGain(),filter=audioCtx.createBiquadFilter();
- osc.type='sine';osc.frequency.setValueAtTime(92,t);osc.frequency.exponentialRampToValueAtTime(43,t+.22);
- filter.type='lowpass';filter.frequency.value=150;osc.connect(filter);filter.connect(env);env.connect(master);
- env.gain.setValueAtTime(.0001,t);env.gain.exponentialRampToValueAtTime(.055,t+.012);env.gain.exponentialRampToValueAtTime(.0001,t+.28);
- osc.start(t);osc.stop(t+.3);
-}
+// Música de fondo: pista de exploración fantástica con loop.
+const BACKGROUND_MUSIC_URL='https://soundimage.org/wp-content/uploads/2020/12/The-Lost-Island-of-Jewels.mp3';
+let backgroundMusic=null;
 function music(){
- if(paused||document.hidden||!audioCtx||audioCtx.state!=='running')return;
- const step=note%32,bar=Math.floor(step/8),beat=step%8;
- const minor=(theme?.pitch||1)<.86;
- const scale=minor?[0,2,3,5,7,8,10]:[0,2,4,5,7,9,11];
- const progression=minor?[0,5,6,4]:[0,5,3,4];
- const chord=progression[bar],degreeMidi=d=>55+scale[d%7]+12*Math.floor(d/7);
- const root=musicFrequency(43+scale[chord]);
- // Una cama de cuerdas sostenidas establece la armonía al inicio de cada compás.
- if(beat===0){
-  for(const d of [chord,chord+2,chord+4])musicString(musicFrequency(degreeMidi(d)),2.48,.012);
-  musicBass(root,1.65,.045);musicDrum();
+ if(!backgroundMusic&&(paused||document.hidden||muted))return;
+ if(!backgroundMusic){
+  backgroundMusic=new Audio(BACKGROUND_MUSIC_URL);
+  backgroundMusic.loop=true;
+  backgroundMusic.preload='auto';
+  backgroundMusic.volume=.24;
+  backgroundMusic.muted=muted;
  }
- // Melodía de flauta con frases diferentes en los ambientes mayores y menores.
- const majorPhrase=[4,2,0,2,4,5,4,2,3,4,5,6,5,4,2,0];
- const minorPhrase=[4,2,0,2,3,4,3,2,5,4,3,2,0,2,3,1];
- if(beat%2===0){
-  const phrase=minor?minorPhrase:majorPhrase,index=(bar*4+beat/2)%16;
-  const degree=phrase[index];
-  musicFlute(musicFrequency(degreeMidi(degree+7)),.52,.032);
+ backgroundMusic.muted=muted;
+ if(paused||document.hidden||muted){
+  if(!backgroundMusic.paused)backgroundMusic.pause();
+  return;
  }
- // Arpegios de arpa discretos entre las notas principales.
- if(beat===2||beat===6){
-  const arpeggio=[chord+2,chord+4,chord+2,chord+6];
-  musicPluck(musicFrequency(degreeMidi(arpeggio[(bar+(beat===6?1:0))%4]+7)),.72,.022);
- }
- if(beat===4){musicBass(root*.5,1.25,.034);musicDrum();}
- note=(note+1)%32;
+ if(backgroundMusic.paused)backgroundMusic.play().catch(()=>{});
 }
 function playCoinSound(){tone(988,988,.12,.12,'square');tone(1319,1319,.3,.12,'square',.08);}
 addEventListener('pointerdown',unlockAudio);
-$('muteButton').onclick=()=>{unlockAudio();tone(660,990,.25,.2,'square');muted=!muted;if(master)master.gain.value=muted?0:1;$('muteButton').textContent=muted?'🔇':'🔊';};
+$('muteButton').onclick=()=>{unlockAudio();tone(660,990,.25,.2,'square');muted=!muted;if(master)master.gain.value=muted?0:1;if(backgroundMusic)backgroundMusic.muted=muted;$('muteButton').textContent=muted?'🔇':'🔊';music();};
 // Salto: botón en pantalla o barra espaciadora. Teclado: flechas o WASD.
 let jumpY=0,vy=0,lastStep=0,lastObstacleImpact=-999,gpsMode=false;const keys={};
 function jump(){unlockAudio();if(paused||jumpY>0)return;vy=7.8;jumpY=.001;tone(260,620,.22,.14,'square');}
@@ -2088,7 +2023,7 @@ function exitGate(){
  `;
  document.body.append(g);
  paused=true;thud(180,.8);[523,659,784,1047].forEach((n,i)=>tone(n,n,.5,.09,'triangle',.9+i*.18));
- setTimeout(()=>{g.remove();paused=false;safeUntil=performance.now()+2000;},3800);
+ setTimeout(()=>{g.remove();paused=false;music();safeUntil=performance.now()+2000;},3800);
 }
 const FOREST=[
  ['Puglin',1,1.15,'hop','Bosque de los Saltos','Puglin Brincador'],['Imp',1,1.3,'charge','Sendero Rojo','Imp Embestidor'],
@@ -2393,9 +2328,9 @@ function combat(now,dt){fight(now,dt);logs.forEach(l=>l.visible=!bossOn&&l.userD
  if(level%2===0&&!potion.visible&&Number(localStorage.whPotion||0)!==level&&run%LEVEL_M>=LEVEL_M*.5&&!gpsMode){potion.visible=true;potion.position.set((Math.random()-.5)*4,.55,hero.position.z-25);}
  if(potion.visible){potion.rotation.y+=dt*2;if(potion.position.z>hero.position.z+8){potion.visible=false;localStorage.whPotion=level;}
   if(lives<5&&Math.hypot(hero.position.x-potion.position.x,hero.position.z-potion.position.z)<.8&&hero.position.y<1.2){lives++;hearts();localStorage.whPotion=level;potion.visible=false;burst(potion.position);tone(400,1200,.6,.2,'triangle');$('status').textContent='¡Poción! +1 vida';}}}
-$('cardButton').onclick=()=>{startLevelCoins();if(level===11)setTimeout(exitGate,0);$('card').hidden=true;$('shopPanel').hidden=true;if(merchantShopVisual)merchantShopVisual.visible=false;paused=false;safeUntil=performance.now()+2000;banner(theme.name);};
+$('cardButton').onclick=()=>{startLevelCoins();if(level===11)setTimeout(exitGate,0);$('card').hidden=true;$('shopPanel').hidden=true;if(merchantShopVisual)merchantShopVisual.visible=false;paused=false;music();safeUntil=performance.now()+2000;banner(theme.name);};
 function openMenu(){if(paused)return;paused=true;release();for(const k in keys)keys[k]=false;$('menu').hidden=false;$('resetGame').textContent='Reiniciar juego';}
-$('menuButton').onclick=openMenu;$('resume').onclick=()=>{$('menu').hidden=true;paused=false;safeUntil=performance.now()+1500;};
+$('menuButton').onclick=openMenu;$('resume').onclick=()=>{$('menu').hidden=true;paused=false;music();safeUntil=performance.now()+1500;};
 $('resetLevel').onclick=()=>{localStorage.whRun3=(level-1)*LEVEL_M;localStorage.whLives=5;location.reload();};
 $('resetGame').onclick=()=>{const b=$('resetGame');if(b.textContent==='Reiniciar juego'){b.textContent='¿Borrar todo? Tocá de nuevo';return;}for(const k of ['whRun','whRun3','whLives','whPotion','whXp','whCoins','whMeters','whSpellLevel','whSpellDamage','whCampaignStartedAt','whCampaignCoinsStart'])delete localStorage[k];location.reload();};
 addEventListener('keydown',e=>{if(e.code==='Escape'||e.code==='KeyP')$('menu').hidden?openMenu():$('resume').onclick();});
@@ -2550,7 +2485,7 @@ requestAnimationFrame(animate);
  try{cryptDistrict=new THREE.Group();cryptDistrict.visible=false;scene.add(cryptDistrict);cryptTick=await loadDungeon(THREE,cryptDistrict,glow,true);dungeonTick=await loadDungeon(THREE,marketDistrict,glow);applyTheme();}catch(error){console.warn('No se pudo cargar la mazmorra.',error);$('status').textContent='Escenario no cargado: '+error.message;}
  pickHero(Number(localStorage.whHero)===1?1:0,true);startLook();startStage();
  requestAnimationFrame(()=>requestAnimationFrame(()=>{const b=$('playButton');b.disabled=false;b.innerHTML='COMENZAR AVENTURA';$('loadText').textContent=archmageLoaded?'¡Todo listo!':'Listo · personaje alternativo';b.onclick=()=>{if(level===11)setTimeout(exitGate,0);renderer.toneMappingExposure=.98;
-applyTheme();coins.forEach(c=>c.visible=!c.userData.taken);unlockAudio();startCampaignClock();pickHero(Number(localStorage.whHero)===1?1:0,false);moveVelocityX=0;moveVelocityZ=0;hero.rotation.y=Math.PI;portal.visible=false;$('start').hidden=true;document.body.classList.remove('start-mode');paused=false;if(level<=20)scheduleForestOgres();safeUntil=performance.now()+2000;banner('Nivel '+level+' · '+theme.name);};}));
+applyTheme();coins.forEach(c=>c.visible=!c.userData.taken);unlockAudio();startCampaignClock();pickHero(Number(localStorage.whHero)===1?1:0,false);moveVelocityX=0;moveVelocityZ=0;hero.rotation.y=Math.PI;portal.visible=false;$('start').hidden=true;document.body.classList.remove('start-mode');paused=false;music();if(level<=20)scheduleForestOgres();safeUntil=performance.now()+2000;banner('Nivel '+level+' · '+theme.name);};}));
 })();
 new ResizeObserver(()=>{camera.aspect=root.clientWidth/root.clientHeight;camera.updateProjectionMatrix();renderer.setSize(root.clientWidth,root.clientHeight);composer?.setSize(root.clientWidth,root.clientHeight);}).observe(root);
 
