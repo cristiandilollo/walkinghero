@@ -1163,16 +1163,59 @@ const PERKS=[{id:'escudo',cost:1,name:'Escudo',desc:'El próximo golpe no te qui
 let perk=localStorage.whPerk||'',levelStart=Number(localStorage.whLevelStart??localStorage.whCoins??0),shake=0;
 function setPerk(id){perk=localStorage.whPerk=id;}
 function startLevelCoins(){levelStart=coinCount;localStorage.whLevelStart=coinCount;}
-function levelCard(done){paused=true;release();for(const k in keys)keys[k]=false;$('banner').hidden=true;setPerk('');
- const earned=Math.max(0,coinCount-levelStart),root=$('shopItems');
- $('cardDone').textContent=done===10?'¡Saliste del calabozo!':'¡Nivel '+done+' superado!';$('cardNext').textContent='Canjeá las monedas de este nivel por una mejora para el siguiente. Se gastan todas.';
- document.querySelector('.shop-title').textContent='ELEGÍ UNA MEJORA';$('shopBalance').textContent=earned+' monedas en este nivel';root.innerHTML='';
- for(const p of PERKS){const row=document.createElement('div');row.className='shop-item';
-  row.innerHTML='<span class="shop-info"><strong>'+p.name+'</strong><small>'+p.desc+'</small></span>';
-  const btn=document.createElement('button');btn.className='shop-buy';btn.textContent=earned>=p.cost?'ELEGIR':'MÍNIMO '+p.cost;btn.disabled=earned<p.cost;
-  btn.onclick=()=>{if(perk)return;setPerk(p.id);coinCount-=earned;localStorage.whCoins=coinCount;startLevelCoins();refresh();for(const x of root.querySelectorAll('button'))x.disabled=true;btn.textContent='ELEGIDA';tone(520,920,.22,.18,'triangle');};
-  row.append(btn);root.append(row);}
- $('shopPanel').hidden=false;$('cardButton').textContent='Continuar al nivel '+level;$('card').hidden=false;}
+const perkIcons={
+ escudo:`<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4 40 10v12c0 10-6.5 17.5-16 22C14.5 39.5 8 32 8 22V10L24 4Z" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linejoin="round"/><path d="m24 11 9 3.4v7.2c0 6.2-3.5 11.4-9 14.6-5.5-3.2-9-8.4-9-14.6v-7.2L24 11Z" fill="currentColor" opacity=".22"/><path d="m24 15 2.1 6.1 6.1 2.1-6.1 2.1-2.1 6.1-2.1-6.1-6.1-2.1 6.1-2.1L24 15Z" fill="currentColor"/></svg>`,
+ iman:`<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M12 8v15a12 12 0 0 0 24 0V8h-9v15a3 3 0 0 1-6 0V8h-9Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M12 8h9v8h-9zM27 8h9v8h-9z" fill="currentColor"/><path d="m7 7-2-3M41 7l2-3M24 39v5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>`,
+ triple:`<svg viewBox="0 0 48 48" aria-hidden="true"><path d="m24 4 4.7 13.3L42 22l-13.3 4.7L24 40l-4.7-13.3L6 22l13.3-4.7L24 4Z" fill="currentColor"/><path d="m39 31 2.2 6.1 5.8 2.1-5.8 2.1L39 47l-2.2-5.7-5.8-2.1 5.8-2.1L39 31Z" fill="currentColor" opacity=".68"/></svg>`
+};
+function flyCoins(source,target,count){
+ if(!source||!target||!count||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
+ const from=source.getBoundingClientRect(),to=target.getBoundingClientRect();
+ const sx=from.left+from.width*.22,sy=from.top+from.height*.5;
+ const dx=to.left+to.width*.5-sx,dy=to.top+to.height*.5-sy;
+ const amount=Math.min(9,Math.max(3,count));
+ for(let i=0;i<amount;i++){
+  const coin=document.createElement('span');
+  coin.className='coin-flight';coin.textContent='🪙';coin.setAttribute('aria-hidden','true');
+  coin.style.left=sx+'px';coin.style.top=sy+'px';
+  coin.style.setProperty('--coin-dx',(dx+(Math.random()-.5)*22)+'px');
+  coin.style.setProperty('--coin-dy',(dy+(Math.random()-.5)*18)+'px');
+  coin.style.animationDelay=(i*55)+'ms';
+  document.body.append(coin);
+  coin.addEventListener('animationend',()=>coin.remove(),{once:true});
+  setTimeout(()=>coin.remove(),1300+i*55);
+ }
+}
+function levelCard(done){
+ paused=true;release();for(const k in keys)keys[k]=false;$('banner').hidden=true;setPerk('');
+ const earned=Math.max(0,coinCount-levelStart),root=$('shopItems'),wallet=$('shopBalance');
+ $('cardDone').textContent=done===10?'¡Saliste del calabozo!':'¡Nivel '+done+' superado!';
+ $('cardNext').textContent='Elegí una mejora para el próximo nivel.';
+ document.querySelector('.shop-title').textContent='MEJORAS DEL PRÓXIMO NIVEL';
+ wallet.innerHTML=`<span class="shop-wallet-coin" aria-hidden="true">🪙</span><span class="shop-wallet-copy"><small class="shop-wallet-label">SALDO GANADO EN ESTE NIVEL</small><strong class="shop-wallet-count">${earned}<span>MONEDAS</span></strong><small class="shop-wallet-note">Al canjear, se descuentan todas las monedas de este nivel.</small></span>`;
+ root.innerHTML='';root.classList.remove('has-selection');
+ for(const p of PERKS){
+  const row=document.createElement('article');row.className='shop-item shop-item-'+p.id;
+  row.innerHTML=`<span class="shop-icon shop-icon-${p.id}">${perkIcons[p.id]}</span><span class="shop-info"><strong>${p.name}</strong><small>${p.desc}</small></span><span class="shop-minimum"><small>MÍNIMO</small><strong>${p.cost}</strong><small>🪙</small></span>`;
+  const btn=document.createElement('button');btn.className='shop-buy';
+  btn.innerHTML=earned>=p.cost?`<span>CANJEAR</span><strong>${earned}</strong><span>🪙</span>`:`<span>TE FALTAN ${p.cost-earned}</span><span>🪙</span>`;
+  btn.disabled=earned<p.cost;btn.setAttribute('aria-label',earned>=p.cost?`Canjear las ${earned} monedas por ${p.name}`:`Te faltan ${p.cost-earned} monedas para ${p.name}`);
+  btn.onclick=()=>{
+   if(perk)return;
+   flyCoins(wallet,row.querySelector('.shop-icon'),earned);
+   setPerk(p.id);coinCount-=earned;localStorage.whCoins=coinCount;startLevelCoins();refresh();
+   wallet.querySelector('.shop-wallet-count').innerHTML='0<span>MONEDAS</span>';
+   wallet.querySelector('.shop-wallet-label').textContent='CANJE COMPLETADO';
+   wallet.querySelector('.shop-wallet-note').textContent='Saldo utilizado. La mejora ya está lista para el próximo nivel.';
+   row.classList.add('is-selected');root.classList.add('has-selection');
+   for(const x of root.querySelectorAll('button')){x.disabled=true;if(x!==btn)x.innerHTML='<span>CANJE CERRADO</span>';}
+   btn.innerHTML='<span>MEJORA ADQUIRIDA</span><strong>✓</strong>';
+   tone(520,920,.22,.18,'triangle');
+  };
+  row.append(btn);root.append(row);
+ }
+ $('shopPanel').hidden=false;$('cardButton').textContent='Continuar al nivel '+level;$('card').hidden=false;
+}
 const sparks=[],sparkGeo=new THREE.OctahedronGeometry(.07),sparkMat=new THREE.MeshBasicMaterial({color:0xfff09a});
 function burst(p){for(let i=0;i<10;i++){const m=new THREE.Mesh(sparkGeo,sparkMat);m.position.copy(p);scene.add(m);sparks.push({m,life:.5,v:new THREE.Vector3((Math.random()-.5)*3,Math.random()*3,(Math.random()-.5)*3)});}}
 
