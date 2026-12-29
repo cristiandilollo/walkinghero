@@ -98,9 +98,6 @@ export async function loadKayKit(THREE) {
 
     // Cabello más suave alrededor del rostro: flequillo lateral y mechones definidos.
     // No se colocan aros, gemas ni piezas sobre la frente; el sombrero original queda intacto.
-    tube(head,[[-.24,.58,.16],[-.22,.49,.3],[-.16,.39,.43],[-.07,.34,.48]],.026,hair,24);
-    tube(head,[[.02,.62,.17],[.08,.5,.32],[.12,.41,.44],[.2,.37,.46]],.025,hair,24);
-    tube(head,[[.19,.55,.13],[.2,.46,.28],[.16,.39,.42]],.021,hairLight,20);
 
     // Mechones laterales más finos, con reflejos discretos; siguen el movimiento de la cabeza.
     for(const side of [-1,1]){
