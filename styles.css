@@ -696,3 +696,58 @@ body.start-mode .scene-wrap::after{
  .town-arrival .town-arrival-enter{bottom:calc(10% + env(safe-area-inset-bottom));width:min(86vw,340px);min-height:56px;font-size:12px}
 }
 @media(prefers-reduced-motion:reduce){.town-arrival .town-arrival-enter{transition:none}}
+
+
+/* Herramienta temporal de selección de nivel para QA. */
+#menu{
+ max-height:100dvh;overflow-y:auto;overscroll-behavior:contain;
+ justify-content:flex-start;padding:calc(22px + env(safe-area-inset-top)) 18px calc(22px + env(safe-area-inset-bottom));
+}
+#menu h2{font-size:30px;margin:2px 0 3px}
+#menu>button{width:min(100%,340px);min-height:46px;padding:11px 18px;font-size:15px}
+.test-tools{
+ width:min(100%,380px);display:grid;gap:9px;padding:15px;
+ border:1px solid #d8bd7c99;border-radius:18px;
+ background:linear-gradient(145deg,#13233a,#091426);
+ box-shadow:0 12px 30px #0007,inset 0 1px #ffffff14;text-align:left;
+}
+.test-tools-heading{display:flex;align-items:center;gap:11px}
+.test-tools-icon{
+ display:grid;place-items:center;flex:0 0 40px;width:40px;height:40px;
+ border-radius:12px;background:#263750;border:1px solid #8ca4c377;
+ color:#f4d38b;font-size:20px;
+}
+.test-tools-heading h3{margin:0 0 3px;color:#f7dfaa;font-size:15px;letter-spacing:.4px}
+.test-tools-heading small{display:block;color:#b6c5d8;font-size:10px;line-height:1.4}
+.test-tools label{color:#c5d2e1;font-size:11px;font-weight:800;letter-spacing:.8px;text-transform:uppercase}
+#testLevelSelect{
+ display:block;width:100%;min-height:48px;padding:10px 13px;
+ border:1px solid #8094ad;border-radius:11px;background:#0a172b;color:#fff;
+ font:700 16px inherit;outline-offset:2px;
+}
+#menu .test-tools button{width:100%;min-height:47px;padding:11px 14px;border-radius:11px;font-size:12px;letter-spacing:1px}
+#menu .test-start-button{background:linear-gradient(180deg,#b8f3df,#55c8a4);color:#082c24;border:1px solid #d7fff0;box-shadow:0 3px 0 #267b64}
+#menu .test-return-button{background:linear-gradient(180deg,#f4d99a,#c7964b);color:#261d2a;border:1px solid #ffebc0;box-shadow:0 3px 0 #805b32}
+#menu .test-tools-note{margin:0;color:#9eafc4;font-size:10px;line-height:1.45;text-align:left}
+.test-mode-badge{
+ position:absolute;z-index:5;top:112px;left:50%;transform:translateX(-50%);
+ padding:6px 10px;border:1px solid #e2c47b;border-radius:999px;
+ background:linear-gradient(100deg,#503b18ee,#241c18ee);color:#ffe7ad;
+ font-size:8px;font-weight:950;letter-spacing:1.2px;white-space:nowrap;
+ box-shadow:0 4px 14px #0006;pointer-events:none;
+}
+.test-mode-badge[hidden]{display:none}
+@media(max-width:520px){
+ #menu{gap:10px;padding-left:15px;padding-right:15px}
+ #menu h2{font-size:27px}
+ .test-tools{padding:12px;gap:8px}
+ .test-mode-badge{top:112px;font-size:7px;letter-spacing:.8px}
+}
+@media(max-height:680px){
+ #menu{gap:8px;padding-top:calc(12px + env(safe-area-inset-top));padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+ #menu h2{font-size:25px}
+ #menu>button{min-height:40px}
+ .test-tools{padding:10px;gap:7px}
+ .test-tools-icon{width:34px;height:34px;flex-basis:34px}
+ #menu .test-tools button{min-height:40px}
+}
