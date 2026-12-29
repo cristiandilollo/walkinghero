@@ -1710,6 +1710,40 @@ function buyShopItem(id){
 const coins=[];const coinGeo=new THREE.TorusGeometry(.18,.04,10,32);
 for(let i=0;i<18;i++){const c=new THREE.Mesh(coinGeo,gold);c.userData.h=i%3===2?2.6:.95;c.position.set((Math.random()-.5)*4.4,c.userData.h,-5-i*5.2);c.rotation.x=Math.PI/2;c.castShadow=true;c.userData.isCoin=true;scene.add(c);coins.push(c);scenery.push(c);}
 const $=id=>document.getElementById(id);function fmt(m){return m>=1000?(m/1000).toFixed(2)+' km':Math.round(m)+' m';}
+const TEST_BACKUP_KEY='whTestSnapshot',TEST_MODE_KEY='whTestMode';
+function restoreTestProgress(){
+ try{
+  const raw=localStorage.getItem(TEST_BACKUP_KEY);
+  if(raw){
+   const snapshot=JSON.parse(raw),values=snapshot?.values;
+   if(values&&typeof values==='object'){
+    const currentKeys=[];
+    for(let i=0;i<localStorage.length;i++){
+     const key=localStorage.key(i);
+     if(key?.startsWith('wh')&&key!==TEST_BACKUP_KEY&&key!==TEST_MODE_KEY)currentKeys.push(key);
+    }
+    currentKeys.forEach(key=>localStorage.removeItem(key));
+    Object.entries(values).forEach(([key,value])=>{
+     if(key.startsWith('wh')&&key!==TEST_BACKUP_KEY&&key!==TEST_MODE_KEY&&value!==null)localStorage.setItem(key,String(value));
+    });
+   }
+  }
+ }catch(error){console.warn('No se pudo restaurar el progreso guardado antes de las pruebas.',error);}
+ localStorage.removeItem(TEST_BACKUP_KEY);
+ localStorage.removeItem(TEST_MODE_KEY);
+}
+function saveTestProgress(){
+ const values={};
+ for(let i=0;i<localStorage.length;i++){
+  const key=localStorage.key(i);
+  if(key?.startsWith('wh')&&key!==TEST_BACKUP_KEY&&key!==TEST_MODE_KEY)values[key]=localStorage.getItem(key);
+ }
+ localStorage.setItem(TEST_BACKUP_KEY,JSON.stringify({version:1,values,savedAt:Date.now()}));
+ localStorage.setItem(TEST_MODE_KEY,'1');
+}
+const launchParams=new URLSearchParams(location.search);
+let testModeActive=localStorage.getItem(TEST_MODE_KEY)==='1'&&launchParams.get('pruebas')==='1';
+if(localStorage.getItem(TEST_MODE_KEY)==='1'&&!testModeActive)restoreTestProgress();
 const LEVEL_M=360,LEVEL_LENGTH_VERSION='360m-v1';
 if(!localStorage.whRun3)localStorage.whRun3=Math.floor(Number(localStorage.whRun||0)/500)*300;
 if(localStorage.whLevelLengthVersion!==LEVEL_LENGTH_VERSION){
@@ -1739,7 +1773,14 @@ const themes=[
  {name:'Laberinto de los Espejos',sky:['#181b38','#555c8b','#c3bce0'],fog:0x777b9e,ground:0x555b78,path:0xb8b4ce,a:0x393e66,b:0x9995bd,hill:0x343657,fly:0xdedcff,light:1.7,obs:[1,5,7,3],pitch:.78,speed:4.3},
  {name:'Ciudadela de la Lluvia Estelar',sky:['#090d2c','#263d79','#9877bd'],fog:0x3e4c83,ground:0x343d6d,path:0x8b7fae,a:0x202b5a,b:0x686fb0,hill:0x20254f,fly:0xb9caff,light:1.55,obs:[5,6,3,7],pitch:1.4,speed:4.4},
  {name:'El Umbral del Vacío',sky:['#03040d','#10152c','#39245f'],fog:0x17162f,ground:0x171a2b,path:0x48415f,a:0x1b2341,b:0x55447c,hill:0x090d20,fly:0xc49aff,light:1.25,obs:[5,7,6,3],pitch:.55,speed:3.2}];
-const jumpTo=Number(new URLSearchParams(location.search).get("nivel"));if(jumpTo>=1&&jumpTo<=30)run=(jumpTo-1)*LEVEL_M;let level=Math.min(30,1+Math.floor(run/LEVEL_M)),theme,bannerTimer;
+const jumpTo=Number(launchParams.get('nivel'));
+if(jumpTo>=1&&jumpTo<=30)run=(jumpTo-1)*LEVEL_M;
+if(testModeActive&&jumpTo>=1&&jumpTo<=30){
+ launchParams.delete('nivel');
+ const remainingQuery=launchParams.toString();
+ history.replaceState(null,'',location.pathname+(remainingQuery?'?'+remainingQuery:'')+location.hash);
+}
+let level=Math.min(30,1+Math.floor(run/LEVEL_M)),theme,bannerTimer;
 let diff=1,pace=1,shotColor=0xff2bd6;function shooter(){return level===99;}function enemyType(){return Math.min(20,level-1);}function enemyHP(t){return level===1?2:3;}function enemyHPold(t){return t===0?2:t<15?3:t<10?[1,2,2,2,1,2,2,2,2,2][t]:t===20?3:2+Math.floor((t-10)/4);}function bossBaseScale(){return level===99?3.5:1.3;}
 
 // Superficies PBR por mundo: cada nivel tiene suelo y sendero con patrón y relieve propios.
@@ -2582,9 +2623,43 @@ if(move==='zigzag'){const x=Math.sin(now*.0042+f.id)*1.7;f.position.x+=x-(f.user
  if(potion.visible){potion.rotation.y+=dt*2;if(potion.position.z>hero.position.z+8){potion.visible=false;localStorage.whPotion=level;}
   if(lives<5&&Math.hypot(hero.position.x-potion.position.x,hero.position.z-potion.position.z)<.8&&hero.position.y<1.2){lives++;hearts();localStorage.whPotion=level;potion.visible=false;burst(potion.position);tone(400,1200,.6,.2,'triangle');$('status').textContent='¡Poción! +1 vida';}}}
 $('cardButton').onclick=()=>{startLevelCoins();$('card').hidden=true;$('shopPanel').hidden=true;if(merchantShopVisual)merchantShopVisual.visible=false;if(level===21){townArrival();return;}if(level===11)setTimeout(exitGate,0);paused=false;music();safeUntil=performance.now()+2000;banner(theme.name);};
-function openMenu(){if(paused)return;paused=true;release();for(const k in keys)keys[k]=false;$('menu').hidden=false;$('resetGame').textContent='Reiniciar juego';}
+function syncTestModeUI(){
+ const selector=$('testLevelSelect');
+ if(selector&&!selector.options.length){
+  selector.innerHTML=Array.from({length:30},(_,i)=>`<option value="${i+1}">Nivel ${i+1}</option>`).join('');
+ }
+ if(selector)selector.value=String(level);
+ const active=$('testModeStatus'),badge=$('testModeBadge'),back=$('returnNormalProgress'),start=$('startTestLevel');
+ if(active)active.textContent=testModeActive?'MODO PRUEBAS ACTIVO · PROGRESO AISLADO':'Elegí un nivel para probar. Tu partida normal queda guardada.';
+ if(badge)badge.hidden=!testModeActive;
+ if(back)back.hidden=!testModeActive;
+ if(start)start.textContent=testModeActive?'CARGAR NIVEL ELEGIDO':'INICIAR PRUEBA';
+}
+syncTestModeUI();
+function openMenu(){if(paused)return;paused=true;release();for(const k in keys)keys[k]=false;$('menu').hidden=false;$('resetGame').textContent='Reiniciar juego';syncTestModeUI();}
 $('menuButton').onclick=openMenu;$('resume').onclick=()=>{$('menu').hidden=true;paused=false;music();safeUntil=performance.now()+1500;};
 $('resetLevel').onclick=()=>{localStorage.whRun3=(level-1)*LEVEL_M;localStorage.whLives=5;location.reload();};
+$('startTestLevel').onclick=()=>{
+ const target=Number($('testLevelSelect').value);
+ if(!Number.isInteger(target)||target<1||target>30){$('testModeStatus').textContent='Elegí un nivel válido entre 1 y 30.';return;}
+ try{
+  if(!testModeActive){saveTestProgress();testModeActive=true;}
+  const params=new URLSearchParams(location.search);
+  params.set('nivel',String(target));params.set('pruebas','1');
+  location.href=location.pathname+'?'+params.toString()+location.hash;
+ }catch(error){
+  console.error('No se pudo guardar el progreso antes de las pruebas.',error);
+  $('testModeStatus').textContent='No se pudo guardar tu progreso. No se inició la prueba.';
+ }
+};
+$('returnNormalProgress').onclick=()=>{
+ if(!testModeActive)return;
+ restoreTestProgress();
+ const params=new URLSearchParams(location.search);
+ params.delete('nivel');params.delete('pruebas');
+ const query=params.toString();
+ location.href=location.pathname+(query?'?'+query:'')+location.hash;
+};
 $('resetGame').onclick=()=>{const b=$('resetGame');if(b.textContent==='Reiniciar juego'){b.textContent='¿Borrar todo? Tocá de nuevo';return;}for(const k of ['whRun','whRun3','whLives','whPotion','whXp','whCoins','whMeters','whSpellLevel','whSpellDamage','whCampaignStartedAt','whCampaignCoinsStart'])delete localStorage[k];location.reload();};
 addEventListener('keydown',e=>{if(e.code==='Escape'||e.code==='KeyP')$('menu').hidden?openMenu():$('resume').onclick();});
 addEventListener('visibilitychange',()=>{if(document.hidden)openMenu();});
