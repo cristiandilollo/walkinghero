@@ -68,18 +68,40 @@ export async function makeCampaign(THREE,scene,makeSkeletonActor){
   const roadMat=mat(0x9a958c);
   const road=new THREE.Mesh(new THREE.PlaneGeometry(10.4,160),roadMat);road.rotation.x=-Math.PI/2;road.position.set(0,-.025,-32);road.receiveShadow=true;town.add(road);
   // Clima: nieve, lluvia o cielo despejado; nunca brasas en el bosque.
-  const N=700,pos=new Float32Array(N*3);for(let i=0;i<N*3;i++)pos[i]=i%3===1?Math.random()*8:(Math.random()-.5)*24;
+  const BASE_WEATHER_COUNT=700,FOREST_SNOW_COUNT=1050,N=FOREST_SNOW_COUNT;
+  const pos=new Float32Array(N*3);for(let i=0;i<N*3;i++)pos[i]=i%3===1?Math.random()*8:(Math.random()-.5)*24;
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
-  const pm=new THREE.PointsMaterial({transparent:true,depthWrite:false}),drops=new THREE.Points(geo,pm);drops.frustumCulled=false;drops.visible=false;scene.add(drops);
-  let weather='';
+  // Textura procedural de copo cristalino, con seis brazos y ramificaciones definidas.
+  const snowCanvas=document.createElement('canvas');snowCanvas.width=snowCanvas.height=64;
+  const snowCtx=snowCanvas.getContext('2d');snowCtx.translate(32,32);
+  snowCtx.strokeStyle='#ffffff';snowCtx.lineWidth=3.2;snowCtx.lineCap='round';snowCtx.lineJoin='round';
+  for(let arm=0;arm<6;arm++){
+    snowCtx.save();snowCtx.rotate(arm*Math.PI/3);
+    snowCtx.beginPath();snowCtx.moveTo(0,0);snowCtx.lineTo(0,-27);snowCtx.stroke();
+    for(const y of [-12,-19]){
+      snowCtx.beginPath();snowCtx.moveTo(0,y);snowCtx.lineTo(-5,y-5);snowCtx.moveTo(0,y);snowCtx.lineTo(5,y-5);snowCtx.stroke();
+    }
+    snowCtx.restore();
+  }
+  snowCtx.fillStyle='#ffffff';snowCtx.beginPath();snowCtx.arc(0,0,3.8,0,Math.PI*2);snowCtx.fill();
+  const snowflakeTexture=new THREE.CanvasTexture(snowCanvas);snowflakeTexture.colorSpace=THREE.SRGBColorSpace;
+  const pm=new THREE.PointsMaterial({transparent:true,depthWrite:false,sizeAttenuation:true}),drops=new THREE.Points(geo,pm);
+  drops.frustumCulled=false;drops.visible=false;scene.add(drops);
+  let weather='',enhancedForestSnow=false;
   return{actor,demon,H,town,level:n=>{const [main,move,sky,name,boss]=L[n-1];return{main,move,weather:sky,name,boss,prev:L[n<=11?n-1:n-2][0]};},
-    setWeather(w){weather=w;drops.visible=['snow','rain'].includes(w);
-      pm.color.set(w==='rain'?0x9fc4ff:0xffffff);pm.size=w==='rain'?.055:.1;
+    setWeather(w,forestSnow=false){
+      weather=w;enhancedForestSnow=!!forestSnow&&w==='snow';drops.visible=['snow','rain'].includes(w);
+      geo.setDrawRange(0,enhancedForestSnow?FOREST_SNOW_COUNT:BASE_WEATHER_COUNT);
+      pm.map=enhancedForestSnow?snowflakeTexture:null;pm.needsUpdate=true;
+      pm.color.set(w==='rain'?0x9fc4ff:0xf4f8ff);
+      pm.size=w==='rain'?.055:enhancedForestSnow?.2:.1;
+      pm.alphaTest=enhancedForestSnow?.08:0;pm.opacity=enhancedForestSnow?.96:1;
       roof.material.color.set(w==='snow'?0xeef4ff:0xa8453a);
       road.material.color.set(w==='snow'?0xdfe9f5:w==='rain'?0x626f79:0x9a958c);
       road.material.roughness=w==='rain'?.48:.9;
-      roadMat.roughness=w==='rain'?.48:.9;},
+      roadMat.roughness=w==='rain'?.48:.9;
+    },
     tick(dt,heroZ){town.position.z=Math.floor(heroZ/16)*16;if(!drops.visible)return;drops.position.z=heroZ-4;
-      const v=weather==='rain'?-9:-1.4,a=geo.attributes.position;
+      const v=weather==='rain'?-9:enhancedForestSnow?-.95:-1.4,a=geo.attributes.position;
       for(let i=0;i<N;i++)a.setY(i,(a.getY(i)+v*dt*(1+(i%4)*.15)+8)%8);a.needsUpdate=true;}};
 }
