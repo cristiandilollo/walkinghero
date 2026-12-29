@@ -1,4 +1,4 @@
-import {makeCampaign} from './world30.js?v=98';
+import {makeCampaign} from './world30.js?v=99';
 import {loadForestPack} from './forest.js?v=97';
 import {loadIceFoe} from './icefoe.js?v=95';
 import {makeOutdoor,forestObstacles} from './outdoor.js?v=97';
@@ -1745,9 +1745,44 @@ let diff=1,pace=1,shotColor=0xff2bd6;function shooter(){return level===99;}funct
 // Superficies PBR por mundo: cada nivel tiene suelo y sendero con patrón y relieve propios.
 function makeWorldSurface(theme,index,isPath){
  const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');
- const base=new THREE.Color(isPath?theme.path:theme.ground);
+ const forestDirt=isPath&&index>=15&&index<=19;
+ const dirtPalette=[0x896744,0x80684a,0x806a50,0x79634a,0x765f49];
+ const base=new THREE.Color(forestDirt?dirtPalette[index-15]:(isPath?theme.path:theme.ground));
  const hex='#'+base.getHexString();x.fillStyle=hex;x.fillRect(0,0,512,512);
  if(isPath){
+  if(index>=15&&index<=19){ // tierra en los senderos de la etapa final del bosque
+   const dark='#'+base.clone().multiplyScalar(.62).getHexString();
+   const light='#'+base.clone().lerp(new THREE.Color(0xe7d1a8),.2).getHexString();
+   const grad=x.createLinearGradient(0,0,512,0);
+   grad.addColorStop(0,dark);grad.addColorStop(.16,hex);grad.addColorStop(.5,light);
+   grad.addColorStop(.84,hex);grad.addColorStop(1,dark);
+   x.fillStyle=grad;x.fillRect(0,0,512,512);
+   for(let k=0;k<15000;k++){
+    const xx=Math.random()*512,yy=Math.random()*512,r=.35+Math.random()*2.1;
+    x.globalAlpha=.12+Math.random()*.23;
+    x.fillStyle=k%3===0?dark:k%3===1?light:'#5f4936';
+    x.beginPath();x.ellipse(xx,yy,r,r*(.45+Math.random()*.55),Math.random()*.6,0,Math.PI*2);x.fill();
+   }
+   x.globalAlpha=.28;
+   for(let k=0;k<120;k++){
+    const xx=Math.random()*512,yy=Math.random()*512;
+    x.fillStyle=k%2?'#56432f':'#d0b187';
+    x.beginPath();x.ellipse(xx,yy,2+Math.random()*7,1+Math.random()*3,Math.random()*.8,0,Math.PI*2);x.fill();
+   }
+   if(index>=17){
+    for(let side=0;side<2;side++)for(let k=0;k<115;k++){
+     const xx=side===0?Math.random()*78:434+Math.random()*78,yy=Math.random()*512;
+     const rx=7+Math.random()*23,ry=3+Math.random()*12;
+     x.globalAlpha=.24+Math.random()*.42;x.fillStyle=k%3===0?'#ffffff':k%3===1?'#d9e9f6':'#b9d2e7';
+     x.beginPath();x.ellipse(xx,yy,rx,ry,(Math.random()-.5)*.35,0,Math.PI*2);x.fill();
+    }
+    for(let k=0;k<420;k++){
+     x.globalAlpha=.12+Math.random()*.24;x.fillStyle='#f3f8ff';
+     x.beginPath();x.arc(Math.random()*512,Math.random()*512,.5+Math.random()*1.7,0,Math.PI*2);x.fill();
+    }
+   }
+   x.globalAlpha=1;
+  }else{
   const dark='#'+base.clone().multiplyScalar(.68).getHexString(),light='#'+base.clone().lerp(new THREE.Color(0xffffff),.24).getHexString();
   if([2,5,10,15,18,19].includes(index)){ // losas y bloques de piedra
    for(let y=0;y<512;y+=48)for(let xx=0;xx<512;xx+=86){const ox=(Math.floor(y/48)%2)*43;x.fillStyle=(xx+y)%3?hex:light;x.fillRect(xx-ox+3,y+3,80,42);x.strokeStyle=dark;x.lineWidth=3;x.strokeRect(xx-ox+3,y+3,80,42);}
@@ -1757,6 +1792,7 @@ function makeWorldSurface(theme,index,isPath){
    for(let k=0;k<900;k++){x.fillStyle=k%3?'rgba(255,238,190,.18)':'rgba(90,40,35,.16)';x.beginPath();x.arc(Math.random()*512,Math.random()*512,1+Math.random()*4,0,Math.PI*2);x.fill();}
   }else{ // adoquines orgánicos, raíces o placas
    for(let y=0;y<512;y+=64)for(let xx=0;xx<512;xx+=64){x.strokeStyle='rgba(20,25,28,.2)';x.lineWidth=2;x.strokeRect(xx+4,y+4,56,56);if(index===1||index===9||index===11){x.strokeStyle='rgba(10,35,28,.32)';x.beginPath();x.moveTo(xx+8,y+54);x.quadraticCurveTo(xx+28,y+10,xx+52,y+7);x.stroke();}}
+  }
   }
  }else{
   for(let k=0;k<10500;k++){const v=Math.random(),xx=Math.random()*512,yy=Math.random()*512;x.fillStyle=v>.5?'rgba(255,255,255,.075)':'rgba(10,15,20,.09)';x.fillRect(xx,yy,.7+Math.random()*2,.7+Math.random()*2);}
@@ -2173,6 +2209,55 @@ function exitGate(){
  paused=true;thud(180,.8);[523,659,784,1047].forEach((n,i)=>tone(n,n,.5,.09,'triangle',.9+i*.18));
  setTimeout(()=>{g.remove();paused=false;music();safeUntil=performance.now()+2000;},3800);
 }
+function townArrival(){
+ const g=document.createElement('div');
+ g.className='gate town-arrival';
+ g.setAttribute('role','dialog');
+ g.setAttribute('aria-modal','true');
+ g.setAttribute('aria-label','Llegada al pueblo');
+ g.innerHTML=`
+  <div class="gate-stoneframe" aria-hidden="true">
+   <span class="gate-jamb gate-jamb-left"></span>
+   <span class="gate-jamb gate-jamb-right"></span>
+   <span class="gate-lintel"></span>
+   <span class="gate-threshold"></span>
+   <span class="gate-keystone">
+    <svg viewBox="0 0 80 80" fill="none">
+     <path d="M40 5 69 16v21c0 17-11 29-29 38C22 66 11 54 11 37V16L40 5Z" fill="#26334a" stroke="#e4c17b" stroke-width="3"/>
+     <path d="m40 17 6.2 14.1L61 37l-14.8 5.9L40 58l-6.2-15.1L19 37l14.8-5.9L40 17Z" fill="#f1d18a" stroke="#fff0c3" stroke-width="1.4"/>
+     <circle cx="40" cy="37" r="4.5" fill="#fff5d9"/>
+    </svg>
+   </span>
+  </div>
+  <i class="gate-leaf gate-leaf-left" aria-hidden="true">
+   <span class="gate-rail gate-rail-outer"></span><span class="gate-rail gate-rail-inner"></span>
+   <span class="gate-iron gate-iron-top"></span><span class="gate-iron gate-iron-middle"></span><span class="gate-iron gate-iron-bottom"></span>
+   <span class="gate-emblem"><svg viewBox="0 0 100 120" fill="none"><path d="M50 5 91 21v31c0 28-17 48-41 63C26 100 9 80 9 52V21L50 5Z" fill="#27354a" stroke="#d9b66c" stroke-width="5"/><path d="m50 25 8 19 20 8-20 8-8 20-8-20-20-8 20-8 8-19Z" fill="#f5d99c" stroke="#fff1cc" stroke-width="2"/><circle cx="50" cy="52" r="5" fill="#fff9e9"/></svg></span>
+   <span class="gate-hinge gate-hinge-a"></span><span class="gate-hinge gate-hinge-b"></span><span class="gate-hinge gate-hinge-c"></span>
+  </i>
+  <i class="gate-leaf gate-leaf-right" aria-hidden="true">
+   <span class="gate-rail gate-rail-outer"></span><span class="gate-rail gate-rail-inner"></span>
+   <span class="gate-iron gate-iron-top"></span><span class="gate-iron gate-iron-middle"></span><span class="gate-iron gate-iron-bottom"></span>
+   <span class="gate-emblem"><svg viewBox="0 0 100 120" fill="none"><path d="M50 5 91 21v31c0 28-17 48-41 63C26 100 9 80 9 52V21L50 5Z" fill="#27354a" stroke="#d9b66c" stroke-width="5"/><path d="m50 25 8 19 20 8-20 8-8 20-8-20-20-8 20-8 8-19Z" fill="#f5d99c" stroke="#fff1cc" stroke-width="2"/><circle cx="50" cy="52" r="5" fill="#fff9e9"/></svg></span>
+   <span class="gate-hinge gate-hinge-a"></span><span class="gate-hinge gate-hinge-b"></span><span class="gate-hinge gate-hinge-c"></span>
+  </i>
+  <strong class="gate-message">¡Llegaste al pueblo!<small>Las puertas se abren para vos</small></strong>
+  <button class="town-arrival-enter" type="button" disabled>ENTRAR AL PUEBLO <span aria-hidden="true">→</span></button>
+ `;
+ document.body.append(g);
+ paused=true;thud(180,.8);[523,659,784,1047].forEach((n,i)=>tone(n,n,.5,.09,'triangle',.9+i*.18));
+ const enter=g.querySelector('.town-arrival-enter');
+ let readyTimer=setTimeout(()=>{enter.disabled=false;enter.classList.add('is-ready');enter.focus();},3000);
+ enter.addEventListener('click',()=>{
+  if(enter.disabled)return;
+  enter.disabled=true;g.classList.add('town-arrival-exit');
+  [523,659,784,1047].forEach((n,i)=>tone(n,n*1.12,.36,.075,'triangle',i*.1));
+  setTimeout(()=>{
+   clearTimeout(readyTimer);g.remove();paused=false;music();
+   safeUntil=performance.now()+2000;banner('Nivel '+level+' · '+theme.name);
+  },480);
+ });
+}
 const FOREST=[
  ['Puglin',1,1.15,'hop','Bosque de los Saltos','Puglin Brincador'],['Imp',1,1.3,'charge','Sendero Rojo','Imp Embestidor'],
  ['Puglin',2,1.2,'patrol','Claro Azul','Puglin Centinela'],['Imp',2,1.3,'ambush','Raíces Heladas','Imp Emboscador'],
@@ -2266,7 +2351,7 @@ function campaignLook(){if(!campaign||!kit)return;const c=campaign.level(level),
  const big=level<=10?kit.demon():campaign.actor(c.main,level===30?2.3:1.85,'',level+1000);boss.children[t].clear();boss.children[t].add(big);boss.children[t].visible=true;
  [...worldDress.flatMap(w=>w.variants),...themedDistricts,...forestTrees,...forestRocks,...forestFlowers,...distantHills,...props,tufts,orb,sky,path,...edgeMeshes,...forestMushrooms].forEach(o=>o.visible=false);
  const snow=c.weather==='snow',fire=!forest&&c.weather==='ember',rain=c.weather==='rain';
- flies.visible=!(forest&&snow);
+ flies.visible=!(forest&&level>=16&&level<=20);
  marketDistrict.visible=level<=10;if(cryptDistrict)cryptDistrict.visible=false;
  for(const o of new Set(Object.values(outdoors)))o.show(false);
  const woods=Object.values(outdoors).find(o=>o.snow===snow);if(forest&&woods)woods.group.visible=true;
@@ -2485,7 +2570,7 @@ if(move==='zigzag'){const x=Math.sin(now*.0042+f.id)*1.7;f.position.x+=x-(f.user
  if(level%2===0&&!potion.visible&&Number(localStorage.whPotion||0)!==level&&run%LEVEL_M>=LEVEL_M*.5&&!gpsMode){potion.visible=true;potion.position.set((Math.random()-.5)*4,.55,hero.position.z-25);}
  if(potion.visible){potion.rotation.y+=dt*2;if(potion.position.z>hero.position.z+8){potion.visible=false;localStorage.whPotion=level;}
   if(lives<5&&Math.hypot(hero.position.x-potion.position.x,hero.position.z-potion.position.z)<.8&&hero.position.y<1.2){lives++;hearts();localStorage.whPotion=level;potion.visible=false;burst(potion.position);tone(400,1200,.6,.2,'triangle');$('status').textContent='¡Poción! +1 vida';}}}
-$('cardButton').onclick=()=>{startLevelCoins();if(level===11)setTimeout(exitGate,0);$('card').hidden=true;$('shopPanel').hidden=true;if(merchantShopVisual)merchantShopVisual.visible=false;paused=false;music();safeUntil=performance.now()+2000;banner(theme.name);};
+$('cardButton').onclick=()=>{startLevelCoins();$('card').hidden=true;$('shopPanel').hidden=true;if(merchantShopVisual)merchantShopVisual.visible=false;if(level===21){townArrival();return;}if(level===11)setTimeout(exitGate,0);paused=false;music();safeUntil=performance.now()+2000;banner(theme.name);};
 function openMenu(){if(paused)return;paused=true;release();for(const k in keys)keys[k]=false;$('menu').hidden=false;$('resetGame').textContent='Reiniciar juego';}
 $('menuButton').onclick=openMenu;$('resume').onclick=()=>{$('menu').hidden=true;paused=false;music();safeUntil=performance.now()+1500;};
 $('resetLevel').onclick=()=>{localStorage.whRun3=(level-1)*LEVEL_M;localStorage.whLives=5;location.reload();};
