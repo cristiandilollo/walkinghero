@@ -2352,9 +2352,19 @@ function campaignLook(){if(!campaign||!kit)return;const c=campaign.level(level),
  [...worldDress.flatMap(w=>w.variants),...themedDistricts,...forestTrees,...forestRocks,...forestFlowers,...distantHills,...props,tufts,orb,sky,path,...edgeMeshes,...forestMushrooms].forEach(o=>o.visible=false);
  const snow=c.weather==='snow',fire=!forest&&c.weather==='ember',rain=c.weather==='rain';
  flies.visible=!(forest&&level>=16&&level<=20);
+ if(forest&&(level===17||level===18)){flies.visible=false;flies.children.forEach(f=>f.visible=false);motes.visible=false;moteMat.opacity=0;}
  marketDistrict.visible=level<=10;if(cryptDistrict)cryptDistrict.visible=false;
  for(const o of new Set(Object.values(outdoors)))o.show(false);
- const woods=Object.values(outdoors).find(o=>o.snow===snow);if(forest&&woods)woods.group.visible=true;
+ const woods=Object.values(outdoors).find(o=>o.snow===snow);
+ if(forest&&woods){
+  woods.group.visible=true;
+  // Los niveles 17 y 18 usan el camino principal de campaña. El sendero corto
+  // de makeOutdoor se superpone y genera un corte horizontal con otra textura.
+  if(level===17||level===18){
+   const duplicateTrail=woods.group.children.find(o=>o.isMesh&&o.geometry?.type==='PlaneGeometry'&&Math.abs((o.geometry.parameters?.width||0)-9.6)<.01);
+   if(duplicateTrail)duplicateTrail.visible=false;
+  }
+ }
  if(forest){forestTrees.forEach(o=>o.visible=true);forestRocks.forEach(o=>o.visible=true);forestFlowers.forEach(o=>o.visible=true);forestMushrooms.forEach(o=>o.visible=true);path.visible=true;sky.visible=false;}
  campaign.town.visible=townEnvironment;snowFloor.material.color.set(0xa7bad6);snowFloor.material.opacity=1;renderer.toneMappingExposure=forest?(rain?.68:snow?.72:1.02):snow?.74:.98;noGlow=forest||snow||rain;if(window.__gradePass)window.__gradePass.uniforms.forestMode.value=forest?(rain?.35:snow?.2:0):0;campaign.setWeather(c.weather,forest&&snow);snowFloor.visible=snow&&level<=10;
  ground.material=new THREE.MeshStandardMaterial({color:snow?0x9fb2ce:fire?0x3a1f1a:forest?0x3f8f3a:village?0x6a9a4a:0x2a2530,roughness:1});
