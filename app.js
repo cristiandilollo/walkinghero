@@ -2020,7 +2020,62 @@ function hearts(){
 }
 function kill(f){shake=.12;f.userData.dead=true;f.visible=false;const sk=level<=30&&f.children[enemyType()]?.children[0]?.userData.react;if(sk){sk('die');f.userData.dyingUntil=performance.now()+1400;}burst(f.position.clone().setY(.8));xp+=25;localStorage.whXp=xp;refresh();tone(520,260,.18,.08,'sine');}
 const balls=[],ballGeo=new THREE.IcosahedronGeometry(.3,2),ballMat=new THREE.MeshStandardMaterial({color:0x2f9bff,emissive:0x0b62e0,emissiveIntensity:.9,roughness:.35});
-const fireMat=new THREE.MeshStandardMaterial({color:0xff7a1a,emissive:0xff4a00,emissiveIntensity:1.4});
+// Orbe de fuego infernal: núcleo caliente, llama alargada, lenguas y anillos arcanos.
+const fireGlowMat=new THREE.MeshBasicMaterial({color:0xff4b0c,transparent:true,opacity:.28,blending:THREE.AdditiveBlending,depthWrite:false});
+const fireOuterMat=new THREE.MeshStandardMaterial({color:0xd9340c,emissive:0x7d1200,emissiveIntensity:1.7,roughness:.48});
+const fireMidMat=new THREE.MeshStandardMaterial({color:0xff6a12,emissive:0xf04400,emissiveIntensity:2.1,roughness:.34});
+const fireBrightMat=new THREE.MeshStandardMaterial({color:0xffc04c,emissive:0xff7200,emissiveIntensity:2.7,roughness:.24});
+const fireCoreMat=new THREE.MeshStandardMaterial({color:0xffedaa,emissive:0xff9a26,emissiveIntensity:2.9,roughness:.2});
+const fireTailGeo=new THREE.ConeGeometry(.18,.62,16,3);
+const fireLickGeo=new THREE.ConeGeometry(.075,.3,12,2);
+const fireCoreGeo=new THREE.SphereGeometry(.19,24,20);
+const fireInnerGeo=new THREE.SphereGeometry(.115,20,16);
+const fireGlowGeo=new THREE.SphereGeometry(.31,20,16);
+const fireRingGeo=new THREE.TorusGeometry(.235,.014,8,36);
+const fireEmberGeo=new THREE.OctahedronGeometry(.027,0);
+const fireEmberMat=new THREE.MeshBasicMaterial({color:0xffd16b});
+function makeFireProjectile(){
+ const m=new THREE.Group();
+ const glow=new THREE.Mesh(fireGlowGeo,fireGlowMat);glow.scale.set(1.12,.96,1.08);m.add(glow);
+ const tail=new THREE.Mesh(fireTailGeo,fireOuterMat);tail.rotation.x=-Math.PI/2;tail.position.set(0,0,-.17);m.add(tail);
+ const innerTail=new THREE.Mesh(fireTailGeo,fireMidMat);innerTail.rotation.x=-Math.PI/2;innerTail.position.set(0,0,-.105);innerTail.scale.set(.62,.72,.72);m.add(innerTail);
+ const flameGroup=new THREE.Group();m.add(flameGroup);
+ const licks=[];
+ for(let i=0;i<7;i++){
+  const angle=i*Math.PI*2/7,r=.13+(i%2)*.025;
+  const flame=new THREE.Mesh(fireLickGeo,i%3===0?fireBrightMat:fireMidMat);
+  flame.position.set(Math.cos(angle)*r,Math.sin(angle)*r,-.075-(i%3)*.045);
+  flame.rotation.set(-Math.PI/2,0,angle);
+  flame.scale.set(.72+(i%3)*.16,.8+(i%2)*.3,.78);
+  flameGroup.add(flame);licks.push(flame);
+ }
+ const ringA=new THREE.Mesh(fireRingGeo,fireBrightMat);ringA.rotation.set(.28,.18,.12);m.add(ringA);
+ const ringB=new THREE.Mesh(fireRingGeo,fireOuterMat);ringB.rotation.set(-.55,.72,.38);ringB.scale.set(.82,.82,.82);m.add(ringB);
+ const core=new THREE.Mesh(fireCoreGeo,fireMidMat);core.scale.set(1,.9,1);m.add(core);
+ const innerCore=new THREE.Mesh(fireInnerGeo,fireCoreMat);innerCore.position.set(0,.012,.055);m.add(innerCore);
+ const embers=[];
+ for(let i=0;i<5;i++){
+  const angle=i*Math.PI*2/5,ember=new THREE.Mesh(fireEmberGeo,fireEmberMat);
+  ember.position.set(Math.cos(angle)*.27,Math.sin(angle)*.22,-.11+(i%2)*.08);
+  ember.scale.setScalar(.65+(i%3)*.2);m.add(ember);embers.push(ember);
+ }
+ m.userData.fireVisual={glow,flameGroup,licks,ringA,ringB,core,innerCore,embers};
+ return m;
+}
+function animateFireProjectile(projectile,dt){
+ const v=projectile.m.userData.fireVisual;if(!v)return;
+ projectile.elapsed=(projectile.elapsed||0)+dt;
+ const t=projectile.elapsed,pulse=1+Math.sin(t*17)*.055;
+ v.flameGroup.rotation.z+=dt*3.8;
+ v.flameGroup.rotation.y+=dt*1.25;
+ v.ringA.rotation.z+=dt*4.6;v.ringA.rotation.x+=dt*1.1;
+ v.ringB.rotation.y-=dt*3.4;v.ringB.rotation.z+=dt*1.7;
+ v.core.scale.set(pulse,.92+pulse*.08,pulse);
+ v.innerCore.scale.setScalar(.96+Math.sin(t*21)*.07);
+ v.glow.scale.set(1.1+Math.sin(t*13)*.06,.96+Math.sin(t*16)*.05,1.08);
+ v.licks.forEach((flame,i)=>{flame.rotation.z+=dt*(i%2?2.5:-2.1);flame.scale.y=.78+Math.sin(t*15+i*1.7)*.16;});
+ v.embers.forEach((ember,i)=>{ember.rotation.x+=dt*(2+i*.3);ember.rotation.y-=dt*(1.8+i*.25);});
+}
 function clearBalls(){for(const b of balls)scene.remove(b.m);balls.length=0;}
 function makeBoneProjectile(){
  const bone=new THREE.Group();
@@ -2076,9 +2131,9 @@ function skeletonBoneAttacks(now,dt){
 function yetis(now,dt){
  for(const f of foes){const y=f.children[enemyType()]?.children[0];if(!['icethrow','throw'].includes(y?.userData.move)||!f.visible)continue;y.userData.update?.();
   const gap=hero.position.z-f.position.z;if(f.userData.dead||bossOn||gap<4||gap>17||now<(f.userData.nextBall||0))continue;
-  f.userData.nextBall=now+2800;y.userData.throw?.();const m=new THREE.Mesh(ballGeo,y.userData.move==='throw'?fireMat:ballMat);m.position.set(f.position.x,.32,f.position.z+.6);m.castShadow=true;scene.add(m);
+  f.userData.nextBall=now+2800;y.userData.throw?.();const fiery=y.userData.move==='throw';const m=fiery?makeFireProjectile():new THREE.Mesh(ballGeo,ballMat);m.position.set(f.position.x,.32,f.position.z+.6);m.traverse(o=>{if(o.isMesh)o.castShadow=true;});scene.add(m);
   balls.push({m,life:4,vx:(hero.position.x-f.position.x)/(gap/6)});tone(240,120,.18,.07,'sine');}
- for(let i=balls.length-1;i>=0;i--){const b=balls[i];b.life-=dt;b.m.position.z+=6*dt;b.m.position.x+=b.vx*dt;b.m.rotation.x+=dt*9;
+ for(let i=balls.length-1;i>=0;i--){const b=balls[i];b.life-=dt;b.m.position.z+=6*dt;b.m.position.x+=b.vx*dt;b.m.rotation.x+=dt*9;animateFireProjectile(b,dt);
   if(Math.abs(b.m.position.z-hero.position.z)<.45&&Math.abs(b.m.position.x-hero.position.x)<.6&&hero.position.y<.45&&now>safeUntil){hurt(now);b.life=0;}
   if(b.life<=0){scene.remove(b.m);balls.splice(i,1);}}
 }
