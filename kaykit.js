@@ -82,7 +82,7 @@ export async function loadKayKit(THREE) {
     const gold=new THREE.MeshStandardMaterial({color:0xd8b56f,metalness:.78,roughness:.3});
     const paleGold=new THREE.MeshStandardMaterial({color:0xf5dfaa,metalness:.68,roughness:.3});
     const hair=new THREE.MeshStandardMaterial({color:0x30203f,metalness:.08,roughness:.74});
-    const hairLight=new THREE.MeshStandardMaterial({color:0x76558f,metalness:.12,roughness:.55});
+    const hairLight=new THREE.MeshStandardMaterial({color:0x806292,metalness:.1,roughness:.58});
     const amethyst=new THREE.MeshStandardMaterial({color:0xb28aff,metalness:.32,roughness:.2,emissive:0x482080,emissiveIntensity:.38});
     const moonstone=new THREE.MeshStandardMaterial({color:0x8ce6ed,metalness:.38,roughness:.18,emissive:0x1a687d,emissiveIntensity:.48});
     const add=(parent,geometry,material,position,rotation=[0,0,0])=>{
@@ -95,27 +95,22 @@ export async function loadKayKit(THREE) {
       const curve=new THREE.CatmullRomCurve3(points.map(point=>new THREE.Vector3(point[0],point[1],point[2])));
       return add(parent,new THREE.TubeGeometry(curve,segments,radius,8,false),material,[0,0,0]);
     };
-    // Filete fino siguiendo el borde delantero del ala del sombrero original.
-    tube(head,[[-.82,.55,.02],[-.72,.55,.43],[-.43,.55,.69],[0,.55,.82],[.43,.55,.69],[.72,.55,.43],[.82,.55,.02]],.012,gold,42);
-    // Broche celeste y amatista en el frente del sombrero.
-    add(head,new THREE.TorusGeometry(.105,.014,9,36),paleGold,[0,.72,.76]);
-    const crest=add(head,new THREE.OctahedronGeometry(.078,1),moonstone,[0,.72,.79]);
-    crest.scale.set(.72,1.25,.58);
+
+    // Cabello más suave alrededor del rostro: flequillo lateral y mechones definidos.
+    // No se colocan aros, gemas ni piezas sobre la frente; el sombrero original queda intacto.
+    tube(head,[[-.24,.58,.16],[-.22,.49,.3],[-.16,.39,.43],[-.07,.34,.48]],.026,hair,24);
+    tube(head,[[.02,.62,.17],[.08,.5,.32],[.12,.41,.44],[.2,.37,.46]],.025,hair,24);
+    tube(head,[[.19,.55,.13],[.2,.46,.28],[.16,.39,.42]],.021,hairLight,20);
+
+    // Mechones laterales más finos, con reflejos discretos; siguen el movimiento de la cabeza.
     for(const side of [-1,1]){
-      const jewel=add(head,new THREE.OctahedronGeometry(.034,1),amethyst,[side*.22,.64,.62]);
-      jewel.scale.set(.7,1.2,.65);
-      tube(head,[[side*.23,.59,.56],[side*.16,.67,.68],[0,.72,.77]],.007,paleGold,16);
+      tube(head,[[side*.31,.28,.15],[side*.4,.08,.2],[side*.41,-.17,.19],[side*.34,-.4,.16],[side*.27,-.53,.12]],.034,hair,34);
+      tube(head,[[side*.34,.24,.19],[side*.43,.04,.23],[side*.43,-.16,.21],[side*.36,-.38,.18]],.008,hairLight,26);
+      const bead=add(head,new THREE.OctahedronGeometry(.022,1),paleGold,[side*.35,-.43,.17]);
+      bead.scale.set(.65,1.1,.65);
     }
-    // Mechones laterales largos que enmarcan el rostro; siguen el movimiento de la cabeza.
-    for(const side of [-1,1]){
-      tube(head,[[side*.31,.28,.15],[side*.4,.08,.2],[side*.41,-.17,.19],[side*.34,-.4,.16],[side*.27,-.53,.12]],.048,hair,34);
-      tube(head,[[side*.34,.24,.19],[side*.43,.04,.23],[side*.43,-.16,.21],[side*.36,-.38,.18]],.009,hairLight,26);
-      const cuff=add(head,new THREE.TorusGeometry(.047,.009,7,24),gold,[side*.405,-.19,.2],[Math.PI/2,0,side*.18]);
-      cuff.scale.set(.88,1,.8);
-      const bead=add(head,new THREE.OctahedronGeometry(.034,1),paleGold,[side*.35,-.43,.17]);
-      bead.scale.set(.72,1.25,.72);
-    }
-    // Diadema del cuello, broche central y pequeñas hombreras ornamentales.
+
+    // Broche fino en el cuello, pequeños detalles en los hombros.
     tube(chest,[[-.23,.17,.12],[-.14,.23,.19],[0,.25,.22],[.14,.23,.19],[.23,.17,.12]],.012,gold,24);
     add(chest,new THREE.TorusGeometry(.095,.014,9,32),paleGold,[0,.1,.235]);
     const chestGem=add(chest,new THREE.OctahedronGeometry(.064,1),amethyst,[0,.1,.26]);
@@ -126,13 +121,13 @@ export async function loadKayKit(THREE) {
       shoulderGem.scale.set(.75,1.18,.55);
       tube(chest,[[side*.22,.17,.15],[side*.3,.1,.18],[side*.34,.02,.12]],.008,paleGold,14);
     }
+
     // Emblema bordado en la parte posterior de la capa, visible al correr.
     tube(spine,[[-.2,.38,-.18],[-.16,.12,-.22],[0,-.08,-.25],[.16,.12,-.22],[.2,.38,-.18]],.012,gold,26);
     const backGem=add(spine,new THREE.OctahedronGeometry(.062,1),amethyst,[0,.12,-.255]);
     backGem.scale.set(.7,1.3,.55);
     return character;
   }
-
   const foeAnims = {idle: 'Idle_A', hit: 'Hit_A', die: 'Death_A'};
   function foe(kind, height) {
     const dwarf = kind === 'dwarf';
