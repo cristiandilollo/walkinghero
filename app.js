@@ -1879,17 +1879,33 @@ try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch{}
 for(const ev of ['touchend','pointerup','click','keydown'])addEventListener(ev,unlockAudio,true);
 function tone(f,end,dur,vol,type='sine',delay=0){if(!audioCtx)return;const t=audioCtx.currentTime+delay,o=audioCtx.createOscillator(),g=audioCtx.createGain(),pan=audioCtx.createStereoPanner?audioCtx.createStereoPanner():null;o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(end,t+dur);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);if(pan){pan.pan.setValueAtTime(THREE.MathUtils.clamp(hero.position.x/3.2,-.72,.72),t);g.connect(pan);pan.connect(master);}else g.connect(master);o.start(t);o.stop(t+dur+.02);}
 function thud(freq,vol){if(!audioCtx)return;const src=audioCtx.createBufferSource(),f=audioCtx.createBiquadFilter(),g=audioCtx.createGain();src.buffer=noise;f.type='lowpass';f.frequency.value=freq;g.gain.value=vol;src.connect(f);f.connect(g);g.connect(master);src.start();}
-// Música de fondo: pista de exploración fantástica con loop.
-const BACKGROUND_MUSIC_URL='https://soundimage.org/wp-content/uploads/2020/12/The-Lost-Island-of-Jewels.mp3';
+// Música original de exploración fantástica. OGG es la versión preparada para loop;
+// MP3 queda como respaldo para navegadores sin soporte Ogg Vorbis.
+const BACKGROUND_MUSIC_SOURCES=[
+ {url:'https://soundimage.org/wp-content/uploads/2025/10/The-Lost-Island-of-Jewels.ogg',type:'audio/ogg; codecs="vorbis"'},
+ {url:'https://soundimage.org/wp-content/uploads/2020/12/The-Lost-Island-of-Jewels.mp3',type:'audio/mpeg'}
+];
 let backgroundMusic=null;
 function music(){
  if(!backgroundMusic&&(paused||document.hidden||muted))return;
  if(!backgroundMusic){
-  backgroundMusic=new Audio(BACKGROUND_MUSIC_URL);
+  backgroundMusic=new Audio();
   backgroundMusic.loop=true;
   backgroundMusic.preload='auto';
   backgroundMusic.volume=.24;
   backgroundMusic.muted=muted;
+  const preferred=BACKGROUND_MUSIC_SOURCES.find(source=>backgroundMusic.canPlayType(source.type)!=='');
+  const selected=preferred||BACKGROUND_MUSIC_SOURCES[1];
+  backgroundMusic.src=selected.url;
+  if(selected===BACKGROUND_MUSIC_SOURCES[0]){
+   backgroundMusic.addEventListener('error',()=>{
+    if(backgroundMusic.dataset.mp3Fallback==='used')return;
+    backgroundMusic.dataset.mp3Fallback='used';
+    backgroundMusic.src=BACKGROUND_MUSIC_SOURCES[1].url;
+    backgroundMusic.load();
+    if(!paused&&!document.hidden&&!muted)backgroundMusic.play().catch(()=>{});
+   });
+  }
  }
  backgroundMusic.muted=muted;
  if(paused||document.hidden||muted){
