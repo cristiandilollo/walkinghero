@@ -1562,7 +1562,7 @@ function pickHero(i,preview=false){
  if(archmageVisual){archmageVisual.visible=preview||i===0;archmageVisual.position.x=preview?-.7:0;}
  if(fireMageVisual){fireMageVisual.visible=preview||i===1;fireMageVisual.position.x=preview?.7:0;}
  ({arms,legs,cape}=heroes[i]);
- const attackButton=$('spellButton');
+ const attackButton=document.getElementById('spellButton');
  if(attackButton){
   const mage=i===0;
   const label=attackButton.querySelector('.control-label');
