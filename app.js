@@ -2352,7 +2352,8 @@ function campaignLook(){if(!campaign||!kit)return;const c=campaign.level(level),
  [...worldDress.flatMap(w=>w.variants),...themedDistricts,...forestTrees,...forestRocks,...forestFlowers,...distantHills,...props,tufts,orb,sky,path,...edgeMeshes,...forestMushrooms].forEach(o=>o.visible=false);
  const snow=c.weather==='snow',fire=!forest&&c.weather==='ember',rain=c.weather==='rain';
  flies.visible=!(forest&&level>=16&&level<=20);
- if(forest&&(level===17||level===18)){flies.visible=false;flies.children.forEach(f=>f.visible=false);motes.visible=false;moteMat.opacity=0;}
+ // El nivel 17–18 apaga las motas ambientales y las restaura al salir de ese tramo.
+ motes.visible=!(forest&&(level===17||level===18));
  marketDistrict.visible=level<=10;if(cryptDistrict)cryptDistrict.visible=false;
  for(const o of new Set(Object.values(outdoors)))o.show(false);
  const woods=Object.values(outdoors).find(o=>o.snow===snow);
