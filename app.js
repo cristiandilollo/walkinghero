@@ -1176,6 +1176,40 @@ function levelCard(done){paused=true;release();for(const k in keys)keys[k]=false
 const sparks=[],sparkGeo=new THREE.OctahedronGeometry(.07),sparkMat=new THREE.MeshBasicMaterial({color:0xfff09a});
 function burst(p){for(let i=0;i<10;i++){const m=new THREE.Mesh(sparkGeo,sparkMat);m.position.copy(p);scene.add(m);sparks.push({m,life:.5,v:new THREE.Vector3((Math.random()-.5)*3,Math.random()*3,(Math.random()-.5)*3)});}}
 
+// Aparición subterránea: polvo y terrones exclusivos de la emboscada del nivel 14.
+const soilParticles=[];
+const soilParticleGeometry=new THREE.DodecahedronGeometry(.085,0);
+const soilParticleMaterial=new THREE.MeshStandardMaterial({color:0x806447,roughness:1,flatShading:true});
+function ambushEmergenceEffect(foe){
+ const x=foe.position.x,z=foe.position.z;
+ const cloudColors=[0x8a7358,0xa28a6b,0x6e5a45];
+ for(let i=0;i<3;i++){
+  const cloud=new THREE.Sprite(new THREE.SpriteMaterial({
+   map:glowTex,color:cloudColors[i],transparent:true,depthWrite:false
+  }));
+  cloud.position.set(x+(i-1)*.2,.28+i*.08,z+(i-1)*.12);
+  cloud.scale.set(.72+i*.18,.42+i*.11,1);
+  scene.add(cloud);
+  fx.push({o:cloud,life:.72+i*.06,max:1,grow:.72});
+ }
+ for(let i=0;i<11;i++){
+  const m=new THREE.Mesh(soilParticleGeometry,soilParticleMaterial);
+  const size=.58+Math.random()*.95;
+  m.position.set(x+(Math.random()-.5)*.48,.12+Math.random()*.12,z+(Math.random()-.5)*.42);
+  m.rotation.set(Math.random()*Math.PI,Math.random()*Math.PI,Math.random()*Math.PI);
+  m.scale.setScalar(size);
+  m.castShadow=true;scene.add(m);
+  soilParticles.push({
+   m,life:.55+Math.random()*.34,max:.9,size,
+   velocity:new THREE.Vector3((Math.random()-.5)*3.6,.9+Math.random()*2.1,(Math.random()-.5)*3.2),
+   spin:new THREE.Vector3((Math.random()-.5)*9,(Math.random()-.5)*9,(Math.random()-.5)*9)
+  });
+ }
+ thud(360,.34);
+ tone(118,72,.22,.055,'sine');
+}
+
+
 // Dos protagonistas: 0 = hechicero joven, 1 = mago veterano.
 const hero=new THREE.Group();hero.rotation.y=Math.PI;scene.add(hero);
 // Modelos protagonistas: fantasía anime pulida, con silueta y detalles legibles desde todos los ángulos.
@@ -2329,7 +2363,15 @@ function combat(now,dt){fight(now,dt);logs.forEach(l=>l.visible=!bossOn&&l.userD
   if(f.visible)currentActor?.userData.updateAnimation?.(dt);
   if(!f.visible||f.userData.dead)continue;
   currentActor?.userData.react?.('revive');
-  {const v=currentActor,move=v?.userData.move;if(v){v.userData.setLocomotion?.(move==='pursue'?'run':'walk');if(v.userData.attack&&!v.userData.canThrowBones&&!f.userData.dead){const d=hero.position.z-f.position.z;if(d>0&&d<4.5)v.userData.attack();}if(move==='hop')v.position.y=Math.abs(Math.sin(now*.004+f.position.z))*.55;if(move==='patrol'){const x=Math.sin(now*.0016+f.position.z)*1.1;f.position.x+=x-(f.userData.sway||0);f.userData.sway=x;}const gap=hero.position.z-f.position.z;if(move==='zigzag'){const x=Math.sin(now*.0042+f.id)*1.7;f.position.x+=x-(f.userData.sway||0);f.userData.sway=x;}if(move==='leap')v.position.y=Math.max(0,Math.sin(now*.0032+f.id))*1.7;if(move==='blink')v.visible=Math.sin(now*.004+f.id)>-.35;if(move==='ambush')v.position.y+=((gap<9?0:-1.8)-v.position.y)*Math.min(1,dt*6);if(move==='pursue'){
+  {const v=currentActor,move=v?.userData.move;if(v){v.userData.setLocomotion?.(move==='pursue'?'run':'walk');if(v.userData.attack&&!v.userData.canThrowBones&&!f.userData.dead){const d=hero.position.z-f.position.z;if(d>0&&d<4.5)v.userData.attack();}if(move==='hop')v.position.y=Math.abs(Math.sin(now*.004+f.position.z))*.55;if(move==='patrol'){const x=Math.sin(now*.0016+f.position.z)*1.1;f.position.x+=x-(f.userData.sway||0);f.userData.sway=x;}const gap=hero.position.z-f.position.z;
+if(move==='ambush'&&level===14){
+ if(gap>=9)v.userData.ambushEmergencePlayed=false;
+ else if(v.position.y<-.65&&!v.userData.ambushEmergencePlayed){
+  v.userData.ambushEmergencePlayed=true;
+  ambushEmergenceEffect(f);
+ }
+}
+if(move==='zigzag'){const x=Math.sin(now*.0042+f.id)*1.7;f.position.x+=x-(f.userData.sway||0);f.userData.sway=x;}if(move==='leap')v.position.y=Math.max(0,Math.sin(now*.0032+f.id))*1.7;if(move==='blink')v.visible=Math.sin(now*.004+f.id)>-.35;if(move==='ambush')v.position.y+=((gap<9?0:-1.8)-v.position.y)*Math.min(1,dt*6);if(move==='pursue'){
  const distanceToPlayer=hero.position.z-f.position.z;
  if(distanceToPlayer>1.15&&distanceToPlayer<36)f.position.z+=dt*1.35;
  f.userData.x+=(hero.position.x-f.userData.x)*Math.min(1,dt*1.6);
@@ -2462,6 +2504,13 @@ function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-prev)/
  const step=Math.floor(phase/Math.PI);lastStep=step;
  sun.position.set(-7,12,hero.position.z+7);sun.target.position.set(0,0,hero.position.z-4);sky.position.z=hero.position.z;
  for(let i=sparks.length-1;i>=0;i--){const p=sparks[i];p.life-=dt;p.v.y-=7*dt;p.m.position.addScaledVector(p.v,dt);if(p.life<=0){scene.remove(p.m);sparks.splice(i,1);}}
+ for(let i=soilParticles.length-1;i>=0;i--){
+  const p=soilParticles[i];p.life-=dt;p.velocity.y-=5.8*dt;
+  p.m.position.addScaledVector(p.velocity,dt);
+  p.m.rotation.x+=p.spin.x*dt;p.m.rotation.y+=p.spin.y*dt;p.m.rotation.z+=p.spin.z*dt;
+  p.m.scale.setScalar(p.size*Math.max(0,p.life/p.max));
+  if(p.life<=0){scene.remove(p.m);soilParticles.splice(i,1);}
+ }
  for(const c of coins){if(!c.userData.taken){c.rotation.y+=dt*1.8;const pull=perk==='iman'&&Math.hypot(hero.position.x-c.position.x,hero.position.z-c.position.z)<4;if(pull){const k=1-Math.exp(-dt*9);c.position.x+=(hero.position.x-c.position.x)*k;c.position.z+=(hero.position.z-c.position.z)*k;}c.position.y=c.userData.h+Math.sin(now*.002+c.position.z)*.09;if(Math.hypot(hero.position.x-c.position.x,hero.position.z-c.position.z)<.82&&(pull||Math.abs(hero.position.y+.6-c.position.y)<.85)){burst(c.position);c.userData.taken=true;c.visible=false;coinCount++;xp+=15;localStorage.whCoins=coinCount;localStorage.whXp=xp;refresh();playCoinSound();$('status').textContent='¡Moneda recogida! +15 XP';}}}
  for(let i=powerPotionDrops.length-1;i>=0;i--){const p=powerPotionDrops[i];p.rotation.y+=dt*1.8;if(p.userData.drop){p.position.y=Math.max(.43,p.position.y-dt*3.4);if(p.position.y<=.43)p.userData.drop=false;}else p.position.y=.43+Math.sin(now*.003+i)*.11;
   if(Math.hypot(hero.position.x-p.position.x,hero.position.z-p.position.z)<1.05&&hero.position.y<1.35){burst(p.position.clone().setY(1));scene.remove(p);powerPotionDrops.splice(i,1);spellPowerLevel++;spellDamage*=1.25;haptic([12,24,18]);localStorage.whSpellLevel=spellPowerLevel;localStorage.whSpellDamage=spellDamage;updateSpellAppearance();refresh();playCoinSound();tone(659,1318,.42,.18,'triangle',.08);$('status').textContent='¡Poción de poder! Hechizos x'+spellDamage.toFixed(2);banner('¡PODER AUMENTADO! x'+spellDamage.toFixed(2));}}
