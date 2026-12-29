@@ -2148,16 +2148,20 @@ function beginHeroAttack(dir){
  const currentName=heroIndex===0?archmageActionName:fireMageActionName;
  const attack=actions.attack;
  if(heroAttack)return false;
+ // El guardabosques ejecuta el gesto de lanzamiento 1,7 veces más rápido.
+ const speedMultiplier=heroIndex===1?1.7:1;
  if(!mixer||!attack){
-  heroAttack={heroIndex,dir,elapsed:0,duration:.76,releaseAt:.39,launched:false,fallback:true};
+  const duration=.76/speedMultiplier;
+  heroAttack={heroIndex,dir,elapsed:0,duration,releaseAt:.39/speedMultiplier,launched:false,fallback:true,speedMultiplier};
   return true;
  }
  const previous=actions[currentName]||actions.idle;
- const duration=attack.getClip()?.duration||1.2;
- attack.reset();attack.setLoop(THREE.LoopOnce,1);attack.clampWhenFinished=true;attack.play();
+ const clipDuration=attack.getClip()?.duration||1.2;
+ attack.reset();attack.timeScale=speedMultiplier;attack.setLoop(THREE.LoopOnce,1);attack.clampWhenFinished=true;attack.play();
  if(previous&&previous!==attack)attack.crossFadeFrom(previous,.13,false);
  if(heroIndex===0)archmageActionName='attack';else fireMageActionName='attack';
- heroAttack={heroIndex,dir,elapsed:0,duration,releaseAt:duration*.63,launched:false,fallback:false};
+ const duration=clipDuration/speedMultiplier;
+ heroAttack={heroIndex,dir,elapsed:0,duration,releaseAt:clipDuration*.63/speedMultiplier,launched:false,fallback:false,speedMultiplier};
  return true;
 }
 function launchHeroSword(dir){
@@ -2378,7 +2382,10 @@ function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-prev)/
   if(heroAttack.elapsed>=heroAttack.duration){
    const finishedHero=heroAttack.heroIndex;heroAttack=null;
    if(finishedHero===0)setArchmageMotion(selectedHero===0?motion:'idle');
-   else setFireMageMotion(selectedHero===1?motion:'idle');
+   else{
+    if(fireMageActions.attack)fireMageActions.attack.timeScale=1;
+    setFireMageMotion(selectedHero===1?motion:'idle');
+   }
   }
  }
  if(archmageMixer){if(heroAttack?.heroIndex!==0)setArchmageMotion(selectedHero===0?motion:'idle');archmageMixer.update(dt);}
